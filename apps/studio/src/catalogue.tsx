@@ -29,6 +29,7 @@ import {
   BreadcrumbTrail,
   Button,
   CollapsibleSection,
+  ComparisonChart,
   CommandSearch,
   ChartGroup,
   DataTable,
@@ -39,6 +40,7 @@ import {
   HelpTip,
   IntervalBar,
   KeyValueList,
+  LinkedViews,
   MetricBand,
   RecordPreview,
   useRecords,
@@ -63,6 +65,7 @@ import {
   ToggleChoice,
   Trend,
   SearchTrigger,
+  WorkspaceGrid,
   WorkspaceSidebar,
   WorkspaceToolbar,
   formatNumber,
@@ -129,6 +132,59 @@ const source: RecordItem = {
   value: "Monthly return · June 2026", source:"Fictional survey register",
   details: <p>Entry SUR-6 was recorded on 30 June 2026. The count comes from the station’s receipt log and excludes samples collected elsewhere.</p>,
 };
+
+// Water and sediment add up to each month's return. February recorded zero.
+const returns = [
+  ["January", 12, 6], ["February", 0, 0], ["March", 14, 7],
+  ["April", null, null], ["May", 15, 9], ["June", 18, 9],
+].map(([month, water, sediment]) => ({
+  id: "linked-" + month,
+  month: String(month),
+  water: water as number | null,
+  sediment: sediment as number | null,
+  total: water === null ? null : Number(water) + Number(sediment),
+}));
+const samples = (n: number) => formatNumber(n) + " samples";
+function Linked({ masked }: { masked: boolean }) {
+  const { current } = useRecords();
+  const log = (row: (typeof returns)[number]): RecordItem => ({
+    id: row.id, title: row.month + " 2026", context: "Moonlight Pier · Monthly return",
+    value: row.total === null ? "No return" : masked ? "Masked" : samples(row.total),
+    source: "Survey log · June 2026",
+    details: <p>{row.total === null ? "No return was submitted for this month."
+      : "Water and sediment samples are counted together in the monthly return."}</p>,
+  });
+  const open = current?.record.id;
+  return <LinkedViews selected={returns.some(row => row.id === open) ? open : undefined}>
+    <p>Point at a month in either chart or the table to find it in the others. Open a month to keep it marked. On a touch screen, close its record to compare the values.</p>
+    <WorkspaceGrid>
+      <div className="m-showcase-grid">
+      <ChartGroup heading="Samples received">
+        <Trend variant="analytical" configurable tableLabel="Samples received"
+          keys={returns.map(row => row.id)}
+          series={{ labels: returns.map(row => row.month.slice(0, 3)), values: returns.map(row => row.total),
+            base: 20, format: formatNumber, unit: "months", period: "2026" }}
+          pointPreview={(i, point) => <RecordPreview record={log(returns[i])} point={point} />} />
+      </ChartGroup>
+      <ChartGroup heading="Material">
+        <ComparisonChart aLabel="Water" bLabel="Sediment" formatVal={formatNumber} bColor="var(--series-3)"
+          data={returns.map(row => ({ key: row.id, label: row.month.slice(0, 3), a: row.water, b: row.sediment }))}
+          pointPreview={(i, _, point) => <RecordPreview record={log(returns[i])} point={point} />} />
+      </ChartGroup>
+      </div>
+    <DataTable label="Monthly returns by material" searchable={false} sortable={false} concealed={false}
+      rows={returns} rowKey={row => row.id} linkKey={row => row.id}
+      columns={[
+        { label: "Month", value: row => row.month,
+          format: (_, row) => <RecordPreview record={log(row)} /> },
+        ...(["water", "sediment", "total"] as const).map(key => ({
+          label: key[0].toUpperCase() + key.slice(1), numeric: true,
+          value: (row: (typeof returns)[number]) => masked && row[key] !== null ? "Masked" : row[key],
+        })),
+      ]} />
+    </WorkspaceGrid>
+  </LinkedViews>;
+}
 
 function StationLink({ log }: { log: RecordItem }) {
   const {show, dockable} = useRecords();
@@ -1085,6 +1141,12 @@ const entries = (masked = false, preferences?: StudioPreferences): Record<Catego
       "Bar chart",
       "compare comparison readings stacked percentage line overlay reference",
       <Materials masked={masked} />,
+      true,
+    ],
+    [
+      "Linked views",
+      "linked brushing coordinated crossfilter highlight hover several charts table together",
+      <Linked masked={masked} />,
       true,
     ],
     ["Waterfall chart", "reconciliation bridge subtotal movement provisional", <LabChart view="Reconciliation" masked={masked} />, true],

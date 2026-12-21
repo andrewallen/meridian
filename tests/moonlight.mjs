@@ -14,7 +14,7 @@ const coverage = {
     "Sidebar and toolbar",
   ],
   "#survey-panel": ["Metric", "Tabs", "Progress"],
-  "#samples": ["Line and area chart", "Panel", "Overlays"],
+  "#samples": ["Line and area chart", "Linked views", "Panel", "Overlays"],
   "#analysis": ["Bar chart", "Allocation bar", "Range bar", "Pagination"],
   "#processing": ["Waterfall chart","Sankey diagram","Scatter plot","Target bar"],
   "#returns": ["Status", "Select"],

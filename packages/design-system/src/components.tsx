@@ -1,3 +1,4 @@
+import { useLinkedIndex } from "./linking";
 import { useConcealed } from "./portal";
 import { flushSync } from "react-dom";
 import { ChartGradient, observation, observationLabel, seriesStroke } from "./chart-series";
@@ -326,7 +327,10 @@ export function Trend({
   interpolation: initialInterpolation,
   fill: initialFill = true,
   configurable = false,
+  keys = [],
 }: {
+  /** One record key per label. Marks the same record inside LinkedViews. */
+  keys?: readonly string[];
   configurable?: boolean;
   series: Series;
   tableLabel?: string;
@@ -395,6 +399,8 @@ export function Trend({
     [list, months, start],
   );
   const reading = useMemo(() => chartReading(() => setHover(undefined)), []);
+  const link = useLinkedIndex(keys, hover && !table ? Math.min(last, Math.max(index, start)) : undefined, !!concealed);
+  const linked = link.index >= start && link.index <= last ? link.index : -1;
   if (
     !values.length ||
     months.length !== values.length ||
@@ -593,7 +599,7 @@ export function Trend({
                         : false
                     }
                     dot={({ cx, cy, index }) =>
-                      cy == null || (!options["Data points"] && index !== i-start) ? (
+                      cy == null || (!options["Data points"] && index !== i-start && index !== linked-start) ? (
                         <g key={index} />
                       ) : index === i - start ? (
                         <g key={index} opacity={options["Data points"] ? 1 : 0}>
@@ -614,6 +620,9 @@ export function Trend({
                             strokeWidth={2}
                           />
                         </g>
+                      ) : index === linked - start ? (
+                        <circle key={index} data-linked-point="" cx={cx} cy={cy} r={5}
+                          fill="var(--paper)" stroke="var(--series-1)" strokeWidth={3} />
                       ) : (
                         <circle
                           key={index}
@@ -631,6 +640,17 @@ export function Trend({
               </ResponsiveContainer>
             </div>
             {!concealed && options.Guide && <span aria-hidden="true" style={{position:"absolute",pointerEvents:"none",top:8,bottom:8,borderLeft:"1px dashed var(--muted)",left:`calc(${axisWidth + 8}px + (100% - ${axisWidth + 16}px) * ${(i-start)/Math.max(1,last-start)})`}}/>}
+            {linked >= 0 && <span aria-hidden="true" className="m-linked-line" style={{ left: `calc(${axisWidth + 8}px + (100% - ${axisWidth + 16}px) * ${(linked-start)/Math.max(1,last-start)})` }} />}
+            {linked >= 0 && link.reading && options.Tooltips && (
+              // Beside the line, on the side with more room, so the point stays visible.
+              <span aria-hidden="true" data-linked-reading="" className="m-chart-tip" style={{
+                left: `calc(${axisWidth + 8}px + (100% - ${axisWidth + 16}px) * ${(linked-start)/Math.max(1,last-start)})`,
+                translate: (linked - start) * 2 > last - start ? "calc(-100% - 10px) 0" : "10px 0",
+                maxWidth: "min(170px, 100%)",
+              }}>
+                {months[linked]} · {fmt(values[linked])}
+              </span>
+            )}
             {pointPreview?.(i, { origin, anchor, control })}
             {pointPreview && active === null && (
               <span

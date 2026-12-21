@@ -221,18 +221,20 @@ try {
         assert.equal(await bottom(), initial, label);
       }
     } else {
+      // Linked views echo a reading. Only one chart is ever read directly.
+      const direct = ".m-chart-tip:not([data-linked-reading])";
       const slider = page.locator("#samples").getByRole("slider");
       await slider.press("ArrowLeft");
-      await page.locator("#samples .m-chart-tip").waitFor();
+      await page.locator("#samples " + direct).waitFor();
       const bar = page.locator("#analysis [data-bar]").first();
       await bar.hover();
-      await page.locator("#analysis .m-chart-tip").waitFor();
-      assert.equal(await page.locator(".m-chart-tip:visible").count(), 1);
+      await page.locator("#analysis " + direct).waitFor();
+      assert.equal(await page.locator(direct + ":visible").count(), 1);
       await page.mouse.move(10, 10);
       await slider.press("ArrowRight");
-      await page.locator("#samples .m-chart-tip").waitFor();
+      await page.locator("#samples " + direct).waitFor();
       await page.locator("main.m-survey").evaluate(el => el.scrollTop += 80);
-      await page.locator("#samples .m-chart-tip").waitFor({state:"hidden"});
+      await page.locator("#samples " + direct).waitFor({state:"hidden"});
     }
     await hover(lab, ".m-target-fill:visible", /233 · Target 288/);
     const views = page.locator("#analysis");

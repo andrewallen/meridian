@@ -29,6 +29,7 @@ import {
   type Row,
 } from "@tanstack/react-table";
 import { Feedback } from "./workspace";
+import { useLinkedRow } from "./linking";
 import { compareValues, tableMatches, tableValue } from "./table-model";
 
 export type DataColumn<T> = {
@@ -48,6 +49,8 @@ export type DataTableProps<T> = {
   rows: readonly T[];
   columns: DataColumn<T>[];
   rowKey: (row: T) => string;
+  /** The record key a row shares with charts inside LinkedViews. */
+  linkKey?: (row: T) => string | undefined;
   /** Add column controls, grouping and paging. Preferences are opt-in. */
   advanced?: boolean;
   /** Toggle column tools without remounting or changing pagination. */
@@ -129,11 +132,16 @@ export function DataTable<T>(props: DataTableProps<T>) {
   );
 }
 
+function LinkedRow({ linkKey, children }: { linkKey?: string; children: ReactNode }) {
+  return <TableRow {...useLinkedRow(linkKey)}>{children}</TableRow>;
+}
+
 function TableView<T>({
   label,
   rows,
   columns,
   rowKey,
+  linkKey,
   storageKey,
   advanced,
   columnControls = true,
@@ -599,7 +607,7 @@ function TableView<T>({
               </TableHeader>
               <TableBody>
                 {table.getRowModel().rows.map((r) => (
-                  <TableRow key={r.id}>
+                  <LinkedRow key={r.id} linkKey={r.getIsGrouped() || concealed ? undefined : linkKey?.(rows[r.original.index])}>
                     {visible.map((c) => {
                       const col = columns[ids.indexOf(c.id)],
                         v = r.getValue<Cell>(c.id);
@@ -652,7 +660,7 @@ function TableView<T>({
                         )}
                       </TableCell>
                     )}
-                  </TableRow>
+                  </LinkedRow>
                 ))}
               </TableBody>
             </GridTable>

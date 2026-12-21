@@ -1,6 +1,6 @@
 # Meridian foundation
 
-Meridian 2.1.4
+Meridian 2.2.0
 
 ## Current decision
 

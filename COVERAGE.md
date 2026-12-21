@@ -6,7 +6,7 @@ Standard entries require a live catalogue binding. Composed entries run inside a
 
 The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.
 
-## core.ts · 61 runtime exports
+## core.ts · 62 runtime exports
 
 | Export | Role | Catalogue | Moonlight Pier | No direct binding |
 |---|---|---|---|---|
@@ -21,8 +21,8 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `ChartGroup` | Standard | heading | heading | — |
 | `CollapsibleSection` | Standard | count, defaultOpen, onOpenChange, open, quiet, subtitle, summary | onOpenChange, open, summary | className |
 | `CommandSearch` | Standard | close, empty, items, label, placeholder, q, setQ | — | — |
-| `ComparisonChart` | Standard | aLabel, arrangement, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aLabel, arrangement, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aColor, bColor, concealed, height, onSelect |
-| `DataTable` | Standard | advanced, columnControls, columns, concealed, key, label, onFilteredKeys, onInspect, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey | advanced, columnControls, columns, compactOrder, concealed, featureOptions, filters, key, label, onClearFilters, onFilteredKeys, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | — |
+| `ComparisonChart` | Standard | aLabel, arrangement, bColor, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aLabel, arrangement, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aColor, concealed, height, onSelect |
+| `DataTable` | Standard | advanced, columnControls, columns, concealed, key, label, linkKey, onFilteredKeys, onInspect, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey | advanced, columnControls, columns, compactOrder, concealed, featureOptions, filters, key, label, linkKey, onClearFilters, onFilteredKeys, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | — |
 | `DetailSummary` | Composed | — | — | context, source, status, value |
 | `EntityLink` | Standard | icon, label, onOpen, preview, sub | label, preview, sub | — |
 | `Feedback` | Standard | kind, retry | kind, retry | — |
@@ -34,6 +34,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `IconButton` | Standard | action, disabled, label | action, disabled, label | — |
 | `IntervalBar` | Standard | label, length, standalone, start | label, length, standalone, start | concealed |
 | `KeyValueList` | Standard | rows | key, rows | className |
+| `LinkedViews` | Standard | selected | selected | — |
 | `Matrix` | Standard | cells, columns, formatVal, label, preview, rows, scale, totals | cells, columns, formatVal, label, preview, rows, scale, totals | concealed |
 | `MetricBand` | Standard | items, treatment | items, treatment | — |
 | `Modal` | Standard | allowBackground, close, title, wide | allowBackground, close, title, wide | docked, initialFocus, initialWidth, onInspect, resizable, side, tools |
@@ -61,7 +62,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `Timeline` | Standard | events | events | — |
 | `ToastBanner` | Compatibility | — | — | className |
 | `ToggleChoice` | Standard | className, label, onChange, options, size, value, variant | className, label, onChange, options, size, value, variant | — |
-| `Trend` | Standard | configurable, fill, fixed, period, pointPreview, range, series, tableLabel, variant | configurable, key, pointPreview, series, tableLabel, variant | concealed, inspect, interpolation |
+| `Trend` | Standard | configurable, fill, fixed, keys, period, pointPreview, range, series, tableLabel, variant | configurable, key, keys, pointPreview, series, tableLabel, variant | concealed, inspect, interpolation |
 | `useAppearance` | Support | call | call | — |
 | `usePrivacy` | Support | call | call | — |
 | `useRecords` | Support | call | call | — |
@@ -80,7 +81,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `AccordionList` | Compatibility | — | — | className, items |
 | `ActionMenu` | Compatibility | — | — | align, heading, items, label, side, trigger |
 | `ActionRow` | Compatibility | — | — | — |
-| `AnalyticalTable` | Compatibility | — | — | advanced, columnControls, columns, compactOrder, concealed, featureOptions, filters, label, onClearFilters, onFilteredKeys, onInspect, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows |
+| `AnalyticalTable` | Compatibility | — | — | advanced, columnControls, columns, compactOrder, concealed, featureOptions, filters, label, linkKey, onClearFilters, onFilteredKeys, onInspect, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows |
 | `AppearanceFields` | Compatibility | — | — | change, values |
 | `AppearanceSettings` | Compatibility | — | — | done, preview, settings |
 | `ApplicationBar` | Compatibility | — | — | about, configure, description, icon, name, privacy, settings, showIdentity |

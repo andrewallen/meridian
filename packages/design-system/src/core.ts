@@ -44,6 +44,7 @@ export {
   ProportionalBar,
   SegmentedTabs,
 } from "./visuals";
+export { LinkedViews } from "./linking";
 export { Timeline } from "./information";
 export { RelationshipDiagram } from "./diagrams";
 export { formatNumber, formatDate } from "./format";

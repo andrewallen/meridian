@@ -1,5 +1,13 @@
 # Meridian changes
 
+## 2.2.0 · 21 December 2026
+
+- Add `LinkedViews`. Point at a record in a line chart, comparison chart or table, or read it by keyboard, and the same record is marked in the others. Records match by key, so sorting, filtering and period changes keep the mark in place. `Trend` accepts `keys`, `DataTable` accepts `linkKey` and `ComparisonChart` uses each point’s existing `key`.
+- Keep an open record marked with `selected`. On touch screens the last record stays marked with its values after it closes, until the next tap.
+- Exclude concealed charts and tables from linking in both directions.
+- Add a Linked views catalogue entry and link Moonlight Pier’s monthly samples, year-on-year and materials comparisons, monthly returns and sample register.
+- Allow linked echoes alongside the single direct chart reading in the design contract. Existing consumers are unaffected until they add `LinkedViews`.
+
 ## 2.1.4 · 21 December 2026
 
 - Clear the browser's default button fill in the shared foundation layer. Since 2.1.2, ghost buttons in applications importing only `meridian.css` showed a grey block, most visibly on dark table headers and the inactive narrow-screen view tab.

@@ -138,8 +138,8 @@ try {
 
     // Every catalogue chart renders its concealed form with no hidden figure.
     const specimens = page.locator("main.m-catalogue .m-specimens > div:visible");
-    assert.equal(await specimens.count(), 10);
-    for (let i = 0; i < 10; i++) {
+    assert.equal(await specimens.count(), 11);
+    for (let i = 0; i < 11; i++) {
       const specimen = specimens.nth(i);
       const title = await specimen.locator("h2, h3").first().innerText();
       const parts = specimen.locator(charts);

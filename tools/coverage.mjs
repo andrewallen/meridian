@@ -71,7 +71,7 @@ for (const file of program
 const policy = {
   "core.ts": {
     Standard:
-      "About Actions AllocationBar ApplicationFrame BooleanField BrandMark BreadcrumbTrail Button ChartGroup CollapsibleSection CommandSearch ComparisonChart DataTable EntityLink Feedback FormField GroupedList HelpTip IconButton IntervalBar KeyValueList Matrix MetricBand Modal Notice PageNav Panel PopoverPanel PrivacyScope ProportionalBar ProtectedField RadioField RangeSlider RecordPreview RecordWorkspace RelationshipDiagram SankeyDiagram ScatterPlot SearchInput SearchTrigger SegmentedTabs SelectMenu Status TargetBar Timeline notify ToggleChoice Trend WaterfallChart WorkspaceGrid WorkspaceSidebar WorkspaceToolbar",
+      "About Actions AllocationBar ApplicationFrame BooleanField BrandMark BreadcrumbTrail Button ChartGroup CollapsibleSection CommandSearch ComparisonChart DataTable EntityLink Feedback FormField GroupedList HelpTip IconButton IntervalBar KeyValueList LinkedViews Matrix MetricBand Modal Notice PageNav Panel PopoverPanel PrivacyScope ProportionalBar ProtectedField RadioField RangeSlider RecordPreview RecordWorkspace RelationshipDiagram SankeyDiagram ScatterPlot SearchInput SearchTrigger SegmentedTabs SelectMenu Status TargetBar Timeline notify ToggleChoice Trend WaterfallChart WorkspaceGrid WorkspaceSidebar WorkspaceToolbar",
     Composed: "DetailSummary WorkspaceNavigation",
     Support:
       "formatDate formatNumber useAppearance usePrivacy useRecords useWorkspaceHelp",

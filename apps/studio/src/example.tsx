@@ -14,6 +14,7 @@ import {
   CollapsibleSection,
   AllocationBar,
   IntervalBar,
+  LinkedViews,
   ProportionalBar,
   ToggleChoice,
   Timeline,
@@ -157,8 +158,10 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
     unit: "months",
     format: (n) => formatNumber(n) + " samples",
   };
+  const linkKeys = series.values.map((_, i) => String(start + i));
   const rows = series.values.map((n, i) => ({
     id: "SUR-" + (start + i + 1),
+    month: String(start + i),
     name: months[start + i] + " 2026",
 
     group: "Q" + (1 + Math.floor((start + i) / 3)),
@@ -173,8 +176,15 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
   const total = recorded.reduce((a, b) => a + b, 0);
   const previous = prior.slice(start).reduce((sum, n) => sum + n, 0);
   const october = rows.find((row) => row.state === "Missing")!;
+  // Every monthly view shares the month number, so one month can be marked in
+  // the line, the bars and both tables. An open record keeps its month marked.
+  const [, monthly, bar] =
+    records.current?.record.id.match(/^(?:SUR-(\d+)|bar-2026-(\d+))$/) ?? [];
+  const selected = monthly
+    ? String(+monthly - 1)
+    : bar && String(start + +bar);
   return (
-    <>
+    <LinkedViews selected={selected}>
       <main
         className="m-survey"
         tabIndex={0}
@@ -354,6 +364,7 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
                 <RecordPreview record={reading(rows[i])} point={point} />
               )}
               series={series}
+              keys={linkKeys}
             />
             {!masked && (
               <p>
@@ -427,6 +438,7 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
                   (quarter === "All quarters" || quarter === r.group),
               )}
               rowKey={(row) => row.id}
+              linkKey={(row) => row.month}
               columns={[
                 {
                   label: "Month",
@@ -484,7 +496,7 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
           <Configuration />
         </div>
       </main>
-    </>
+    </LinkedViews>
   );
 }
 
@@ -500,6 +512,7 @@ function Analysis({ start, masked }: { start: number; masked: boolean }) {
   const range = counts.slice(start);
   const data = range.map((v, i) => ({
     label: months[start + i].slice(0, 3),
+    key: String(start + i),
     a: v === null ? null : v - (delta ? 24 : 0),
     b: prior[start + i] - (delta ? 24 : 0),
   }));
@@ -733,6 +746,7 @@ function Register({ start, masked }: { start: number; masked: boolean }) {
         columnControls={columns}
         rows={samples.filter((s) => s.month >= start)}
         rowKey={(s) => s.id}
+        linkKey={(s) => String(s.month)}
         columns={[
           {
             label: "Sample",

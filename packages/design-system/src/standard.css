@@ -830,3 +830,24 @@
   .frame .m-panel > .m-chart-heading { display: contents; }
   .frame .m-chart-heading > .m-chart-slot { grid-area: 1 / 2; align-self: center; }
 }
+
+/* One record marked across linked views. Marks never take the pointer. */
+.frame :is(.m-linked-line, .m-linked-band) { position: absolute; pointer-events: none; }
+.frame .m-linked-line {
+  top: 8px;
+  bottom: 8px;
+  border-left: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
+}
+/* Behind the bars, so a mark never shifts a series colour. */
+.frame .m-bars { isolation: isolate; }
+.frame .m-linked-band {
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.frame tr[data-linked] > :is(td, th) {
+  background: color-mix(in srgb, var(--accent) 9%, var(--paper));
+}
+.frame tr[data-linked] > :first-child { box-shadow: inset 3px 0 var(--accent); }

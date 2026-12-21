@@ -1,4 +1,5 @@
 import { useConcealed } from "./portal";
+import { useLinkedIndex } from "./linking";
 import { chartReading, ChartActions, horizontalEdges } from "./primitives";
 import type { TrendPoint } from "./components";
 import { flushSync } from "react-dom";
@@ -298,6 +299,8 @@ export function ComparisonChart({
   const [hover,setHover] = useState(false);
   const [tip,setTip] = useState({left:0,top:0});
   const active = Math.min(index, data.length - 1);
+  const linkKeys = useMemo(() => data.map((point) => point.key), [data]);
+  const link = useLinkedIndex(linkKeys, hover && !viewData ? active : undefined, !!concealed);
   const configurable = !!(pointPreview || reference || arrangement);
   const nonnegative = !concealed && data.every(({a,b}) => (a ?? 0) >= 0 && (b ?? 0) >= 0);
   const mode = arrangement && (choice ?? arrangement);
@@ -514,7 +517,7 @@ export function ComparisonChart({
               dataKey="label"
               {...chartAxis}
             />
-            {visible.guide && <ReferenceLine pointerEvents="none" x={current.label} stroke="var(--muted)" strokeDasharray="3 3" />}
+            {visible.guide && link.index < 0 && <ReferenceLine pointerEvents="none" x={current.label} stroke="var(--muted)" strokeDasharray="3 3" />}
             <ReferenceLine pointerEvents="none" y={0} stroke="var(--muted)" strokeOpacity={0.65} />
             <Bar
               dataKey="a" stackId={stacked ? "parts" : undefined} hide={!visible.a}
@@ -543,6 +546,15 @@ export function ComparisonChart({
             style={{position:"absolute", top:"50%", left:((active + .5) / data.length * 100) + "%"}}
           />
         )}
+        {link.index >= 0 && <span aria-hidden="true" className="m-linked-band" style={{
+          left: `calc(5px + (100% - 10px) * ${link.index / data.length})`,
+          width: `calc((100% - 10px) / ${data.length})`,
+        }} />}
+        {link.index >= 0 && link.reading && visible.tips && <span aria-hidden="true" data-linked-reading="" className="m-chart-tip" style={{
+          top: 0,
+          left: `clamp(min(50%, 110px), calc(5px + (100% - 10px) * ${(link.index + .5) / data.length}), max(50%, 100% - 110px))`,
+          maxWidth: "min(220px, 100%)",
+        }}>{summary(data[link.index])}</span>}
         {hover && visible.tips && <span role="tooltip" ref={dismissTip} className="m-chart-tip" style={{...tip,translate:"none",width:164,maxWidth:"100%",whiteSpace:"normal",textAlign:"center"}}>{current.label} · {series==="a"?aLabel:bLabel} · {reading(current,series)}</span>}
       </div>
       {configurable && legend}

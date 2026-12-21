@@ -24,6 +24,7 @@ const files = [
   "src/foundation.css",
   "src/foundation.tsx",
   "src/portal.tsx",
+  "src/linking.tsx",
   "src/surfaces.tsx",
   "src/system-ops.tsx",
   "src/page-help.tsx",

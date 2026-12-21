@@ -1,6 +1,6 @@
 # Meridian · Portable design specification
 
-Meridian 2.1.4. Identify the exact source with the package manifest and archive checksum.
+Meridian 2.2.0. Identify the exact source with the package manifest and archive checksum.
 
 The shared `About` component uses `Facts` and theme.css. Pass the application version, pinned Meridian version, environment label, optional numeric contract, optional `project` block (only absolute `https:` URLs become links; omit it to render no external addresses) and a short explanation as children. Use it in a Modal or settings disclosure. Supply build metadata locally. No release server is required.
 
@@ -55,13 +55,14 @@ Use `formatNumber` and `formatDate` for display. Defaults use British English an
 
 Use `ChartGroup` with a string heading or a view selector to place the active chart’s data and settings controls alongside its heading. Standalone charts keep their own controls. Keep summaries stable as the pointer moves. Reserve persistent figures for the whole view, such as progress against a target.
 
-Hover a chart mark or navigate with the keyboard to see its label and value. Only one chart reading is transiently visible. Escape or scrolling dismisses it. Keep keyboard guidance contextual and provide tap guidance on touch devices. Settings retain their chart-specific names in data view. Waterfall, Sankey, Scatter and Target include a Tooltips switch. For a standalone `IntervalBar`, pass `label` to give the start and end percentages context. Keep a visible or accessible equivalent for people using touch or a keyboard.
+Hover a chart mark or navigate with the keyboard to see its label and value. Only one chart is read directly at a time. Charts inside `LinkedViews` can echo that reading. Escape or scrolling dismisses it. Keep keyboard guidance contextual and provide tap guidance on touch devices. Settings retain their chart-specific names in data view. Waterfall, Sankey, Scatter and Target include a Tooltips switch. For a standalone `IntervalBar`, pass `label` to give the start and end percentages context. Keep a visible or accessible equivalent for people using touch or a keyboard.
 
 Use `src/core` and `src/meridian.css` for the catalogue.
 
 | Component | Application inputs and behaviour |
 | --- | --- |
 | `ComparisonChart` | Omit `arrangement` for existing signed comparisons. For additive series choose `grouped`, `stacked` or `percentage`. Percentages use visible series. Incomplete periods and zero totals have no share. An absolute reference is hidden in percentage mode. Set `reference.combined` for a whole-stack target. It defaults off for grouped bars and on for stacks. |
+| `LinkedViews` | Wrap charts and tables that show the same records. Give each record one stable, non-sensitive key: `keys` on `Trend`, `key` on each `ComparisonChart` point and `linkKey` on `DataTable`. Pointing at a record, or reading it by keyboard, marks it in the other views. Pass the open record’s key as `selected` to keep it marked. On touch, the last selected record stays marked with its values after it closes, until the next tap. Concealed charts and tables take no part. Unmatched keys are ignored. Outside `LinkedViews` the key props have no effect on linking. |
 | `AllocationBar` | Show one proportional breakdown. This is the existing component previously labelled Stacked bar in Studio. |
 | `TargetBar` | Supply a measure, target and optional forecast and labelled bands. Define what meeting the target means in the application. |
 | `WaterfallChart` | Reconcile opening and closing amounts with signed steps. Mark provisional steps and subtotals explicitly. Changes use neutral colours unless the application supplies a semantic tone. Waterfall and Sankey accept a readout `unit`. |

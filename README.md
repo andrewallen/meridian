@@ -10,7 +10,7 @@ For offline use, download `Meridian-Studio.html` from the [latest release](https
 
 ## Review in Studio
 
-Use the [walkthrough](REVIEW.md) to compare all 43 entries with the survey. Expand the scenario controls within a chart or try **Prepare a handover** for the form controls.
+Use the [walkthrough](REVIEW.md) to compare all 44 entries with the survey. Expand the scenario controls within a chart or try **Prepare a handover** for the form controls.
 
 Start in the **component catalogue**. Search for a component and try it in isolation. Switch to the **Example** view (`#example`) to see the same components working together in a fictional coastal survey at Moonlight Pier. Switch themes and resize the browser to review the layout.
 
