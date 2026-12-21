@@ -1,6 +1,6 @@
 # Meridian changes
 
-## Unreleased
+## 2.4.0 · 21 December 2026
 
 - Add `Chart`, drawn by Apache ECharts 6.1.0. It covers a stacked history with events and zoom, a waterfall, a money flow, a treemap that opens block by block, a calendar of daily amounts and a projection with a range. Each has keyboard reading, a table of the same figures and no drawing while concealed.
 - Add a Personal finance page to Studio with an invented household. Choosing a type of spending filters the calendar, and the monthly saving changes the projection.

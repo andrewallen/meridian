@@ -1,6 +1,6 @@
 # Meridian design contract
 
-Meridian 2.3.0
+Meridian 2.4.0
 
 Meridian has one visual language. Choose the information, its order, the representation and the action. Let components handle spacing, hierarchy, responsive layout and interaction. Studio pairs a searchable component catalogue with one fictional coastal survey at Moonlight Pier.
 
