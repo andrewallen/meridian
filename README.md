@@ -10,9 +10,9 @@ For offline use, download `Meridian-Studio.html` from the [latest release](https
 
 ## Review in Studio
 
-Use the [walkthrough](REVIEW.md) to compare all 44 entries with the survey. Expand the scenario controls within a chart or try **Prepare a handover** for the form controls.
+Use the [walkthrough](REVIEW.md) to compare all 45 entries with the survey and the Personal finance page. Expand the scenario controls within a chart or try **Prepare a handover** for the form controls.
 
-Start in the **component catalogue**. Search for a component and try it in isolation. Switch to the **Example** view (`#example`) to see the same components working together in a fictional coastal survey at Moonlight Pier. Switch themes and resize the browser to review the layout.
+Start in the **component catalogue**. Search for a component and try it in isolation. Switch to the **Example** view (`#example`) to see the same components working together in a fictional coastal survey at Moonlight Pier. Open **Personal finance** (`#finance`) for an invented household told through six explorable charts. Switch themes and resize the browser to review the layout.
 
 Use the top-left button (or **⌘ \\** / **Ctrl \\**) to hide or show the entire left sidebar. On phones the same button opens a navigation drawer. Use the magnifying glass at the other end of the sidebar top row or search with **⌘ K** or **Ctrl K**. Use **?** for help with the current section. Use the far-right button to toggle the right sidebar. The left footer places Settings first and About on the far right. Both open large overlays with a fixed heading and scrollable content. Use the Back arrow to return to an earlier view. Escape dismisses the active panel.
 

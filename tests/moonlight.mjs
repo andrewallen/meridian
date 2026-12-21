@@ -43,6 +43,8 @@ const coverage = {
     "Tooltip and popover",
   ],
 };
+// Entries demonstrated on the household page. tests/finance.mjs visits it.
+const household = ["Explorable chart"];
 const browser = await openBrowser();
 try {
   for (const width of [1440, 390, 761, 320]) {
@@ -87,7 +89,7 @@ try {
       const entries = await page
         .locator(".m-nav-index button")
         .allTextContents();
-      assert.deepEqual(entries.sort(), Object.values(coverage).flat().sort());
+      assert.deepEqual(entries.sort(), [...Object.values(coverage).flat(), ...household].sort());
       for (const section of Object.keys(coverage))
         await page.locator(section).first().waitFor();
       await survey.locator(".m-reveal").first().waitFor();
@@ -316,10 +318,10 @@ try {
     await button("View chart", analysis).click();
     const zero = analysis.locator('[data-bar="a-3"]');
     // The guide and zero baseline cross the hit area. Exercise a real click.
-    const guides = analysis.locator(".recharts-reference-line-line");
+    const guides = analysis.locator('.m-engine > [aria-hidden], .m-engine line');
     assert.ok(await guides.count() > 0);
-    assert.ok(await guides.evaluateAll(lines =>
-      lines.every(line => getComputedStyle(line).pointerEvents === "none")
+    assert.ok(await guides.evaluateAll(parts =>
+      parts.every(part => getComputedStyle(part).pointerEvents === "none")
     ));
     await zero.click();
     const april = page.getByRole("dialog", { name: "April 2026" });

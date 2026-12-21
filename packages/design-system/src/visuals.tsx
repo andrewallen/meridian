@@ -1,22 +1,11 @@
 import { useConcealed } from "./portal";
 import { chartReading, chartHover } from "./primitives";
-import { ChartGradient, observation, observationLabel, seriesStroke } from "./chart-series";
-import { chartGrid, chartAxis, chartReference } from "./primitives";
+import { observation, observationLabel } from "./chart-series";
+import { LineChart } from "echarts/charts";
+import { engineAxis, engineBox, engineGuides, engineLine, EngineMarks, EnginePlot, enginePoint } from "./engine";
 import { Button } from "./ui/button";
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
-import {
-  AreaChart,
-  LineChart,
-  Line,
-  YAxis,
-  Area,
-  CartesianGrid,
-  ResponsiveContainer,
-  XAxis,
-  ReferenceLine,
-  ReferenceDot,
-} from "recharts";
 import type { KeyboardEvent } from "react";
 
 // Leave buttons and links inside a row in charge of their own key events.
@@ -59,7 +48,9 @@ export function moveTab(
 
 import type { TrendPoint } from "./components";
 import { flushSync } from "react-dom";
-import React, { useId, useState } from "react";
+import React, { useState } from "react";
+
+const lineParts = [LineChart];
 
 export interface SeriesPoint {
   label: string;
@@ -92,9 +83,8 @@ export const ScrubAreaChart: React.FC<{
   fill = true,
 }) => {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-  const gradId = useId().replace(/:/g, "");
   const data = React.useMemo(
-    () => series.map(({ v }, index) => ({ v: observation(v), index })),
+    () => series.map(({ v }) => observation(v)),
     [series],
   );
 
@@ -111,6 +101,7 @@ export const ScrubAreaChart: React.FC<{
           series.length - 1,
         ].map((i) => [i, series[i].label]));
 
+  const hasBaseline = baseline != null && Number.isFinite(baseline);
   const active = Math.max(
     0,
     Math.min(Math.trunc(cursor?.index ?? hoverIdx ?? 0) || 0, series.length - 1),
@@ -165,48 +156,48 @@ export const ScrubAreaChart: React.FC<{
       onPointerMove={locate}
       onMouseLeave={() => setHoverIdx(null)}
     >
-      <ResponsiveContainer width="100%" height={height} minWidth={0}>
-        <AreaChart
-          data={data}
-          accessibilityLayer={false}
-          margin={{ top: 10, left: 12, right: 12 }}
-        >
-          <ChartGradient id={"m-scrub-fill-" + gradId} color={colorVar} />
-          <CartesianGrid {...chartGrid} />
-          <XAxis
-            dataKey="index"
-            ticks={autoLabels.map(([i]) => i)}
-            tickFormatter={(i) => autoLabels.find(([n]) => n === i)?.[1] ?? ""}
-            {...chartAxis}
-          />
-          <Area
-            type={interpolation}
-            dataKey="v"
-            {...seriesStroke(colorVar)}
-            dot={data.some(d => d.v === null) ? { r: 2, fill: colorVar } : false}
-            fill={fill ? "url(#m-scrub-fill-" + gradId + ")" : "none"}
-          />
-          {baseline != null && Number.isFinite(baseline) && (
-            <ReferenceLine pointerEvents="none"
-              y={baseline}
-              {...chartReference}
-            />
-          )}
-          {(cursor?.guide || (pt && !cursor)) && (
-            <ReferenceLine pointerEvents="none" x={active} stroke={colorVar} strokeDasharray="3 3" />
-          )}
-          {(pt || cursor?.guide) && current.v !== null && Number.isFinite(current.v) && (
-            <ReferenceDot
-              x={active}
-              y={current.v}
-              r={4.5}
-              fill={colorVar}
-              stroke="var(--paper)"
-              strokeWidth={2}
-            />
-          )}
-        </AreaChart>
-      </ResponsiveContainer>
+      <EnginePlot
+        parts={lineParts}
+        draw={() => ({
+          option: {
+            grid: engineBox(12, 12, 10, 30),
+            xAxis: {
+              type: "category", boundaryGap: false, data: series.map((s) => s.label), ...engineAxis(true, false),
+              axisLabel: {
+                ...engineAxis(true, false).axisLabel, alignMinLabel: "left", alignMaxLabel: "right",
+                interval: (i: number) => autoLabels.some(([n]) => n === i),
+                formatter: (name: string, i: number) => autoLabels.find(([n]) => n === i)?.[1] ?? name,
+              },
+            },
+            yAxis: { type: "value", ...engineAxis(false, true) },
+            series: [
+              {
+                id: "value", data,
+                ...engineLine({
+                  color: colorVar, fill, smooth: interpolation === "monotone",
+                  dots: data.includes(null) ? { size: 4 } : undefined,
+                }),
+              },
+              engineGuides(hasBaseline ? [{ yAxis: baseline, dash: [5, 5] }] : [], hasBaseline ? [[0, baseline]] : []),
+            ],
+          },
+          measure: (engine) => data.map((v, j) => enginePoint(engine, j, v ?? 0)),
+        })}
+        signature={autoLabels}
+      >
+        {(points, size) => points[active] && (cursor?.guide || pt) && (
+          <EngineMarks>
+            {(cursor?.guide || !cursor) && (
+              <line x1={points[active][0]} x2={points[active][0]} y1={10} y2={size.height - 30}
+                stroke={colorVar} strokeDasharray="3 3" />
+            )}
+            {data[active] != null && (
+              <circle cx={points[active][0]} cy={points[active][1]} r={4.5}
+                fill={colorVar} stroke="var(--paper)" strokeWidth={2} />
+            )}
+          </EngineMarks>
+        )}
+      </EnginePlot>
       {pt && !cursor?.guide && hoverIdx !== null && (
         <div
           className="chart-tip"
@@ -240,10 +231,10 @@ export function Sparkline({
   width?: number;
   height?: number;
 }) {
-  const data = values.map((v) => ({ value: observation(v) }));
+  const data = values.map(observation);
   const hasReference = reference != null && Number.isFinite(reference);
-  const summary = data.some(({ value }) => value !== null)
-    ? data.map(({ value }) => observationLabel(value, format)).join(", ")
+  const summary = data.some((value) => value !== null)
+    ? data.map((value) => observationLabel(value, format)).join(", ")
     : "No observations";
   return (
     <div
@@ -254,29 +245,26 @@ export function Sparkline({
         summary + (hasReference ? " · Reference " + format(reference) : "")
       }
     >
-      <LineChart
-        width={width}
-        height={height}
-        data={data}
-        accessibilityLayer={false}
-        margin={{ top: 3, right: 3, bottom: 3, left: 3 }}
-      >
-        <YAxis hide domain={["dataMin", "dataMax"]} />
-        {hasReference && (
-          <ReferenceLine pointerEvents="none"
-            y={reference}
-            ifOverflow="extendDomain"
-            stroke="var(--muted)"
-            strokeDasharray="3 2"
-          />
-        )}
-        <Line
-          dataKey="value"
-          type="linear"
-          {...seriesStroke("var(--series-1)", 1.5)}
-          dot={{ r: 1, fill: "var(--series-1)" }}
-        />
-      </LineChart>
+      <EnginePlot
+        parts={lineParts}
+        style={{ width, height }}
+        draw={() => ({
+          option: {
+            grid: engineBox(3, 3, 3, 3),
+            xAxis: { type: "category", boundaryGap: false, show: false, data: data.map((_, i) => i) },
+            yAxis: {
+              type: "value", show: false,
+              min: hasReference ? (v: { min: number }) => Math.min(v.min, reference) : "dataMin",
+              max: hasReference ? (v: { max: number }) => Math.max(v.max, reference) : "dataMax",
+            },
+            series: [
+              { id: "value", data, ...engineLine({ width: 1.5, dots: { size: 2 } }) },
+              engineGuides(hasReference ? [{ yAxis: reference, dash: [3, 2] }] : []),
+            ],
+          },
+          measure: () => null,
+        })}
+      />
     </div>
   );
 }

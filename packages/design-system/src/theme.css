@@ -902,8 +902,6 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
 .m-trend {height:145px;min-width:0}
 .overview .m-trend {height:132px}
 .analysis .m-trend {height:clamp(165px,23cqw,300px)}
-.m-trend .recharts-surface,.m-bars .recharts-surface {width:100%;height:100%}
-.plot .recharts-line path,.plot .recharts-area-curve {stroke-width:2px}
 .cmd-item {cursor:pointer}
 .m-feedback .m-empty {padding:20px 16px;border:1px dashed var(--line);border-radius:var(--radius);gap:8px;width:100%}
 .m-skeleton-group {display:grid;gap:6px;flex:none}
@@ -984,7 +982,6 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
 .frame dialog::backdrop {backdrop-filter:blur(3px);animation:meridian-veil 160ms ease}
 @media(prefers-reduced-motion:reduce) { [data-slot=skeleton]{animation:none} }
 
-.chart-wrap .recharts-surface{width:100%;height:100%}
 .frame [data-slot=tabs] {display:block;min-width:0}
 .frame [data-slot=tabs-list] {max-width:100%;height:auto;justify-content:flex-start}
 .frame [data-slot=tabs-trigger] {height:auto;flex:none;white-space:normal}

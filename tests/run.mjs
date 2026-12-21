@@ -37,6 +37,7 @@ const steps = [
   ["moonlight", node("tests/moonlight.mjs"), true],
   ["exploration", node("tests/exploration.mjs"), true],
   ["linked", node("tests/linked.mjs"), true],
+  ["finance", node("tests/finance.mjs"), true],
   ["unfold", node("tests/unfold.mjs"), true],
   ["chart-series", node("tests/chart-series.mjs"), true],
   ["colour", node("tests/colour.mjs"), true],

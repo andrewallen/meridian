@@ -1,4 +1,5 @@
 @import "./flow.css";
+@import "./chart.css";
 .wide {
   grid-column: 1/-1;
 }

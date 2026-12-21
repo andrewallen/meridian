@@ -1,6 +1,8 @@
 import { useConcealed } from "./portal";
 import { chartHover } from "./primitives";
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { SankeyChart } from "echarts/charts";
+import { EngineMarks, EnginePlot, engineFlow } from "./engine";
 import type { TrendPoint } from "./components";
 import { TableRow, TableHead, TableCell } from "./ui/table";
 import { FlowFrame, short, useInspection } from "./flow-shared";
@@ -42,6 +44,7 @@ export interface SankeyDiagramProps {
   height?: number;
 }
 
+const flowParts = [SankeyChart];
 const percent = new Intl.NumberFormat("en", {
   style: "percent",
   maximumFractionDigits: 1,
@@ -77,81 +80,23 @@ export function SankeyDiagram({
     nodes.find((n) => "n" + n.id === chosen) ??
     links.find((l) => "l" + l.id === chosen);
   const amount = (v: number) => (concealed ? "Hidden" : formatVal(v));
-  // Layout depends only on the figures and the concealment, not on hover.
-  const { width, h, x, byId, weight, sum, scale, starts, ends } = useMemo(() => {
-    const groups = columns.map((_, i) => nodes.filter((n) => n.column === i));
-    const width = Math.max(720, columns.length * 260);
-    const h = Math.max(height, ...groups.map((g) => 56 + g.length * 56));
-    const x = (i: number) =>
-      columns.length === 1
-        ? width / 2
-        : 92 + (i * (width - 184)) / Math.max(1, columns.length - 1);
-    const byId = new Map(
-      nodes.map((n) => [
-        n.id,
-        {
-          node: n,
-          x: x(n.column),
-          y: 0,
-          size: 0,
-          incoming: [] as SankeyLink[],
-          outgoing: [] as SankeyLink[],
-        },
-      ]),
-    );
-    for (const l of links) {
-      const a = byId.get(l.source),
-        b = byId.get(l.target);
-      if (a && b) {
-        a.outgoing.push(l);
-        b.incoming.push(l);
-      }
-    }
-    const weight = (v: number) => (concealed ? 1 : Math.max(0, v));
-    const sum = (ls: SankeyLink[]) => ls.reduce((s, l) => s + weight(l.value), 0);
-    const measured = (n: SankeyNode) => {
-      const p = byId.get(n.id)!;
-      return Math.max(weight(n.value), sum(p.incoming), sum(p.outgoing));
-    };
-    // Concealed links share one thickness and nodes share the largest size,
-    // which depends only on how many links meet, never on their amounts.
-    const uniform = Math.max(1, ...nodes.map(measured));
-    const capacity = (n: SankeyNode) => (concealed ? uniform : measured(n));
-    // Reserve label space first, then use one scale across all columns.
-    const scale = Math.min(
-      ...groups.map(
-        (g) =>
-          (h - 44 - g.length * 52) /
-          (g.reduce((s, n) => s + capacity(n), 0) || 1),
-      ),
-    );
-    for (const g of groups) {
-      const used = g.reduce((s, n) => s + 52 + capacity(n) * scale, 0);
-      let top = 38 + (h - 38 - used) / 2;
-      for (const n of g) {
-        const p = byId.get(n.id)!;
-        p.size = 42 + capacity(n) * scale;
-        p.y = top + p.size / 2;
-        top += p.size + 10;
-      }
-    }
-    const starts = new Map<string, number>(),
-      ends = new Map<string, number>();
-    for (const p of byId.values()) {
-      for (const [list, other, ports] of [
-        [p.incoming, "source", ends],
-        [p.outgoing, "target", starts],
-      ] as const) {
-        let y = p.y - (sum(list) * scale) / 2;
-        list.sort((a, b) => byId.get(a[other])!.y - byId.get(b[other])!.y);
-        for (const l of list) {
-          ports.set(l.id, y);
-          y += weight(l.value) * scale;
-        }
-      }
-    }
-    return { width, h, x, byId, weight, sum, scale, starts, ends };
-  }, [columns, nodes, links, concealed, height]);
+  const h = Math.max(height, ...columns.map((_, i) => 56 + nodes.filter((n) => n.column === i).length * 56));
+  const byId = new Map(nodes.map((n) => [n.id, {
+    node: n,
+    incoming: links.filter((l) => l.target === n.id),
+    outgoing: links.filter((l) => l.source === n.id),
+  }]));
+  // Concealed links share one thickness and concealed nodes share the largest
+  // size, which depends only on how many links meet, never on their amounts.
+  const weight = (v: number) => (concealed ? 1 : Number.isFinite(v) ? Math.max(0, v) : 0);
+  const sum = (ls: SankeyLink[]) => ls.reduce((s, l) => s + weight(l.value), 0);
+  // The layout runs left to right and rejects a loop. Name any other link.
+  const forward = (l: SankeyLink) => {
+    const from = byId.get(l.source)?.node.column, to = byId.get(l.target)?.node.column;
+    return from !== undefined && to !== undefined && from < to;
+  };
+  const drawn = links.filter(forward), left = links.filter((l) => !forward(l));
+  const uniform = Math.max(1, ...[...byId.values()].map((n) => Math.max(n.incoming.length, n.outgoing.length)));
   const node = nodes.find((n) => "n" + n.id === active),
     link = links.find((l) => "l" + l.id === active);
   const lit = new Set<string>();
@@ -162,7 +107,7 @@ export function SankeyDiagram({
         seen = new Set(queue);
       for (const id of queue) {
         lit.add("n" + id);
-        for (const l of byId.get(id)![direction]) {
+        for (const l of byId.get(id)?.[direction] ?? []) {
           lit.add("l" + l.id);
           const next = direction === "incoming" ? l.source : l.target;
           if (!seen.has(next)) {
@@ -190,6 +135,40 @@ export function SankeyDiagram({
     ]
       .filter(Boolean)
       .join(" · ");
+  const colour = (tone?: SankeyTone) => `var(--${tone ?? "accent"})`;
+  const draw = () => ({
+    option: {
+      series: [{
+        id: "flow", type: "sankey", left: 4, right: 168, top: 34, bottom: 8,
+        nodeWidth: 14, nodeGap: 30, draggable: false,
+        label: {
+          color: "var(--text)", fontSize: 13, fontWeight: 500, fontFamily: "inherit", distance: 7,
+          textBorderColor: "var(--surface)", textBorderWidth: 3,
+          rich: { sub: { color: "var(--muted)", fontSize: 12, fontFamily: "inherit" } },
+        },
+        data: nodes.map((n) => ({
+          id: n.id, name: n.id, depth: n.column, value: concealed ? uniform : weight(n.value),
+          itemStyle: {
+            color: colour(n.tone), opacity: opacity("n" + n.id), borderRadius: 3,
+            borderColor: "var(--ink)", borderWidth: node === n ? 1.5 : 0,
+          },
+          label: {
+            opacity: Math.max(0.65, opacity("n" + n.id)),
+            position: n.column > 0 && n.column < columns.length - 1 ? "top" : "right",
+            formatter: short(n.label, 18) + (values ? "  {sub|" + short(amount(n.value), 19) + "}" : ""),
+          },
+        })),
+        links: drawn.map((l) => ({
+          source: l.source, target: l.target, value: weight(l.value),
+          lineStyle: {
+            color: colour(l.tone ?? byId.get(l.source)!.node.tone), curveness: 0.5,
+            opacity: link === l ? 0.55 : lit.size ? (lit.has("l" + l.id) ? 0.5 : 0.12) : 0.36,
+          },
+        })),
+      }],
+    },
+    measure: engineFlow,
+  });
   return (
     <FlowFrame
       label={tableLabel}
@@ -233,103 +212,64 @@ export function SankeyDiagram({
       })}
     >
       {!concealed && selected && pointPreview?.(selected, point)}
-      <svg
-        ref={tips && !concealed && !inspecting ? chartHover : undefined}
-        role="group"
-        aria-label={tableLabel}
-        viewBox={`0 0 ${width} ${h}`}
-        style={{ minWidth: width * 0.85 }}
-      >
-        {columns.map((c, i) => (
-          <text key={i} x={x(i)} y={21} textAnchor="middle">
-            {short(c, 21)}
-          </text>
-        ))}
-        {links.map((l) => {
-          const a = byId.get(l.source),
-            b = byId.get(l.target);
-          if (!a || !b) return null;
-          const left = a.x + 80,
-            right = b.x - 80,
-            mid = (left + right) / 2;
-          const y = starts.get(l.id)!,
-            z = ends.get(l.id)!,
-            w = weight(l.value) * scale;
-          const curve = (offset: number) =>
-            `M${left},${y + offset} C${mid},${y + offset} ${mid},${z + offset} ${right},${z + offset}`;
-          return (
-            <g
-              key={l.id}
-              data-chart-tip={
-                !concealed
-                  ? [
-                      name(l.source) + " → " + name(l.target),
-                      [amount(l.value), unit].filter(Boolean).join(" "),
-                    ].join(" · ")
-                  : undefined
-              }
-              {...inspect("l" + l.id, l, describeLink(l), concealed ? undefined : onSelectLink)}
-              opacity={opacity("l" + l.id)}
-            >
-              <path
-                d={
-                  curve(0) +
-                  ` V${z + w} C${mid},${z + w} ${mid},${y + w} ${left},${y + w} Z`
-                }
-                fill={`var(--${l.tone ?? a.node.tone ?? "accent"})`}
-                fillOpacity={
-                  link === l ? 0.9 : lit.has("l" + l.id) ? 0.65 : 0.4
-                }
-              />
-              <path
-                d={curve(w / 2)}
-                fill="none"
-                stroke={link === l && w < 12 ? "var(--ink)" : "transparent"}
-                strokeOpacity={0.1}
-                strokeWidth={12}
-              />
-            </g>
-          );
-        })}
-        {Array.from(byId.values()).map(({ node: n, x, y, size }) => (
-          <g
-            key={n.id}
-            data-chart-tip={
-              !concealed
-                ? [
-                    n.label,
-                    [amount(n.value), unit].filter(Boolean).join(" "),
-                  ].join(" · ")
-                : undefined
-            }
-            {...inspect("n" + n.id, n, describeNode(n), concealed ? undefined : onSelectNode)}
+      <EnginePlot parts={flowParts} draw={draw}
+        style={{ height: h, minWidth: Math.max(612, columns.length * 221) }}>
+        {(place) => (
+          <EngineMarks
+            ref={tips && !concealed && !inspecting ? chartHover : undefined}
+            role="group"
+            aria-label={tableLabel}
           >
-            <rect
-              x={x - 80}
-              y={y - size / 2}
-              width={160}
-              height={size}
-              rx={6}
-              fill="var(--surface)"
-              stroke={
-                node === n || lit.has("n" + n.id)
-                  ? `var(--${n.tone ?? "accent"})`
-                  : "var(--muted)"
-              }
-              strokeOpacity={node === n || lit.has("n" + n.id) ? 1 : 0.65}
-              strokeWidth={node === n ? 1.75 : 1}
-            />
-            <text x={x} y={values ? y - 2 : y + 4} textAnchor="middle">
-              {short(n.label, 18)}
-            </text>
-            {values && (
-              <text className="m-flow-sub" x={x} y={y + 12} textAnchor="middle">
-                {short(amount(n.value), 19)}
-              </text>
-            )}
-          </g>
-        ))}
-      </svg>
+            {columns.map((c, i) => {
+              const box = place.nodes[nodes.findIndex((n) => n.column === i)];
+              const middle = i > 0 && i < columns.length - 1;
+              return box && (
+                <text key={i} x={middle ? box.x + box.width / 2 : box.x} y={16} className="m-flow-sub"
+                  textAnchor={middle ? "middle" : "start"}>
+                  {short(c, 21)}
+                </text>
+              );
+            })}
+            {drawn.map((l, i) => place.links[i] && (
+              <g
+                key={l.id}
+                data-chart-tip={
+                  !concealed
+                    ? [
+                        name(l.source) + " → " + name(l.target),
+                        [amount(l.value), unit].filter(Boolean).join(" "),
+                      ].join(" · ")
+                    : undefined
+                }
+                {...inspect("l" + l.id, l, describeLink(l), concealed ? undefined : onSelectLink)}
+              >
+                <path d={place.links[i].path} fill="transparent" stroke="transparent"
+                  strokeWidth={Math.max(0, 12 - place.links[i].size)} />
+              </g>
+            ))}
+            {nodes.map((n, i) => place.nodes[i] && (
+              <g
+                key={n.id}
+                data-chart-tip={
+                  !concealed
+                    ? [
+                        n.label,
+                        [amount(n.value), unit].filter(Boolean).join(" "),
+                      ].join(" · ")
+                    : undefined
+                }
+                {...inspect("n" + n.id, n, describeNode(n), concealed ? undefined : onSelectNode)}
+              >
+                <rect x={place.nodes[i].x - 5} y={place.nodes[i].y - Math.max(0, 24 - place.nodes[i].height) / 2}
+                  width={place.nodes[i].width + 10} height={Math.max(24, place.nodes[i].height)} fill="transparent" />
+              </g>
+            ))}
+          </EngineMarks>
+        )}
+      </EnginePlot>
+      {left.length > 0 && (
+        <small>In the table only · {left.map((l) => name(l.source) + " → " + name(l.target)).join(", ")}</small>
+      )}
     </FlowFrame>
   );
 }

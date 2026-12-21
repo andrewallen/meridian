@@ -82,9 +82,13 @@ async function uniform(locator, label) {
           // M left,y C … right,z V z+w: the link thickness is w.
           const n = path.getAttribute("d").match(/-?\d+(\.\d+)?/g).map(Number);
           links.add((n[8] - n[7]).toFixed(2));
-        } else if (rects.length === 2)
-          bars.add([rects[1].getAttribute("y"), rects[1].getAttribute("height")].join());
-        else nodes.add(rects[0].getAttribute("height"));
+        } else nodes.add(rects[0].getAttribute("height"));
+      }
+    // The engine draws the bars themselves, below the layer that takes the pointer.
+    for (const root of roots)
+      for (const bar of root.querySelectorAll('[data-chart="waterfall"] .m-engine > [aria-hidden] path[fill^="var("]')) {
+        const { y, height } = bar.getBBox();
+        bars.add([y.toFixed(1), height.toFixed(1)].join());
       }
     const visible = (selector) => roots.flatMap((root) => [...root.querySelectorAll(selector)]).length;
     return {
@@ -100,7 +104,7 @@ async function uniform(locator, label) {
   return shapes;
 }
 
-const charts = ".trend, .m-comparison, .m-flow, .m-explore, .m-allocation, .m-interval, .m-relationships";
+const charts = ".trend, .m-comparison, .m-flow, .m-explore, .m-allocation, .m-interval, .m-relationships, .m-echart";
 const browser = await openBrowser();
 try {
   for (const width of [1440, 320]) {
@@ -138,8 +142,8 @@ try {
 
     // Every catalogue chart renders its concealed form with no hidden figure.
     const specimens = page.locator("main.m-catalogue .m-specimens > div:visible");
-    assert.equal(await specimens.count(), 11);
-    for (let i = 0; i < 11; i++) {
+    assert.equal(await specimens.count(), 12);
+    for (let i = 0; i < 12; i++) {
       const specimen = specimens.nth(i);
       const title = await specimen.locator("h2, h3").first().innerText();
       const parts = specimen.locator(charts);

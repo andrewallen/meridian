@@ -33,7 +33,8 @@ const at = (dialog, time) => dialog.evaluate((el, time) => el.getAnimations().fo
 const title = (surface) => surface.locator("h2").first().boundingBox();
 async function expand({ page, button, dialog }) {
   await button.click();
-  const preview = page.locator(".m-preview");
+  // An earlier preview may still be closing, so ask for the open one.
+  const preview = page.locator(".m-preview[data-open]");
   await preview.waitFor();
   await page.waitForTimeout(350);
   const before = await title(preview);

@@ -22,3 +22,4 @@ export * from "./page-help";
 
 export { FoundationInventory } from "./foundation";
 export * from "./exploration";
+export * from "./chart";

@@ -1,0 +1,47 @@
+/* Apache ECharts plots. The engine draws marks; Meridian owns the rest. */
+.m-echart { min-width: 0; max-width: 100%; }
+.m-echart-plot { min-width: 0; border-radius: var(--field-radius); }
+.m-echart-plot[data-wide] { min-width: 680px; }
+.m-echart-plot:focus { outline: none; }
+.m-echart-plot:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.m-echart-hidden {
+  display: grid; place-items: center; border-radius: var(--field-radius);
+  background: var(--hover); color: var(--muted); font-size: var(--m-label-size);
+}
+.m-echart-tip { border-radius: 6px !important; box-shadow: none !important; pointer-events: none; }
+.m-echart-reading { font-size: var(--m-meta-size); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.m-echart-reading strong { font-weight: 600; }
+.m-echart-reading div { display: flex; justify-content: space-between; gap: 18px; }
+.m-echart-reading b { font-weight: 500; }
+.m-echart-table { overflow: auto; max-height: 420px; font-size: var(--m-label-size); font-variant-numeric: tabular-nums; }
+.m-echart-table :is(th, td) { text-align: right; white-space: nowrap; }
+.m-echart-table :is(th, td):first-child, .m-echart[data-kind=flow] .m-echart-table :is(th, td):nth-child(2) { text-align: left; }
+.m-echart-table:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.m-echart .m-echart-legend {
+  display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 16px;
+  margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted); font-weight: 400;
+}
+.m-echart-legend i[data-series="1"], .m-echart-legend[data-colour="1"] { --mark: var(--series-1); }
+.m-echart-legend i[data-series="2"], .m-echart-legend[data-colour="2"] { --mark: var(--series-2); }
+.m-echart-legend i[data-series="3"], .m-echart-legend[data-colour="3"] { --mark: var(--series-3); }
+.m-echart-legend i[data-series="4"], .m-echart-legend[data-colour="4"] { --mark: var(--series-4); }
+.m-echart-legend i[data-series="5"], .m-echart-legend[data-colour="5"] { --mark: var(--series-5); }
+.m-echart-legend i[data-series="6"], .m-echart-legend[data-colour="6"] { --mark: var(--series-6); }
+.m-echart-legend i[data-series="7"], .m-echart-legend[data-colour="7"] { --mark: var(--series-7); }
+.m-echart-legend i { background: var(--mark, var(--series-1)); }
+.m-echart-legend i[data-line] { width: 18px; height: 0; border-radius: 0; vertical-align: middle; background: none; border-top: 2px solid var(--series-1); }
+.m-echart-legend i[data-line=dashed] { border-top-style: dashed; }
+.m-echart-legend i[data-line=range] { height: 10px; border: 0; background: color-mix(in srgb, var(--series-1) 16%, var(--paper)); }
+.m-echart-legend i[data-level=none] { background: none; border: 1px dashed var(--muted); }
+.m-echart-legend i[data-level="0"] { background: var(--hover); box-shadow: inset 0 0 0 1px var(--line); }
+.m-echart-legend i[data-level="1"] { background: color-mix(in srgb, var(--mark) 25%, var(--paper)); }
+.m-echart-legend i[data-level="2"] { background: color-mix(in srgb, var(--mark) 45%, var(--paper)); }
+.m-echart-legend i[data-level="3"] { background: color-mix(in srgb, var(--mark) 70%, var(--paper)); }
+.m-echart-events {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 4px 24px;
+  margin: 10px 0 0; padding-left: 1.4em; font-size: var(--m-meta-size);
+}
+.m-echart-events li { padding-left: 2px; }
+.m-echart-events li::marker { font-weight: 600; }
+.m-echart-events span { color: var(--muted); white-space: nowrap; }
+.frame .m-echart .m-echart-note { margin: 10px 0 0; line-height: 1.5; color: var(--muted); font-size: var(--m-meta-size); }

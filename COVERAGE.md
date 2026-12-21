@@ -6,7 +6,7 @@ Standard entries require a live catalogue binding. Composed entries run inside a
 
 The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.
 
-## core.ts · 62 runtime exports
+## core.ts · 63 runtime exports
 
 | Export | Role | Catalogue | Moonlight Pier | No direct binding |
 |---|---|---|---|---|
@@ -18,6 +18,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `BrandMark` | Standard | ✓ | ✓ | className, kind |
 | `BreadcrumbTrail` | Standard | items | items | label |
 | `Button` | Standard | aria-expanded, aria-label, aria-live, aria-pressed, className, data-bookmark, data-save, disabled, emphasis, key, onClick, onPointerEnter | aria-label, aria-pressed, className, data-bookmark, disabled, emphasis, key, onClick, onPointerEnter | — |
+| `Chart` | Standard | concealed, key, … | days, formatAxis, formatVal, kind, label, onSelect, selected, series, year, … | height |
 | `ChartGroup` | Standard | heading | heading | — |
 | `CollapsibleSection` | Standard | count, defaultOpen, onOpenChange, open, quiet, subtitle, summary | onOpenChange, open, summary | className |
 | `CommandSearch` | Standard | close, empty, items, label, placeholder, q, setQ | — | — |
@@ -191,6 +192,7 @@ Top-level literal unions with multiple named or numeric choices. These are accep
 | `Change` | `interpretation` | Adverse, Favourable, Neutral, Unknown |
 | `ChartPanel` | `disclosure` | Masked, Restricted, Visible |
 | `ChartPanel` | `treatment` | contained, inset, open, ruled |
+| `Chart` | `kind` | calendar, composition, flow, history, movement, projection |
 | `ComparisonChart` | `arrangement` | grouped, percentage, stacked |
 | `DetailPanel` | `treatment` | contained, inset, open, ruled |
 | `Feedback` | `kind` | empty, error, loading |

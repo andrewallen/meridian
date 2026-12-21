@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
-function still(el: HTMLElement) {
+export function still(el: HTMLElement) {
   return (
     el.closest('[data-motion="Reduced"]') ||
     window.matchMedia("(prefers-reduced-motion: reduce)").matches

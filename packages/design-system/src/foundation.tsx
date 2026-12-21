@@ -11,6 +11,11 @@ import { SearchInput } from "./surfaces";
 // do not rescan the frame. Scrollbar reveal reads the latest pointer once per frame.
 // Fixed target bands and independent scatter axes need point-specific anchors
 // and accessible readouts. Share Meridian controls and avoid extra chart engines.
+// Apache ECharts draws every plotted chart. engine.tsx keeps a Meridian layer above
+// it for hit areas, focus and preview anchors, because the engine has no keyboard
+// reading and its shapes are not elements a preview can attach to. Chart keeps the
+// engine's own pointer handling for zoom, drill-down and flow highlighting, and
+// adds one keyboard slider, a table and full removal while concealed.
 // usePrivacy listens passively for pointer, key, wheel and touch activity to
 // re-mask after an idle interval. No engine offers idle detection, and the
 // browser Idle Detection API needs a permission and reports system-wide use.
@@ -82,8 +87,14 @@ export const foundation = [
   [
     "Trends and comparisons",
     "Extended",
-    "Recharts Line, Area, Bar",
+    "Apache ECharts Line, Bar, Scatter, Custom, Sankey",
     "Gradient area washes, rounded comparison bars, dashed grids, labelled references, keyboard inspection and disclosure rules.",
+  ],
+  [
+    "Explorable charts",
+    "Extended",
+    "Apache ECharts Line, Custom, Sankey, Treemap, Heatmap",
+    "Zoom, drill-down and flow highlighting from the engine, with Meridian tokens, keyboard reading, an exact table and nothing drawn while concealed.",
   ],
   [
     "Insight and evidence",

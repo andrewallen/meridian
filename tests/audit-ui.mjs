@@ -95,10 +95,11 @@ try {
         "Layout and navigation",
         "Foundations",
         "Example",
+        "Personal finance",
       ]) {
         await click(panel);
         report[name][panel] = await scan(
-          panel === "Example" ? "main.m-survey" : "main.m-catalogue",
+          { Example: "main.m-survey", "Personal finance": "main#finance" }[panel] ?? "main.m-catalogue",
         );
         console.log(panel, report[name][panel]);
       }

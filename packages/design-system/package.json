@@ -34,15 +34,15 @@
     "styles": "tailwindcss -i src/tailwind.css -o src/foundation.css --minify"
   },
   "dependencies": {
-    "@tanstack/react-table": "8.21.3",
     "@base-ui/react": "1.9.0",
+    "@tanstack/react-table": "8.21.3",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
-    "recharts": "3.11.3",
+    "echarts": "6.1.0",
     "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
-    "tailwindcss": "4.3.5",
-    "@tailwindcss/cli": "4.3.5"
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
   }
 }

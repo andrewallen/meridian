@@ -153,7 +153,8 @@ async function bundle() {
   });
   const file = join(root, "dist/index.html");
   // The shared About carries no owner repository into a consumer's build.
-  assert.doesNotMatch(readFileSync(file, "utf8"), /github\.com/);
+  // The chart engine's own error messages do name its public repository.
+  assert.doesNotMatch(readFileSync(file, "utf8"), /github\.com\/(?!apache\/echarts|ecomfe\/)/);
   assert.doesNotMatch(
     readFileSync(file, "utf8"),
     /Juniper Mutual|Mica Collective|Meridian Design Studio|Moonlight Pier|Lantern Bay|Rowan Quay|Civic Rail|Birch|Copper|Quartz|\bReed\b|Fictional review|EX-0[1-4]|<script[^>]+src=/,
@@ -230,7 +231,7 @@ async function check(page, url, width, dark) {
   await audit();
   await button("Show figures").click();
   await button("Hide figures").waitFor();
-  await loc(".plot svg").waitFor();
+  await loc(".plot .m-engine > svg").waitFor();
   await page.getByRole("table", { name: "Survey counts", exact: true }).waitFor();
   assert.equal(await main.getByText("Hidden", { exact: true }).count(), 0);
   await layout(
@@ -238,7 +239,7 @@ async function check(page, url, width, dark) {
   );
   await layout(".grid-2", { display: "grid" });
   await layout(".plot", { position: "relative" });
-  await layout(".plot svg");
+  await layout(".plot .m-engine > svg");
   await audit();
 
   // Navigation closes completely and returns on request.

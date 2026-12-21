@@ -1,5 +1,13 @@
 # Meridian changes
 
+## Unreleased
+
+- Add `Chart`, drawn by Apache ECharts 6.1.0. It covers a stacked history with events and zoom, a waterfall, a money flow, a treemap that opens block by block, a calendar of daily amounts and a projection with a range. Each has keyboard reading, a table of the same figures and no drawing while concealed.
+- Add a Personal finance page to Studio with an invented household. Choosing a type of spending filters the calendar, and the monthly saving changes the projection.
+- Start a waterfall scale above zero, and say so, when the changes are small beside the totals.
+- Draw every plotted chart with Apache ECharts and remove Recharts. `Trend`, `ComparisonChart`, `ScatterPlot`, `WaterfallChart`, `SankeyDiagram` and `Sparkline` keep their properties, keyboard reading, previews, links and masking.
+- Replace Meridian's own waterfall and Sankey geometry. The waterfall gains regular scale lines. The Sankey uses slim nodes with labels beside them, orders each column to reduce crossings, and lists any backward flow in its table and a note instead of drawing it.
+
 ## 2.3.0 · 21 December 2026
 
 - Open records from what you selected. A preview, row or chart mark grows into the full record with its title in place, and the record folds back on dismissal. It moves in the same way to and from the inspector.

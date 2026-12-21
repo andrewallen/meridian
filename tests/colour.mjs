@@ -73,9 +73,9 @@ try {
       const colours = [
         await style("#returns .status.info"),
         await style("#returns .status.review"),
-        await style("#samples .recharts-area-curve", "stroke"),
-        await style('[data-bar="a-1"] path', "fill"),
-        await style('[data-bar="b-1"] path', "fill"),
+        await style('#samples .m-engine path[stroke="var(--series-1)"]', "stroke"),
+        await style('#analysis .m-engine path[fill="var(--series-1)"]', "fill"),
+        await style('#analysis .m-engine path[fill="var(--series-2)"]', "fill"),
       ];
       await page
         .getByRole("button", { name: "Material shares", exact: true })

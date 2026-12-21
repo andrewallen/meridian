@@ -1,25 +1,14 @@
 import { useConcealed } from "./portal";
 import { chartReading, chartHover } from "./primitives";
 import { horizontalEdges } from "./primitives";
-import { useState, useRef, useMemo, type ReactNode } from "react";
+import { useState, useRef, useMemo, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import {
-  CartesianGrid,
-  ReferenceLine,
-  ResponsiveContainer,
-  ScatterChart,
-  Scatter,
-  type ScatterShapeProps,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { ScatterChart } from "echarts/charts";
+import { engineAxis, engineBox, engineGuides, EngineMarks, EnginePlot, enginePoint } from "./engine";
 import { ChartTools } from "./chart-tools";
 import {
   Field,
   GridTable,
-  chartGrid,
-  chartAxis,
-  chartReference,
 } from "./primitives";
 import {
   TableBody,
@@ -284,7 +273,7 @@ export type ScatterPoint = {
   size?: number | null;
   group?: string;
 };
-const scatterMargin = { top: 14, right: 18, bottom: 4, left: 4 };
+const scatterParts = [ScatterChart];
 export function ScatterPlot({
   label,
   points,
@@ -337,16 +326,15 @@ export function ScatterPlot({
       <div className="m-explore m-comparison" role="group" aria-label={label}>
         <span className="m-explore-axis">{yLabel}</span>
         <div className="m-scatter-plot" aria-hidden="true">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <ScatterChart
-              accessibilityLayer={false}
-              margin={scatterMargin}
-            >
-              <CartesianGrid {...chartGrid} vertical />
-              <XAxis type="number" dataKey="x" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} hide />
-              <YAxis type="number" dataKey="y" domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} hide />
-            </ScatterChart>
-          </ResponsiveContainer>
+          <EnginePlot parts={scatterParts} draw={() => ({
+            option: {
+              grid: engineBox(4, 18, 14, 4),
+              xAxis: { type: "value", min: 0, max: 1, ...engineAxis(false, true) },
+              yAxis: { type: "value", min: 0, max: 1, ...engineAxis(false, true) },
+              series: [],
+            },
+            measure: () => null,
+          })} />
         </div>
         <span className="m-explore-axis m-scatter-x">{xLabel}</span>
         <div className="m-flow-note">Values are concealed.</div>
@@ -383,73 +371,75 @@ export function ScatterPlot({
     });
     if (pointPreview) control.current?.select();
   };
-  const shape = ({ cx, cy, index: i }: ScatterShapeProps) => {
-    const p = valid[i];
-    if (!p || !finite(cx) || !finite(cy)) return <g />;
+  const lines = !hidden.includes("Reference lines");
+  const axes = !hidden.includes("Axis labels");
+  const grid = !hidden.includes("Gridlines");
+  const shown = valid.map((p) => {
     const group = groups.indexOf(p.group || "Other");
     const missingSize = sized && (!finite(p.size) || p.size < 0);
-    const r =
-      sized && finite(p.size) && p.size >= 0
-        ? Math.sqrt(16 + (128 * p.size) / biggest)
-        : 6;
+    const r = sized && finite(p.size) && p.size >= 0
+      ? Math.sqrt(16 + (128 * p.size) / biggest)
+      : 6;
+    return { group, missingSize, r };
+  });
+  const ys = valid.map((p) => p.y as number);
+  const left = axes
+    ? Math.min(110, Math.max(36, Math.max(...[Math.min(...ys), Math.max(...ys)].map((v) => formatY(v).length)) * 7 + 16))
+    : 4;
+  const draw = () => {
+    const axis = (format: Format) => ({
+      type: "value", scale: true, splitNumber: 5, boundaryGap: ["7%", "7%"], ...engineAxis(axes, grid),
+      axisLabel: { ...engineAxis(axes, grid).axisLabel, formatter: format },
+    });
+    return {
+      option: {
+        grid: engineBox(left, 18, 14, axes ? 30 : 4),
+        xAxis: axis(formatX), yAxis: axis(formatY),
+        series: [
+          {
+            id: "points", type: "scatter",
+            data: valid.map((p, i) => ({
+              value: [p.x, p.y], symbolSize: shown[i].r * 2,
+              itemStyle: {
+                color: shown[i].missingSize ? "var(--paper)" : colour(shown[i].group), opacity: 0.82,
+                borderColor: colour(shown[i].group), borderWidth: 1.5,
+                borderType: shown[i].missingSize ? [2, 2] : "solid",
+              },
+            })),
+          },
+          engineGuides(lines ? [
+            finite(xTarget) && { xAxis: xTarget, dash: [5, 5] },
+            finite(yTarget) && { yAxis: yTarget, dash: [5, 5] },
+          ] : [], lines && reference
+            ? [[finite(xTarget) ? xTarget : current!.x!, finite(yTarget) ? yTarget : current!.y!]] : []),
+        ],
+      },
+      measure: (engine: Parameters<typeof enginePoint>[0]) =>
+        valid.map((p) => enginePoint(engine, p.x!, p.y!)),
+    };
+  };
+  const mark = ([cx, cy]: [number, number], i: number) => {
+    const p = valid[i];
+    if (!p) return null;
+    const { group, r } = shown[i];
     return (
       <g
-        ref={
-          i === active
-            ? (node) => {
-                anchor.current = node;
-                // Recharts supplies fresh point coordinates on layout changes.
-                const plot = node?.closest<HTMLElement>(".m-scatter-plot");
-                if (plot) {
-                  plot.style.setProperty("--point-x", cx + "px");
-                  plot.style.setProperty("--point-y", cy + "px");
-                  plot.style.setProperty(
-                    "--tip-shift",
-                    cy < 116 ? "0%" : "-100%",
-                  );
-                  plot.style.setProperty(
-                    "--tip-gap",
-                    cy < 116 ? "18px" : "-18px",
-                  );
-                }
-              }
-            : undefined
-        }
+        key={p.id}
+        ref={i === active ? (node) => { anchor.current = node; } : undefined}
         data-scatter={p.source}
         data-chart-tip={describe(p)}
         style={{ cursor: pointPreview ? "pointer" : "crosshair" }}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => activate(i)}
         onMouseEnter={() => {
-          if (!control.current?.open) {
-            setIndex(i);
-          }
+          if (!control.current?.open) setIndex(i);
         }}
       >
         <circle cx={cx} cy={cy} r={Math.max(12, r)} fill="transparent" />
         {i === active && (
-          <circle
-            cx={cx}
-            cy={cy}
-            r={r + 3}
-            fill="none"
-            stroke="var(--ink)"
-            strokeWidth={1.5}
-          />
+          <circle cx={cx} cy={cy} r={r + 3} fill="none" stroke="var(--ink)" strokeWidth={1.5} />
         )}
-        <circle
-          cx={cx}
-          cy={cy}
-          r={r}
-          fill={missingSize ? "var(--paper)" : colour(group)}
-          fillOpacity={0.82}
-          stroke={colour(group)}
-          strokeWidth={1.5}
-          strokeDasharray={missingSize ? "2 2" : undefined}
-        />
-        {group % 2 === 1 && (
-          <circle cx={cx} cy={cy} r={2} fill="var(--paper)" />
-        )}
+        {group % 2 === 1 && <circle cx={cx} cy={cy} r={2} fill="var(--paper)" />}
       </g>
     );
   };
@@ -525,57 +515,24 @@ export function ScatterPlot({
             onPointerMove={() => showKeyboardTip(false)}
             aria-hidden="true"
           >
-            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-              <ScatterChart
-                accessibilityLayer={false}
-                margin={scatterMargin}
-              >
-                {!hidden.includes("Gridlines") && (
-                  <CartesianGrid {...chartGrid} vertical />
-                )}
-                <XAxis
-                  {...chartAxis}
-                  type="number"
-                  dataKey="x"
-                  tickFormatter={formatX}
-                  domain={["auto", "auto"]}
-                  hide={hidden.includes("Axis labels")}
-                  padding={{ left: 16, right: 16 }}
-                />
-                <YAxis
-                  {...chartAxis}
-                  type="number"
-                  dataKey="y"
-                  niceTicks="snap125"
-                  tickCount={6}
-                  tickFormatter={formatY}
-                  domain={["auto", "auto"]}
-                  hide={hidden.includes("Axis labels")}
-                  width="auto"
-                  padding={{ top: 16, bottom: 16 }}
-                />
-                {!hidden.includes("Reference lines") && finite(xTarget) && (
-                  <ReferenceLine
-                    {...chartReference}
-                    pointerEvents="none"
-                    x={xTarget}
-                  />
-                )}
-                {!hidden.includes("Reference lines") && finite(yTarget) && (
-                  <ReferenceLine
-                    {...chartReference}
-                    pointerEvents="none"
-                    y={yTarget}
-                  />
-                )}
-                <Scatter data={valid} shape={shape} isAnimationActive={false} />
-              </ScatterChart>
-            </ResponsiveContainer>
-            {keyboardTip && !hidden.includes("Tooltips") && (
-              <span ref={reading} className="m-chart-tip" role="tooltip">
-                {describe(current)}
-              </span>
-            )}
+            <EnginePlot parts={scatterParts} draw={draw}
+              signature={[formatX(current.x!), formatY(current.y!)]}>
+              {(marks) => (
+                <>
+                  <EngineMarks>{marks.map(mark)}</EngineMarks>
+                  {keyboardTip && !hidden.includes("Tooltips") && marks[active] && (
+                    <span ref={reading} className="m-chart-tip" role="tooltip" style={{
+                      "--point-x": marks[active][0] + "px",
+                      "--point-y": marks[active][1] + "px",
+                      "--tip-shift": marks[active][1] < 116 ? "0%" : "-100%",
+                      "--tip-gap": marks[active][1] < 116 ? "18px" : "-18px",
+                    } as CSSProperties}>
+                      {describe(current)}
+                    </span>
+                  )}
+                </>
+              )}
+            </EnginePlot>
           </div>
           {!hidden.includes("Axis labels") && (
             <span className="m-explore-axis m-scatter-x">{xLabel}</span>

@@ -21,7 +21,7 @@ Meridian is the only implementation site for controls, visualisations, interacti
 
 ## Foundation ownership
 
-Treat `packages/design-system/src/ui` as owned vendor source. Keep it close to stock shadcn/ui Base Nova (`base-nova`) using `packages/design-system/components.json`. Preserve attribution and record every adaptation in `src/ui/provenance.json`. Update npm engines (`@base-ui/react`, `recharts`, `@tanstack/react-table`, `lucide-react`, `tailwindcss`) separately from deliberate template refreshes.
+Treat `packages/design-system/src/ui` as owned vendor source. Keep it close to stock shadcn/ui Base Nova (`base-nova`) using `packages/design-system/components.json`. Preserve attribution and record every adaptation in `src/ui/provenance.json`. Update npm engines (`@base-ui/react`, `echarts`, `@tanstack/react-table`, `lucide-react`, `tailwindcss`) separately from deliberate template refreshes.
 
 1. Reuse a Meridian pattern.
 2. Add a stock `base-nova` component to `src/ui` and wrap it thinly.

@@ -12,6 +12,8 @@ import { cn } from "./ui/cn";
 import {
   ChartScatter, ChartNoAxesCombined, ChartNetwork, ChartColumnDecreasing,
   ChartColumn,
+  LayoutPanelLeft,
+  CalendarDays,
   ChartLine,
   Table2,
   Maximize2,
@@ -65,11 +67,11 @@ export function HelpTip({
 
 export function ChartViewToggle({ table, chart, onToggle }: {
   table: boolean;
-  chart: "line" | "bar" | "scatter" | "target" | "waterfall" | "sankey";
+  chart: "line" | "bar" | "scatter" | "target" | "waterfall" | "sankey" | "treemap" | "calendar";
   onToggle: () => void;
 }) {
   const label = table ? "View chart" : "View data";
-  const Icon = !table ? Table2 : {bar:ChartColumn,line:ChartLine,scatter:ChartScatter,target:ChartNoAxesCombined,waterfall:ChartColumnDecreasing,sankey:ChartNetwork}[chart];
+  const Icon = !table ? Table2 : {bar:ChartColumn,line:ChartLine,scatter:ChartScatter,target:ChartNoAxesCombined,waterfall:ChartColumnDecreasing,sankey:ChartNetwork,treemap:LayoutPanelLeft,calendar:CalendarDays}[chart];
   return (
     <HelpTip label={label} delay={400}>
       <Button type="button" variant="ghost" className="icon" aria-label={label} onClick={onToggle}>
@@ -264,24 +266,6 @@ export function Disclosure({
   );
 }
 
-// Recharts reads direct children, so share attributes rather than wrapping
-// each chart child in a custom component.
-export const chartGrid = {
-  vertical: false,
-  stroke: "var(--line)",
-  strokeDasharray: "3 3",
-};
-export const chartAxis = {
-  tick: { fontSize: 12, fill: "var(--muted)" },
-  tickLine: false,
-  axisLine: false,
-} as const;
-export const chartReference = {
-  ifOverflow: "extendDomain",
-  stroke: "var(--muted)",
-  strokeDasharray: "5 5",
-} as const;
-
 // React 19 callback ref. Track both viewport and content changes, including
 // chart/table switches and a previously hidden tab becoming visible.
 export function horizontalEdges(host: HTMLDivElement | null) {
@@ -305,7 +289,7 @@ export function horizontalEdges(host: HTMLDivElement | null) {
 // Only transient chart readings compete for space. Record previews and
 // inspectors have their own lifetimes and must survive a change of reading.
 let dismissReading: (() => void) | undefined;
-function claimReading(dismiss: () => void) {
+export function claimReading(dismiss: () => void) {
   dismissReading?.();
   const events = new AbortController();
   const release = () => {

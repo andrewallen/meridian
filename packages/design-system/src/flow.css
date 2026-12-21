@@ -14,7 +14,7 @@
   width: 100%;
   height: auto;
 }
-.m-flow text {
+.m-flow text:where(:not(.m-engine > [aria-hidden] text)) {
   fill: var(--text);
   font-size: 13px;
   font-weight: 500;

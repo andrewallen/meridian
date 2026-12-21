@@ -5,6 +5,10 @@ import { TableRow, TableHead, TableCell } from "./ui/table";
 import { FlowFrame, short, useInspection } from "./flow-shared";
 import type { SankeyTone } from "./sankey";
 import type { TrendPoint } from "./components";
+import { CustomChart } from "echarts/charts";
+import { engineAxis, engineBox, engineGuides, EngineMarks, EnginePlot, enginePoint, type Size } from "./engine";
+
+const movementParts = [CustomChart];
 
 export interface WaterfallStep {
   id: string;
@@ -78,17 +82,81 @@ export function WaterfallChart({
       return { step, start, end: total, fixed };
     });
   }, [steps, concealed]);
-  const extent = [0, ...bars.map((b) => b.end ?? 0)];
-  if (showTarget) extent.push(target);
-  // A fixed scale of two units gives every concealed bar the same half height.
-  if (concealed) extent.push(2);
-  const high = Math.max(...extent),
-    low = Math.min(...extent);
-  const h = Math.max(190, height),
-    width = Math.max(640, steps.length * 128 + 108);
-  const y = (v: number) => 36 + ((high - v) / (high - low || 1)) * (h - 100);
-  const pitch = (width - 108) / Math.max(1, bars.length),
-    bar = Math.min(88, pitch * 0.62);
+  const h = Math.max(190, height);
+  const thickness = (width: number) => Math.min(88, (width - 106) / Math.max(1, bars.length) * 0.62);
+  // Direction alone says nothing about whether a change is favourable.
+  const style = ({ step, fixed }: (typeof bars)[number]) => {
+    const gap = step.kind === "gap";
+    return {
+      colour: `var(--${concealed ? "accent" : (step.tone ?? (gap ? "muted" : fixed ? "accent" : "series-2"))})`,
+      faint: gap || (!concealed && !!step.provisional),
+    };
+  };
+  function draw({ width }: Size) {
+    const thick = thickness(width);
+    return {
+      option: {
+        grid: engineBox(98, 8, 36, 64),
+        xAxis: { type: "category", data: bars.map((_, i) => i), ...engineAxis(false, false) },
+        yAxis: {
+          type: "value", ...engineAxis(!concealed, grid && !concealed), splitNumber: 4,
+          axisLabel: {
+            ...engineAxis(!concealed, false).axisLabel, formatter: (v: number) => short(amount(v), 12),
+          },
+          // A fixed scale of two units gives every concealed bar the same half height.
+          ...(concealed ? { min: 0, max: 2 } : {}),
+        },
+        series: [
+          {
+            id: "steps", type: "custom", encode: { x: 0, y: [1, 2] }, clip: false,
+            data: bars.map(({ start, end }, i) => [i, start ?? 0, end ?? 0, active === bars[i].step.id, !!active]),
+            renderItem: (_: unknown, api: { value: (i: number) => number; coord: (at: number[]) => number[] }) => {
+              const i = api.value(0), bar = bars[i];
+              if (bar.start === null || bar.end === null) return;
+              const [x, from] = api.coord([i, bar.start]), to = api.coord([i, bar.end])[1];
+              const last = bars[i - 1]?.end;
+              const { colour, faint } = style(bar);
+              const lit = active === bar.step.id;
+              return {
+                type: "group",
+                children: [
+                  ...(last != null && !concealed ? [{
+                    type: "line",
+                    shape: {
+                      x1: api.coord([i - 1, last])[0] + thick / 2, x2: x - thick / 2,
+                      y1: api.coord([i, last])[1], y2: api.coord([i, last])[1],
+                    },
+                    style: { stroke: "var(--muted)", lineDash: [3, 3] },
+                  }] : []),
+                  {
+                    type: "rect",
+                    shape: { x: x - thick / 2, y: Math.min(from, to), width: thick, height: Math.max(2, Math.abs(to - from)), r: 3 },
+                    style: {
+                      fill: colour, fillOpacity: faint ? 0.2 : bar.step.kind === "subtotal" ? 0.4 : 0.8,
+                      opacity: !active || lit ? 1 : 0.65, stroke: colour, lineWidth: lit ? 2 : 1,
+                      lineDash: faint ? [4, 3] : undefined,
+                    },
+                  },
+                ],
+              };
+            },
+          },
+          engineGuides([
+            !concealed && { yAxis: 0 },
+            showTarget && { yAxis: target, dash: [6, 4] },
+          ], showTarget ? [[0, target]] : []),
+        ],
+      },
+      measure: (engine: Parameters<typeof enginePoint>[0]) => ({
+        thick,
+        places: bars.map(({ start, end }, i) => {
+          const [x, from] = enginePoint(engine, i, start !== null && end !== null ? start : 0);
+          const to = start !== null && end !== null ? enginePoint(engine, i, end)[1] : from;
+          return { x, top: Math.min(from, to), bottom: Math.max(from, to) };
+        }),
+      }),
+    };
+  }
   const describe = ({ step, end }: (typeof bars)[number]) =>
     [
       step.label,
@@ -146,65 +214,21 @@ export function WaterfallChart({
       }
     >
       {!concealed && selected && pointPreview?.(selected, point)}
-      <svg
+      <EnginePlot parts={movementParts} draw={draw}
+        signature={bars.map((bar) => [style(bar), bar.step.kind, amount(bar.end)])}
+        style={{ height: h, minWidth: Math.max(544, steps.length * 109 + 106) }}>
+        {({ thick: bar, places }) => (
+      <EngineMarks
         ref={tips && !concealed && !inspecting ? chartHover : undefined}
         role="group"
         aria-label={tableLabel}
-        viewBox={`0 0 ${width} ${h}`}
-        style={{ minWidth: width * 0.85 }}
       >
-        {!concealed &&
-          [...new Set([low, 0, high])].map((v) => (
-            <g key={v}>
-              {(grid || v === 0) && (
-                <line
-                  x1={98}
-                  x2={width - 8}
-                  y1={y(v)}
-                  y2={y(v)}
-                  stroke={v === 0 ? "var(--muted)" : "var(--line)"}
-                />
-              )}
-              {(v === 0 || Math.abs(y(v) - y(0)) > 16) && (
-                <text
-                  className="m-flow-sub"
-                  x={92}
-                  y={y(v) + 4}
-                  textAnchor="end"
-                >
-                  {short(amount(v), 12)}
-                </text>
-              )}
-            </g>
-          ))}
-        {showTarget && (
-          <line
-            x1={98}
-            x2={width - 8}
-            y1={y(target)}
-            y2={y(target)}
-            pointerEvents="none"
-            stroke="var(--muted)"
-            strokeWidth={1.5}
-            strokeDasharray="6 4"
-          />
-        )}
         {bars.map(({ step, start, end, fixed }, i) => {
-          const x = 100 + pitch * (i + 0.5);
+          if (!places[i]) return null;
+          const { x, top, bottom } = places[i];
           const unknown = start === null || end === null;
-          const top = unknown ? y(0) : Math.min(y(start), y(end));
-          const bottom = unknown ? top : Math.max(y(start), y(end));
           const down = !unknown && end < start;
-          const gap = step.kind === "gap";
           const provisional = !concealed && step.provisional;
-          const subtotal = step.kind === "subtotal";
-          const emphasized = active === step.id;
-          // Direction alone says nothing about whether a change is favourable.
-          const tone = concealed
-            ? "accent"
-            : (step.tone ?? (gap ? "muted" : fixed ? "accent" : "series-2"));
-          const color = `var(--${tone})`;
-          const last = bars[i - 1]?.end;
           const value = step.value;
           const select =
             !concealed && onSelectStep && value != null && Number.isFinite(value)
@@ -227,40 +251,15 @@ export function WaterfallChart({
               }
               {...inspect(step.id, step, describe(bars[i]), select)}
             >
-              {last != null && !concealed && !unknown && (
-                <line
-                  x1={x - pitch + bar / 2}
-                  x2={x - bar / 2}
-                  y1={y(last)}
-                  y2={y(last)}
-                  stroke="var(--muted)"
-                  strokeDasharray="3 3"
-                />
-              )}
               <rect
                 x={x - bar / 2}
                 y={top - Math.max(0, 24 - (bottom - top)) / 2}
                 width={bar}
                 height={Math.max(24, bottom - top)}
                 rx={3}
-                fill={color}
-                fillOpacity={emphasized && bottom - top < 24 ? 0.15 : 0}
+                fill={style(bars[i]).colour}
+                fillOpacity={active === step.id && bottom - top < 24 ? 0.15 : 0}
               />
-              {!unknown && (
-                <rect
-                  x={x - bar / 2}
-                  y={top}
-                  width={bar}
-                  height={Math.max(2, bottom - top)}
-                  rx={3}
-                  fill={color}
-                  fillOpacity={gap || provisional ? 0.2 : subtotal ? 0.4 : 0.8}
-                  opacity={!active || emphasized ? 1 : 0.65}
-                  strokeWidth={emphasized ? 2 : 1}
-                  stroke={color}
-                  strokeDasharray={gap || provisional ? "4 3" : undefined}
-                />
-              )}
               {unknown ? (
                 <text x={x} y={top - 9} textAnchor="middle">
                   Unknown
@@ -292,7 +291,9 @@ export function WaterfallChart({
             </g>
           );
         })}
-      </svg>
+      </EngineMarks>
+        )}
+      </EnginePlot>
     </FlowFrame>
   );
 }

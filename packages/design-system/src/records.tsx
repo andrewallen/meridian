@@ -240,7 +240,7 @@ export function RecordPreview({
   if (compact) return button && hint ? <HelpTip label={hint} delay={400}>{button}</HelpTip> : button ?? null;
   return (
     <PopoverPanel
-      // Recharts replaces the selected SVG marker. Retire its positioner with it,
+      // Each mark has its own position. Retire the positioner with the record,
       // even when the previous popover is still animating out.
       key={point ? record.id : undefined}
       trigger={button}

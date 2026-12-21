@@ -242,7 +242,7 @@ async function check(page, url, width, dark) {
       `${width}px dark=${dark}`,
     );
   }
-  await loc(".plot svg").waitFor();
+  await loc(".plot .m-engine > svg").waitFor();
   assert.equal(await loc(".overview .trend").count(), 0);
   await layout(
     "html, .frame, main, .main-area, .panel, .m-facts, .m-key-values, .register, .trend, .m-analysis",
@@ -254,7 +254,7 @@ async function check(page, url, width, dark) {
   await layout(".bar .m-breadcrumb, .cmd-trigger, .privacy-btn");
   await layout(".grid-2", { display: "grid" });
   await layout(".plot", { position: "relative" });
-  await layout(".plot svg");
+  await layout(".plot .m-engine > svg");
   for (const name of ["Survey sites", "Review sites", "Survey counts"])
     assert(await page.getByRole("table", { name, exact: true }).isVisible());
   await audit();

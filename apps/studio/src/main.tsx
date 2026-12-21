@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   ChartColumn,
   FlaskConical,
+  PiggyBank,
 } from "lucide-react";
 import {
   About,
@@ -36,6 +37,7 @@ import {
   type Category,
 } from "./catalogue";
 import { Example } from "./example";
+import { Finance } from "./finance";
 
 const survey = [
   { id: "summary", label: "Survey summary", icon: <Gauge /> },
@@ -52,6 +54,12 @@ const survey = [
     icon: <SlidersHorizontal />,
   },
 ];
+const finance = { id: "finance", label: "Personal finance", icon: <PiggyBank /> };
+const places = [...survey, finance];
+// Each view scrolls its own page.
+const pages: Record<string, string> = { survey: "main.m-survey:not(#finance)", finance: "main#finance" };
+const pageOf = (view: string) => document.querySelector<HTMLElement>(pages[view] ?? "main.m-catalogue");
+const isExample = () => location.hash === "#example" || location.hash === "#finance";
 const guidance: Record<Category, string> = {
   Foundations:
     "See how colour, type and spacing work together. Switch between light and dark mode to check the same colours against different surfaces.",
@@ -90,17 +98,15 @@ function Studio() {
   });
   const masked = privacy.masked;
   const [prefs, setPrefs] = useState(false);
-  const [example, setExample] = useState(location.hash === "#example");
+  const [example, setExample] = useState(isExample);
   // Preserve table, chart and form state only after the first survey visit.
-  const [visited, setVisited] = useState(example);
-  useEffect(() => {
-    if (example) setVisited(true);
-  }, [example]);
   const [active, choose] = useState<Category>(
     catalogueLink()?.group ?? "Controls",
   );
-  const [section, setSection] = useState("summary");
-  const view = example ? "survey" : active;
+  const [section, setSection] = useState(location.hash === "#finance" ? "finance" : "summary");
+  const view = !example ? active : section === "finance" ? "finance" : "survey";
+  const [visited, setVisited] = useState<string[]>([]);
+  if (!visited.includes(view)) setVisited([...visited, view]);
   const [history, setHistory] = useState<Array<{example: boolean; active: Category; section: string; top: number}>>([]);
   const previous = history.at(-1);
   const positions = useRef(new Map<string, number>());
@@ -112,7 +118,7 @@ function Studio() {
   });
   // Restore a destination before paint. Direct links take priority below.
   useLayoutEffect(() => {
-    const page = document.querySelector<HTMLElement>(view === "survey" ? "main.m-survey" : "main.m-catalogue");
+    const page = pageOf(view);
     if (!page) return;
     page.scrollTop = positions.current.get(view) ?? 0;
     const remember = () =>
@@ -123,7 +129,9 @@ function Studio() {
   useEffect(() => {
     const route = () => {
       setPrefs(false);
-      setExample(location.hash === "#example");
+      setExample(isExample());
+      if (location.hash === "#finance") setSection("finance");
+      else if (location.hash === "#example") setSection((s) => s === "finance" ? "summary" : s);
       const link = catalogueLink();
       if (link) {
         choose(link.group);
@@ -135,15 +143,15 @@ function Studio() {
   }, []);
   function go(toExample: boolean, target?: string) {
     if (toExample !== example || (target && target !== (example ? section : active))) {
-      const top = document.querySelector(example ? "main.m-survey" : "main.m-catalogue")?.scrollTop ?? 0;
+      const top = pageOf(view)?.scrollTop ?? 0;
       setHistory(items => [...items.slice(-49), {example, active, section, top}]);
     }
     setPrefs(false);
     if (toExample === example) requestFocus({ id: "", from: view });
-    if (toExample !== example) {
-      location.hash = toExample ? "example" : "catalogue";
-      setExample(toExample);
-    }
+    const hash = !toExample ? "catalogue" : (target ?? section) === "finance" ? "finance" : "example";
+    if (location.hash !== "#" + hash && (toExample !== example || hash === "finance" || view === "finance"))
+      location.hash = hash;
+    if (toExample !== example) setExample(toExample);
   }
   function catalogue(group: Category, title?: string) {
     go(false, title ?? group);
@@ -156,7 +164,7 @@ function Studio() {
   function jump(id: string) {
     go(true, id);
     setSection(id);
-    requestFocus({ id, from: view });
+    requestFocus({ id: id === "finance" ? "" : id, from: view });
   }
   // Act on each focus request once; a change of view alone does not re-run it.
   const revealRef = useRef((request: { id: string; from: string }) => {
@@ -165,7 +173,7 @@ function Studio() {
   revealRef.current = (request) => {
     const target = request.id
       ? document.getElementById(request.id)
-      : document.querySelector<HTMLElement>(example ? "main.m-survey" : "main.m-catalogue");
+      : pageOf(view);
     if (!target) return;
     const behavior =
       request.from === view &&
@@ -174,7 +182,7 @@ function Studio() {
         ? "smooth"
         : "instant";
     if (!request.id || request.id === "summary")
-      document.querySelector<HTMLElement>(example ? "main.m-survey" : "main.m-catalogue")?.scrollTo({ top: 0, behavior });
+      pageOf(view)?.scrollTo({ top: 0, behavior });
     else target.scrollIntoView({ block: "start", behavior });
     if (request.from) target.focus({ preventScroll: true });
   };
@@ -202,12 +210,19 @@ function Studio() {
       sub: "Moonlight Pier",
       run: () => jump(item.id),
     })),
+    {
+      ...finance,
+      tag: "Example",
+      aliases: "money wealth household budget spending treemap calendar heatmap projection forecast",
+      sub: "Fictional household",
+      run: () => jump(finance.id),
+    },
   ];
   const sidebar = example
     ? {
         label: "Survey navigation",
         current: section,
-        sections: [{ items: survey }],
+        sections: [{ items: survey }, { title: "Household", items: [finance] }],
         onNavigate: jump,
       }
     : {
@@ -232,16 +247,16 @@ function Studio() {
           title: masked ? "Show figures" : "Hide figures",
         }}
         back={previous && {
-          label: previous.example ? (survey.find(item => item.id === previous.section)?.label ?? "Moonlight Pier") : previous.active,
+          label: previous.example ? (places.find(item => item.id === previous.section)?.label ?? "Moonlight Pier") : previous.active,
           onClick: () => {
             setHistory(items => items.slice(0, -1));
             setPrefs(false);
             setExample(previous.example);
             choose(previous.active);
             setSection(previous.section);
-            window.history.replaceState(null, "", previous.example ? "#example" : "#catalogue");
+            window.history.replaceState(null, "", !previous.example ? "#catalogue" : previous.section === "finance" ? "#finance" : "#example");
             requestAnimationFrame(() => {
-              const page = document.querySelector<HTMLElement>(previous.example ? "main.m-survey" : "main.m-catalogue");
+              const page = pageOf(!previous.example ? previous.active : previous.section === "finance" ? "finance" : "survey");
               page?.scrollTo({top: previous.top, behavior: "instant"});
               page?.focus({preventScroll: true});
             });
@@ -286,13 +301,20 @@ function Studio() {
         dark={settings.dark}
         toggleTheme={settings.toggle}
         help={{
-          title: example ? "Help · Moonlight Pier" : "Help · " + active,
-          whyUse: example
+          title: view === "finance" ? "Help · Personal finance" : example ? "Help · Moonlight Pier" : "Help · " + active,
+          whyUse: view === "finance"
+            ? "See how one invented household answers six questions about its money. The figures agree across every chart."
+            : example
             ? "Explore a fictional coastal survey. Use the sidebar to compare samples, review returns, inspect stations and configure fieldwork. Your selections stay in place when you visit the catalogue."
             : guidance[active],
           understanding: {
-            heading: example ? "Reading the survey" : "Finding a component",
-            body: example
+            heading: view === "finance" ? "Reading the charts" : example ? "Reading the survey" : "Finding a component",
+            body: view === "finance"
+              ? [
+                  "Point at a mark for its value, or press Tab to reach a chart and use the arrow keys. Press Enter to open a block or choose a type of spending, and Backspace to go up a level. On the wealth history, + and − zoom in and out.",
+                  "The table button shows every value. Hide figures removes the charts until you show them again.",
+                ]
+              : example
               ? [
                   "Change the period to update the figures, charts and registers. Use chart settings to adjust Monthly samples. October has no return.",
                   "Select a month for a preview, then choose View details. Open the inspector to compare successive months. Hide figures conceals sample counts, charts and the individual register.",
@@ -301,7 +323,7 @@ function Studio() {
                   "Choose a group in the sidebar, or search by name or purpose. Try “sparkline” or “dropdown”. Select a result to go straight to its demonstration.",
                 ],
           },
-          currentTab: example ? { label: survey.find(item => item.id === section)?.label ?? "Survey", summary: "Fictional field data · 2026" } : undefined,
+          currentTab: example ? { label: places.find(item => item.id === section)?.label ?? "Survey", summary: view === "finance" ? "Fictional household · 2026" : "Fictional field data · 2026" } : undefined,
           relatedPages: example
             ? [{ id:"charts", label:"Explore chart controls",reason:"Compare each chart with its underlying data.",onSelect:()=>catalogue("Charts") }]
             : [{ id:"survey",label:"Explore Moonlight Pier",reason:"Try the same controls in a survey.",onSelect:()=>jump("summary") }],
@@ -340,14 +362,19 @@ function Studio() {
               ].map(([label, path]) => ({ label, href: "https://github.com/andrewallen/meridian" + path })),
             }}
           >
-            All Moonlight Pier survey data is fictional.
+            All Moonlight Pier survey and household finance data is fictional.
           </About>
         }
       >
         <Catalogue preferences={settings.values} masked={masked} active={active} hidden={example} />
-        {(visited || example) && (
-          <Activity mode={example ? "visible" : "hidden"}>
+        {visited.includes("survey") && (
+          <Activity mode={view === "survey" ? "visible" : "hidden"}>
             <Example masked={masked} onSection={setSection} />
+          </Activity>
+        )}
+        {visited.includes("finance") && (
+          <Activity mode={view === "finance" ? "visible" : "hidden"}>
+            <Finance masked={masked} />
           </Activity>
         )}
         {prefs && (

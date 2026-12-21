@@ -55,3 +55,4 @@ export { WaterfallChart, type WaterfallReading, type WaterfallStep } from "./wat
 export { SankeyDiagram, type SankeyNode, type SankeyLink } from "./sankey";
 export { Matrix, type MatrixCell } from "./flow-plumbing";
 export { TargetBar, type TargetBand, ScatterPlot, type ScatterPoint } from "./exploration";
+export { Chart, type ChartProps, type ChartSpec, type ChartPart, type ChartFlowNode, type ChartEvent } from "./chart";

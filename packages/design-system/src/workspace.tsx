@@ -4,8 +4,9 @@ import { chartReading, ChartActions, horizontalEdges } from "./primitives";
 import type { TrendPoint } from "./components";
 import { flushSync } from "react-dom";
 import { useRef, useLayoutEffect, useMemo } from "react";
-import { Rectangle, type BarShapeProps } from "recharts";
-import { ChartViewToggle, chartGrid, chartAxis, Picker } from "./primitives";
+import { BarChart, LineChart } from "echarts/charts";
+import { engineAxis, engineBox, engineGuides, engineLine, EngineMarks, EnginePlot, enginePoint, type Box } from "./engine";
+import { ChartViewToggle, Picker } from "./primitives";
 import { BooleanField, PopoverPanel } from "./surfaces";
 import { AlertCircle, Inbox, SlidersHorizontal } from "lucide-react";
 import { Action, GridTable, Field, metricUnavailable, statusTone } from "./primitives";
@@ -19,17 +20,6 @@ import {
   TableHeader,
   TableRow,
 } from "./ui/table";
-import {
-  ResponsiveContainer,
-  ComposedChart,
-  Line,
-  YAxis,
-  useYAxisScale,
-  Bar,
-  CartesianGrid,
-  XAxis,
-  ReferenceLine,
-} from "recharts";
 import { Skeleton } from "./ui/skeleton";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "./ui/empty";
 import { useState, type ReactNode } from "react";
@@ -237,17 +227,7 @@ function plotted(d:ComparisonPoint, key:"a"|"b", percent:boolean, shown:Shown){
   return percent ? shareOf(d,key,shown) : Number.isFinite(n) ? n : null;
 }
 const referenceOf = (d:ComparisonPoint, value?:number) => value ?? d.reference ?? null;
-function ZeroMark({x, width, color, selected, fallback}: {
-  x:number; width:number; color:string; selected:boolean; fallback:number;
-}) {
-  // The top segment of a stack still represents a zero at the shared baseline.
-  const y = useYAxisScale()?.(0) ?? fallback;
-  return <>
-    <rect x={x} y={y-12} width={width} height={24} fill="transparent" />
-    <rect x={x} y={y-2} width={width} height={4} fill={color} stroke={selected?"var(--ink)":"none"} />
-  </>;
-}
-
+const barParts = [BarChart, LineChart];
 type Arrangement = "grouped" | "stacked" | "percentage";
 export function ComparisonChart({
   pointPreview,
@@ -295,7 +275,7 @@ export function ComparisonChart({
   const [settingsOpen, showSettings] = useState(false);
   const [visible, show] = useState({a:true,b:true,legend:true,guide:true,grid:true,tips:true,labels:true});
   const [viewData,setViewData]=useState(false);
-  const [series,setSeries] = useState<"a"|"b">("a");
+  const [seriesKey,setSeries] = useState<"a"|"b">("a");
   const [hover,setHover] = useState(false);
   const [tip,setTip] = useState({left:0,top:0});
   const active = Math.min(index, data.length - 1);
@@ -316,12 +296,12 @@ export function ComparisonChart({
   useLayoutEffect(()=>{
     const host = plot.current;
     if (!host) return;
-    const marker = host.querySelector(`[data-bar="${series}-${active}"]`);
+    const marker = host.querySelector(`[data-bar="${seriesKey}-${active}"]`);
     if (!hover) return;
     const box = host.getBoundingClientRect(), rect = marker?.getBoundingClientRect();
     const left = rect?.width ? rect.x-box.x+rect.width/2 : box.width*(active+.5)/data.length;
     setTip({left:Math.max(0,Math.min(box.width-164,left-82)),top:rect?.height ? Math.max(0,rect.y-box.y-33) : 0});
-  },[hover,series,active,data,concealed,visible,stacked,percent,showReference]);
+  },[hover,seriesKey,active,data,concealed,visible,stacked,percent,showReference]);
   // Concealed charts plot nothing, so no hidden value reaches the chart scales.
   const observations = useMemo(() => {
     const shown = { a: visible.a, b: visible.b };
@@ -354,36 +334,83 @@ export function ComparisonChart({
     if (pointPreview) control.current?.select();
     else onSelect?.(data[n]);
   }
-  function shape(key:"a"|"b",color:string){
-    return ({x,y,width,height,originalDataIndex:n}:BarShapeProps) => {
-      if (plotValue(data[n],key) == null) return <g />;
-      const selected = hover && active===n && key===series;
-      // Keep zeroes clickable without covering the neighbouring segment.
-      const split = stacked && visible.a && visible.b && (data[n].a === 0 || data[n].b === 0);
-      const markWidth = split ? width / 2 : width;
-      const markX = x + (split && key === "b" ? markWidth : 0);
-      // Recharts can replace the SVG group without rerendering ComparisonChart.
-      // Bind the preview to the live bar on every SVG commit.
-      return <g data-bar={key+"-"+n}
-        ref={active === n && key === series && data[n]?.[key] != null ? node => { anchor.current = node; } : undefined}
-        style={{cursor:pointPreview || onSelect ? "pointer":"default"}}
-        onMouseDown={event=>event.preventDefault()}
-        // Recharts can remount a mark under a stationary pointer after Escape.
-        onPointerMove={event => {
-          if (event.pointerType !== "touch" && !event.buttons && !control.current?.open) {
-            setSeries(key);
-            setIndex(n);
-            setHover(true);
+  const keys = (["a","b"] as const).filter(key => visible[key]);
+  const colours = {a:aColor,b:bColor};
+  function draw({width}:{width:number}) {
+    // Fix the bar width here, so the layer above can find each bar exactly.
+    const columns = stacked ? 1 : keys.length;
+    const thick = Math.min(20, Math.max(1, ((width - 10) / data.length * .8 - 4 * (columns - 1)) / columns));
+    const series = keys.map(key => ({
+      id:key, type:"bar", stack:stacked ? "parts" : undefined,
+      barWidth:thick, barGap:4 / thick * 100 + "%",
+      data:observations.map((d,n) => {
+        const selected = hover && active===n && key===seriesKey;
+        const value = d[key];
+        return {
+          value,
+          itemStyle:{
+            color:colours[key], opacity:hover && !selected ? .52 : 1,
+            borderColor:"var(--ink)", borderWidth:selected ? 1 : 0,
+            borderRadius:stacked || key==="b" ? 0 : value != null && value < 0 ? [0,0,4,4] : [4,4,0,0],
+          },
+        };
+      }),
+    }));
+    return {
+      option:{
+        grid:engineBox(5,5,5,visible.labels ? 30 : 5),
+        xAxis:{type:"category", data:data.map(d=>d.label), ...engineAxis(visible.labels,false)},
+        yAxis:{type:"value", ...engineAxis(false,visible.grid), ...(percent ? {min:0,max:100} : {})},
+        series:[
+          ...series,
+          ...(showReference ? [{
+            id:"reference", data:observations.map(d=>d.reference), z:3,
+            ...engineLine({color:"var(--series-3)", dots:{size:6,ring:2}}),
+          }] : []),
+          engineGuides([{yAxis:0, opacity:.65}], [[0,0]]),
+        ],
+      },
+      measure:(engine: Parameters<typeof enginePoint>[0]) => observations.flatMap((d,n) =>
+        keys.flatMap((key,column) => {
+          const value = d[key];
+          if (value == null) return [];
+          const other = key === "b" && stacked && visible.a ? d.a ?? 0 : 0;
+          const from = other * value > 0 ? other : 0;
+          const [centre,start] = enginePoint(engine,n,from), end = enginePoint(engine,n,from + value)[1];
+          let x = centre + (column - columns / 2) * (thick + 4) + 2, width = thick;
+          if (stacked) x = centre - thick / 2;
+          // Keep zeroes clickable without covering the neighbouring segment.
+          if (stacked && keys.length === 2 && (d.a === 0 || d.b === 0)) {
+            width /= 2;
+            if (key === "b") x += width;
           }
-        }}
-        onMouseLeave={()=>setHover(false)}
-        onClick={()=>activate(n,key)}>
-        {data[n]?.[key] === 0 ?
-          <ZeroMark x={markX} width={markWidth} color={color} selected={selected} fallback={y} />
-          : <Rectangle x={markX} y={y} width={markWidth} height={height} radius={stacked || key==="b" ? 0 : height<0?[0,0,4,4]:[4,4,0,0]}
-          opacity={hover && !selected ? .52 : 1} fill={color} stroke={selected?"var(--ink)":"none"}/>}
-      </g>
-    }
+          // The top of a stack still shows a zero at the shared baseline.
+          const y = value ? Math.min(start,end) : enginePoint(engine,n,0)[1];
+          return [{key, n, zero:value === 0, x, y, width, height:Math.abs(end-start)}];
+        })),
+    };
+  }
+  function mark({key,n,zero,...box}:Box & {key:"a"|"b"; n:number; zero:boolean}){
+    const selected = hover && active===n && key===seriesKey;
+    return <g key={key+n} data-bar={key+"-"+n}
+      ref={active === n && key === seriesKey ? node => { anchor.current = node; } : undefined}
+      style={{cursor:pointPreview || onSelect ? "pointer":"default"}}
+      onMouseDown={event=>event.preventDefault()}
+      // A reading can close under a stationary pointer, so listen for movement.
+      onPointerMove={event => {
+        if (event.pointerType !== "touch" && !event.buttons && !control.current?.open) {
+          setSeries(key);
+          setIndex(n);
+          setHover(true);
+        }
+      }}
+      onMouseLeave={()=>setHover(false)}
+      onClick={()=>activate(n,key)}>
+      {zero ? <>
+        <rect x={box.x} y={box.y-12} width={box.width} height={24} fill="transparent" />
+        <rect x={box.x} y={box.y-2} width={box.width} height={4} fill={colours[key]} stroke={selected?"var(--ink)":"none"} />
+      </> : <rect {...box} fill="transparent" />}
+    </g>;
   }
   const current = data[active];
   const summary = (d: ComparisonPoint) =>
@@ -496,7 +523,7 @@ export function ComparisonChart({
           {(["a","b","legend","guide","grid","tips","labels"] as const).map(key=>
             <BooleanField key={key} kind="switch" label={{a:aLabel,b:bLabel,legend:"Legend",guide:"Guide",grid:"Gridlines",tips:"Tooltips",labels:"Axis labels"}[key]}
               checked={visible[key]} disabled={(key==="a"&&!visible.b)||(key==="b"&&!visible.a)}
-              onChange={value=>{show({...visible,[key]:value}); if(key===series && !value)setSeries(series==="a"?"b":"a")}}/>)}
+              onChange={value=>{show({...visible,[key]:value}); if(key===seriesKey && !value)setSeries(seriesKey==="a"?"b":"a")}}/>)}
           <Action emphasis="text" disabled={Object.values(visible).every(Boolean) && !Object.keys(lineChoices).length && mode===arrangement} onClick={()=>{
             show({a:true,b:true,legend:true,guide:true,grid:true,tips:true,labels:true});
             setLineChoices({});
@@ -506,40 +533,15 @@ export function ComparisonChart({
       </ChartActions>}
       {viewData ? table : <>
       <div ref={plot} aria-hidden="true" className="m-bars" style={{ height, position:"relative" }}>
-        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <ComposedChart stackOffset="sign"
-            accessibilityLayer={false}
-            data={observations}
-          >
-            {percent && <YAxis hide domain={[0,100]} />}
-            {visible.grid && <CartesianGrid {...chartGrid} />}
-            <XAxis hide={!visible.labels}
-              dataKey="label"
-              {...chartAxis}
-            />
-            {visible.guide && link.index < 0 && <ReferenceLine pointerEvents="none" x={current.label} stroke="var(--muted)" strokeDasharray="3 3" />}
-            <ReferenceLine pointerEvents="none" y={0} stroke="var(--muted)" strokeOpacity={0.65} />
-            <Bar
-              dataKey="a" stackId={stacked ? "parts" : undefined} hide={!visible.a}
-              shape={shape("a",aColor)}
-              fill={aColor}
-              radius={[4, 4, 0, 0]}
-              maxBarSize={20}
-              isAnimationActive={false}
-            />
-            <Bar
-              dataKey="b" stackId={stacked ? "parts" : undefined} hide={!visible.b}
-              shape={shape("b",bColor)}
-              fill={bColor}
-              radius={[4, 4, 0, 0]}
-              maxBarSize={20}
-              isAnimationActive={false}
-            />
-            {showReference && <Line dataKey="reference" type="linear" pointerEvents="none" stroke="var(--series-3)"
-              strokeWidth={2} dot={{r:3, pointerEvents:"none"}} connectNulls={false} activeDot={false} isAnimationActive={false} />}
-          </ComposedChart>
-        </ResponsiveContainer>
-        {pointPreview && plotValue(current,series) == null && (
+        <EnginePlot parts={barParts} draw={draw}>
+          {(marks, size) => <EngineMarks>
+            {visible.guide && link.index < 0 && <line pointerEvents="none" y1={5} y2={size.height - (visible.labels ? 30 : 5)}
+              x1={5 + (size.width - 10) * (active + .5) / data.length} x2={5 + (size.width - 10) * (active + .5) / data.length}
+              stroke="var(--muted)" strokeDasharray="3 3" />}
+            {marks.map(box => data[box.n] && mark(box))}
+          </EngineMarks>}
+        </EnginePlot>
+        {pointPreview && plotValue(current,seriesKey) == null && (
           <span
             aria-hidden="true"
             ref={node => { anchor.current = node; }}
@@ -555,10 +557,10 @@ export function ComparisonChart({
           left: `clamp(min(50%, 110px), calc(5px + (100% - 10px) * ${(link.index + .5) / data.length}), max(50%, 100% - 110px))`,
           maxWidth: "min(220px, 100%)",
         }}>{summary(data[link.index])}</span>}
-        {hover && visible.tips && <span role="tooltip" ref={dismissTip} className="m-chart-tip" style={{...tip,translate:"none",width:164,maxWidth:"100%",whiteSpace:"normal",textAlign:"center"}}>{current.label} · {series==="a"?aLabel:bLabel} · {reading(current,series)}</span>}
+        {hover && visible.tips && <span role="tooltip" ref={dismissTip} className="m-chart-tip" style={{...tip,translate:"none",width:164,maxWidth:"100%",whiteSpace:"normal",textAlign:"center"}}>{current.label} · {seriesKey==="a"?aLabel:bLabel} · {reading(current,seriesKey)}</span>}
       </div>
       {configurable && legend}
-      {pointPreview?.(active,series,{origin,anchor,control})}
+      {pointPreview?.(active,seriesKey,{origin,anchor,control})}
       {gaps.length > 0 && <small>Missing · {gaps.join(", ")}</small>}
       <Field
         ref={origin}
@@ -568,7 +570,7 @@ export function ComparisonChart({
         onBlur={()=>setHover(false)}
         onKeyDown={event=>{
           if(event.key==="ArrowUp"||event.key==="ArrowDown"){
-            event.preventDefault();if(visible.a&&visible.b)setSeries(series==="a"?"b":"a");setHover(true);
+            event.preventDefault();if(visible.a&&visible.b)setSeries(seriesKey==="a"?"b":"a");setHover(true);
           } else if(event.key==="Escape") {
             if (hover && visible.tips) event.stopPropagation();
             setHover(false);
@@ -576,10 +578,10 @@ export function ComparisonChart({
             setHover(true);
           }
           else if((pointPreview || onSelect) && (event.key==="Enter" || event.key===" ")){
-            event.preventDefault();if(!event.repeat)activate(active,series)
+            event.preventDefault();if(!event.repeat)activate(active,seriesKey)
           }
         }}
-        aria-valuetext={summary(current)+" · "+(series==="a"?aLabel:bLabel)+" selected"}
+        aria-valuetext={summary(current)+" · "+(seriesKey==="a"?aLabel:bLabel)+" selected"}
         type="range"
         min={0}
         max={data.length - 1}

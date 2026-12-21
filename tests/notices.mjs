@@ -24,7 +24,11 @@ function visit(pkg, dir) {
     /^licen[cs]e(\.(md|txt))?$/i.test(name),
   );
   if (!file) throw Error("Missing licence for " + pkg);
-  const text = readFileSync(join(path, file), "utf8");
+  // Apache-2.0 packages may carry a NOTICE that must travel with the licence.
+  const notice = join(path, "NOTICE");
+  const text =
+    readFileSync(join(path, file), "utf8") +
+    (existsSync(notice) ? "\n" + readFileSync(notice, "utf8") : "");
   notices.set(text, [...(notices.get(text) || []), pkg + " " + meta.version]);
   for (const dep of Object.keys(meta.dependencies || {})) visit(dep, path);
 }

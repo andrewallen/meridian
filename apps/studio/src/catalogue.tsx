@@ -1,5 +1,6 @@
 import { Spacing, Motion, PanelExamples, WorkspaceGuide } from "./workspace-examples";
 import {Materials, Coverage, LabChart} from "./processing";
+import { financeCharts } from "./finance";
 import { QualityMetrics } from "./quality-metrics";
 import { Overlays } from "./example";
 import { Activity, useMemo, useEffect, useRef, useState, useId, type ReactNode } from "react";
@@ -31,6 +32,7 @@ import {
   CollapsibleSection,
   ComparisonChart,
   CommandSearch,
+  Chart,
   ChartGroup,
   DataTable,
   EntityLink,
@@ -1149,6 +1151,12 @@ const entries = (masked = false, preferences?: StudioPreferences): Record<Catego
       <Linked masked={masked} />,
       true,
     ],
+    [
+      "Explorable chart",
+      "echarts history timeline treemap drill down calendar heatmap forecast projection sankey money finance zoom",
+      <Explorable masked={masked} />,
+      true,
+    ],
     ["Waterfall chart", "reconciliation bridge subtotal movement provisional", <LabChart view="Reconciliation" masked={masked} />, true],
     ["Sankey diagram", "weighted flow paths", <LabChart view="Flow" masked={masked} />, true],
     ["Target bar", "bullet forecast performance threshold", <LabChart view="Performance" masked={masked} />, true],
@@ -1263,6 +1271,18 @@ const entries = (masked = false, preferences?: StudioPreferences): Record<Catego
   };
 };
 export const names = Object.keys(categories) as Category[];
+function Explorable({ masked }: { masked: boolean }) {
+  const [kind, setKind] = useState("History");
+  return (
+    <ChartGroup
+      heading={
+        <SelectMenu label="Question" value={kind} options={Object.keys(financeCharts)} onValueChange={setKind} />
+      }
+    >
+      <Chart key={kind} {...financeCharts[kind]} concealed={masked} />
+    </ChartGroup>
+  );
+}
 const index = entries();
 export const componentIndex = names.flatMap((group) =>
   index[group].map(([label, aliases]) => ({ group, label, aliases })),

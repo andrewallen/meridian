@@ -1,9 +1,11 @@
 import { useLinkedIndex } from "./linking";
 import { useConcealed } from "./portal";
 import { flushSync } from "react-dom";
-import { ChartGradient, observation, observationLabel, seriesStroke } from "./chart-series";
+import { LineChart } from "echarts/charts";
+import { observation, observationLabel } from "./chart-series";
+import { engineAxis, engineBox, engineGuides, engineLine, EngineMarks, EnginePlot, enginePoint } from "./engine";
 import { ScrubAreaChart, Sparkline } from "./visuals";
-import { chartReading, ChartDestination, ChartActions, ChartViewToggle, chartGrid, chartAxis, chartReference } from "./primitives";
+import { chartReading, ChartDestination, ChartActions, ChartViewToggle } from "./primitives";
 import { scrollBehindOverlay, useDismiss, useOverlayMove, useUnfold, type Unfold } from "./interaction";
 import { consumePendingFocusOrigin, PortalContainerContext } from "./portal";
 import { HelpTip, OverlayActions, sectionClass, Action, GridTable, Picker, Field } from "./primitives";
@@ -17,15 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "./ui/table";
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  YAxis,
-  ReferenceLine,
-  CartesianGrid,
-} from "recharts";
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BooleanField, PopoverPanel } from "./surfaces";
 import { ArrowUpRight, X, SlidersHorizontal } from "lucide-react";
 export function IconButton({
@@ -327,10 +321,7 @@ export type TrendPoint = {
   control: React.RefObject<{ open: boolean; select: () => void } | null>;
 };
 
-const trendMargin = {
-  analytical: { left: 8, right: 8, top: 18, bottom: 18 },
-  plain: { left: 8, right: 8, top: 8, bottom: 6 },
-};
+const trendParts = [LineChart];
 export function Trend({
   series,
   tableLabel = "Observations",
@@ -399,7 +390,6 @@ export function Trend({
   const { labels: months, base, format, unit } = series;
   const values = useMemo(() => series.values.map(observation), [series.values]);
   const label = tableLabel.trim() || "Observations";
-  const gradId = useId().replace(/:/g, "");
   const last = values.length - 1;
   const [hover, setHover] = useState<"keyboard" | "pointer">();
   const origin = useRef<HTMLInputElement>(null);
@@ -410,7 +400,6 @@ export function Trend({
     [table, toggle] = useState(false);
   const start = Math.max(0, values.length - range);
   const list = useMemo(() => values.slice(start), [values, start]);
-  const data = useMemo(() => list.map((value) => ({ value })), [list]);
   const scrub = useMemo(
     () => list.map((v, j) => ({ v, label: months[start + j] })),
     [list, months, start],
@@ -538,123 +527,69 @@ export function Trend({
         <>
           <div className="plot">
             <div className="m-trend" aria-hidden="true">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-                <AreaChart
-                  accessibilityLayer={false}
-                  data={data}
-                  margin={analytical ? trendMargin.analytical : trendMargin.plain}
-                >
-                  <ChartGradient id={"m-trend-fill-" + gradId} />
-                  <YAxis
-                    hide={!analytical}
-                    width={axisWidth}
-                    domain={analytical ? ["auto", "auto"] : [min, max]}
-                    tickFormatter={fmt}
-                    {...chartAxis}
-                    tickCount={4}
-                  />
-                  {options.Gridlines && <CartesianGrid {...chartGrid} />}
-                  {options["Reference line"] && (
-                  <ReferenceLine pointerEvents="none"
-                    y={base}
-                    {...chartReference}
-                    label={
-                      analytical
-                        ? {
-                            value: "Reference " + fmt(base),
-                            className: "m-chart-reference",
-                            position:
-                              list[endpoint] != null && list[endpoint] < base
-                                ? "insideTopLeft"
-                                : "insideBottomLeft",
-                            fill: "var(--muted)",
-                            fontSize: 12,
-                            stroke: "var(--paper)",
-                            strokeWidth: 3,
-                            paintOrder: "stroke",
-                          }
-                        : undefined
-                    }
-                  />
-                  )}
-                  {lo < 0 && hi >= 0 && (
-                    <ReferenceLine pointerEvents="none"
-                      y={0}
-                      stroke="var(--ink)"
-                      strokeOpacity={0.55}
-                    />
-                  )}
-                  <Area
-                    type={interpolation ?? (analytical ? "linear" : "monotone")}
-                    dataKey="value"
-                    {...seriesStroke()}
-                    fill={fill ? "url(#m-trend-fill-" + gradId + ")" : "none"}
-                    label={
-                      options["End value"] && endpoint >= 0 && (analytical || configurable)
-                        ? ({ x, y, index }) =>
-                            index === endpoint ? (
-                              <text
-                                key={index}
-                                x={x}
-                                y={y}
-                                dy={list[endpoint]! < base ? 16 : -9}
-                                textAnchor={
-                                  endpoint >= list.length / 2 ? "end" : "start"
-                                }
-                                fill="var(--series-1)"
-                                stroke="var(--paper)"
-                                strokeWidth={3}
-                                paintOrder="stroke"
-                                fontSize={12}
-                              >
-                                {months[start + endpoint]} ·{" "}
-                                {fmt(list[endpoint])}
-                              </text>
-                            ) : (
-                              <g key={index} />
-                            )
-                        : false
-                    }
-                    dot={({ cx, cy, index }) =>
-                      cy == null || (!options["Data points"] && index !== i-start && index !== linked-start) ? (
-                        <g key={index} />
-                      ) : index === i - start ? (
-                        <g key={index} opacity={options["Data points"] ? 1 : 0}>
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            ref={(node) => { if (active !== null) anchor.current = node; }}
-                            r={9}
-                            fill="var(--series-1)"
-                            fillOpacity={0.16}
-                          />
-                          <circle
-                            cx={cx}
-                            cy={cy}
-                            r={4.5}
-                            fill="var(--series-1)"
-                            stroke="var(--paper)"
-                            strokeWidth={2}
-                          />
-                        </g>
-                      ) : index === linked - start ? (
-                        <circle key={index} data-linked-point="" cx={cx} cy={cy} r={5}
-                          fill="var(--paper)" stroke="var(--series-1)" strokeWidth={3} />
-                      ) : (
-                        <circle
-                          key={index}
-                          cx={cx}
-                          cy={cy}
-                          r={3}
-                          fill="var(--paper)"
-                          stroke="var(--series-1)"
-                          strokeWidth={1.75}
-                        />
-                      )
-                    }
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
+              <EnginePlot
+                parts={trendParts}
+                signature={[fmt(lo), fmt(hi)]}
+                draw={() => ({
+                  option: {
+                    grid: analytical ? engineBox(axisWidth + 8, 8, 18, 18) : engineBox(8, 8, 8, 6),
+                    xAxis: { type: "category", boundaryGap: false, show: false, data: list.map((_, j) => j) },
+                    yAxis: {
+                      type: "value", ...engineAxis(analytical, options.Gridlines), scale: true, splitNumber: 3,
+                      axisLabel: { ...engineAxis(analytical, false).axisLabel, formatter: fmt },
+                      ...(analytical ? {} : { min, max }),
+                    },
+                    series: [
+                      {
+                        id: "value", data: list,
+                        ...engineLine({
+                          fill, smooth: (interpolation ?? (analytical ? "linear" : "monotone")) === "monotone",
+                          dots: options["Data points"] ? { size: 6, ring: 1.75 } : undefined,
+                        }),
+                      },
+                      engineGuides([
+                        options["Reference line"] && { yAxis: base, dash: [5, 5] },
+                        lo < 0 && hi >= 0 && { yAxis: 0, color: "var(--ink)", opacity: 0.55 },
+                      ], options["Reference line"] ? [[0, base]] : []),
+                    ],
+                  },
+                  measure: (engine) => ({
+                    points: list.map((v, j) => enginePoint(engine, j, v ?? base)),
+                    reference: enginePoint(engine, 0, base),
+                  }),
+                })}
+              >
+                {({ points, reference }) => (
+                  <EngineMarks>
+                    {options["Reference line"] && analytical && (
+                      <text className="m-chart-reference" x={reference[0] + 5}
+                        y={reference[1] + (valid[1] < base ? -6 : 15)}
+                        fill="var(--muted)" stroke="var(--paper)" strokeWidth={3} paintOrder="stroke" fontSize={12}>
+                        {"Reference " + fmt(base)}
+                      </text>
+                    )}
+                    {linked >= 0 && list[linked - start] != null && points[linked - start] && (
+                      <circle data-linked-point="" cx={points[linked - start][0]} cy={points[linked - start][1]} r={5}
+                        fill="var(--paper)" stroke="var(--series-1)" strokeWidth={3} />
+                    )}
+                    {active != null && points[i - start] && (
+                      <g opacity={options["Data points"] ? 1 : 0} fill="var(--series-1)">
+                        <circle cx={points[i - start][0]} cy={points[i - start][1]} r={9} fillOpacity={0.16}
+                          ref={(node) => { anchor.current = node; }} />
+                        <circle cx={points[i - start][0]} cy={points[i - start][1]} r={4.5}
+                          stroke="var(--paper)" strokeWidth={2} />
+                      </g>
+                    )}
+                    {options["End value"] && points[endpoint] && (analytical || configurable) && (
+                      <text x={points[endpoint][0]} y={points[endpoint][1]} dy={list[endpoint]! < base ? 16 : -9}
+                        textAnchor={endpoint >= list.length / 2 ? "end" : "start"} fill="var(--series-1)"
+                        stroke="var(--paper)" strokeWidth={3} paintOrder="stroke" fontSize={12}>
+                        {months[start + endpoint]} · {fmt(list[endpoint])}
+                      </text>
+                    )}
+                  </EngineMarks>
+                )}
+              </EnginePlot>
             </div>
             {!concealed && options.Guide && <span aria-hidden="true" style={{position:"absolute",pointerEvents:"none",top:8,bottom:8,borderLeft:"1px dashed var(--muted)",left:`calc(${axisWidth + 8}px + (100% - ${axisWidth + 16}px) * ${(i-start)/Math.max(1,last-start)})`}}/>}
             {linked >= 0 && <span aria-hidden="true" className="m-linked-line" style={{ left: `calc(${axisWidth + 8}px + (100% - ${axisWidth + 16}px) * ${(linked-start)/Math.max(1,last-start)})` }} />}
