@@ -1,0 +1,8 @@
+/* Recommended Workspace import. Existing subpaths remain available. */
+@import "./workspace-base.css";
+@import "./theme.css";
+@import "./compact.css";
+@import "./workspace.css";
+@import "./workspace-layout.css";
+@import "./flow.css";
+@import "./standard.css";

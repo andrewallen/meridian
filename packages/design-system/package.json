@@ -1,0 +1,48 @@
+{
+  "name": "@meridian/design-system",
+  "version": "2.1.3",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/index.ts",
+    "./src/core.ts"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core.ts",
+    "./meridian.css": "./src/meridian.css",
+    "./standard.css": "./src/standard.css",
+    "./gallery.css": "./src/gallery.css",
+    "./workspace-base.css": "./src/workspace-base.css",
+    "./workspace-layout.css": "./src/workspace-layout.css",
+    "./portfolio-layout.css": "./src/portfolio-layout.css",
+    "./base.css": "./src/base.css",
+    "./compact.css": "./src/compact.css",
+    "./data.css": "./src/data.css",
+    "./workspace.css": "./src/workspace.css",
+    "./theme.css": "./src/theme.css"
+  },
+  "peerDependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "styles": "tailwindcss -i src/tailwind.css -o src/foundation.css --minify"
+  },
+  "dependencies": {
+    "@tanstack/react-table": "8.21.3",
+    "@base-ui/react": "1.9.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "recharts": "3.11.3",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/cli": "4.3.5"
+  }
+}

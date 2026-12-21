@@ -1,0 +1,24 @@
+import "./foundation.css";
+export * from "./components";
+export * from "./patterns";
+export * from "./explore";
+export * from "./register";
+export * from "./search";
+export * from "./workspace";
+export * from "./workspace-shell";
+export * from "./appearance";
+export * from "./visuals";
+export * from "./controls";
+export * from "./diagrams";
+export * from "./sankey";
+export * from "./waterfall";
+export * from "./flow-plumbing";
+export * from "./markdown";
+export * from "./analytical";
+export * from "./information";
+export * from "./surfaces";
+export * from "./system-ops";
+export * from "./page-help";
+
+export { FoundationInventory } from "./foundation";
+export * from "./exploration";

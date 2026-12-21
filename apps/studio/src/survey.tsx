@@ -1,0 +1,497 @@
+import { Handover } from "./handover";
+import { useRef, useState } from "react";
+import { Bookmark, CircleHelp, Save } from "lucide-react";
+import {
+  Actions,
+  BooleanField,
+  BreadcrumbTrail,
+  Button,
+  CollapsibleSection,
+  EntityLink,
+  Feedback,
+  FormField,
+  GroupedList,
+  HelpTip,
+  KeyValueList,
+  Notice,
+  Panel,
+  PopoverPanel,
+  ProtectedField,
+  RadioField,
+  RangeSlider,
+  RecordPreview,
+  RelationshipDiagram,
+  SearchInput,
+  SelectMenu,
+  Status,
+  notify,
+  ToggleChoice,
+  useRecords,
+  type RecordItem,
+} from "@meridian/design-system/core";
+
+const stations = [
+  {
+    name: "Moonlight Pier",
+    region: "East",
+    code: "MP",
+    type: "Pier",
+    method:
+      "Collect from both sides of the pier and combine the receipts in one monthly return.",
+  },
+  {
+    name: "Lantern Bay",
+    region: "East",
+    code: "LB",
+    type: "Bay",
+    method:
+      "Take a high-tide reading inside the breakwater. Keep this return separate from the pier log.",
+  },
+  {
+    name: "West Beach",
+    region: "West",
+    code: "WB",
+    type: "Beach",
+    method:
+      "Follow the western shoreline. Postpone the visit when the beach is closed.",
+  },
+];
+
+const partners = ["Reef Point", "Willow Bay", "Seabird Pier", "North Beach", "Oak Quay"].map((name,i) => ({
+  name, region:i % 2 ? "East" : "West", code:["RP","WY","SP","NB","OQ"][i],
+  type:"Partner", method:"Forward the sample to the coastal lab under a separate partner return.",
+}));
+
+function record(site: (typeof stations)[number]): RecordItem {
+  return {
+    id: "coast-" + site.code,
+    title: site.name,
+    context: site.region + " coast · " + site.code,
+    value: site.type,
+    source: "Station register · 2026",
+    details: <p>{site.method}</p>,
+  };
+}
+
+export function Stations({ masked }: { masked: boolean }) {
+  const { close, show, dockable } = useRecords();
+  const [query, search] = useState("");
+  const [region, filter] = useState("");
+  const [selected, choose] = useState("MP");
+  const [state, setState] = useState("Ready");
+  const [bookmarks, mark] = useState<string[]>([]);
+  const [network, extend] = useState(false);
+  const matches = (network ? [...stations, ...partners] : stations).filter(
+    (s) =>
+      (!region || s.region === region) &&
+      (s.name + " " + s.code)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const site = matches.find((s) => s.code === selected) ?? matches[0];
+  const saved = site && bookmarks.includes(site.code);
+  function changeRegion(next: string) {
+    close();
+    search("");
+    filter(next);
+  }
+  function select(code: string) {
+    close();
+    choose(code);
+  }
+  const log = site && record(site);
+  return (
+    <Panel title="Monitoring stations">
+      <div className="m-showcase-grid">
+        <p>
+          Coastal lab partners share a collection protocol. Only Moonlight Pier
+          contributes to this survey.
+        </p>
+        <div className="m-showcase-row">
+          <BreadcrumbTrail
+            items={[
+              {
+                label: "Coast",
+                onSelect: region ? () => changeRegion("") : undefined,
+              },
+              ...(region ? [{ label: region }] : []),
+            ]}
+          />
+          {!region &&
+            ["East", "West"].map((r) => (
+              <Button key={r} emphasis="text" onClick={() => changeRegion(r)}>
+                {r} coast
+              </Button>
+            ))}
+        </div>
+        <SearchInput
+          label="Find a station"
+          placeholder="Find a station by name or code"
+          value={query}
+          onChange={(next) => {
+            close();
+            search(next);
+          }}
+        />
+        <CollapsibleSection summary="Simulate station register availability">
+          <ToggleChoice
+            className="m-gallery-options"
+            label="Register state"
+            options={["Loading", "Empty", "Error", "Restricted", "Ready"]}
+            value={state}
+            onChange={(next) => {
+              close();
+              setState(next);
+            }}
+          />
+          <BooleanField kind="switch" label="Include visiting stations" checked={network} onChange={value=>{
+            changeRegion("");
+            choose("MP");
+            extend(value);
+          }} />
+        </CollapsibleSection>
+        {state === "Loading" ? (
+          <Feedback kind="loading">Loading stations…</Feedback>
+        ) : state === "Error" ? (
+          <Feedback kind="error" retry={() => setState("Ready")}>
+            Couldn’t load the station register.
+          </Feedback>
+        ) : state === "Restricted" ? (
+          <Feedback kind="error">Station access is restricted. Ask the survey coordinator for access.</Feedback>
+        ) : state === "Empty" ? (
+          <Feedback kind="empty">No stations registered yet.</Feedback>
+        ) : !site ? (
+          <Feedback kind="empty">
+            No matching stations. Clear the search or try another region.
+          </Feedback>
+        ) : (
+          <>
+            {["East", "West"].map((r) => {
+              const group = matches.filter((s) => s.region === r);
+              return group.length ? (
+                <GroupedList
+                  key={r}
+                  count={group.length}
+                  label={r + " coast"}
+                  items={group.map((s) => ({
+                    id: s.code,
+                    current: site.code === s.code,
+                    title: s.name,
+                    subtitle: s.type + " · " + s.code,
+                    leading: bookmarks.includes(s.code) ? (
+                      <Bookmark
+                        size={16}
+                        fill="currentColor"
+                        aria-label="Bookmarked"
+                      />
+                    ) : <span aria-hidden="true" />,
+                    preview: (action) => (
+                      <RecordPreview
+                        action={action}
+                        record={record(s)}
+                        onSelect={() => choose(s.code)}
+                      />
+                    ),
+                  }))}
+                />
+              ) : null;
+            })}
+            <RelationshipDiagram
+              // Station codes and counts are public, so they stay when figures are hidden.
+              concealed={false}
+              hubTitle="Coastal lab"
+              hubSub="Receiving"
+              hubVal={
+                matches.length === 1
+                  ? "1 station"
+                  : matches.length + " stations"
+              }
+              selectedId={site.code}
+              onSelect={select}
+              nodes={matches.map((s) => ({
+                id: s.code,
+                label: s.name,
+                sub: s.region + " coast",
+                val: s.code,
+                relation: network ? (s.type === "Partner" ? "Visiting" : "Resident") : undefined,
+                tone: "ok",
+              }))}
+            />
+            <section
+              className="m-record-summary"
+              aria-label={site.name + " station details"}
+            >
+              <div className="m-record-heading">
+                <EntityLink
+                  label={site.name}
+                  sub="Collection protocol"
+                  preview={(action) => (
+                    <RecordPreview action={action} record={log} />
+                  )}
+                />
+                <HelpTip
+                  label={
+                    saved
+                      ? "Remove bookmark for " + site.name
+                      : "Bookmark " + site.name
+                  }
+                  delay={400}
+                >
+                  <Button
+                    emphasis="icon"
+                    aria-label={"Bookmark " + site.name}
+                    data-bookmark="true"
+                    aria-pressed={saved}
+                    onClick={() =>
+                      mark(
+                        saved
+                          ? bookmarks.filter((id) => id !== site.code)
+                          : [...bookmarks, site.code],
+                      )
+                    }
+                  >
+                    <Bookmark fill={saved ? "currentColor" : "none"} />
+                  </Button>
+                </HelpTip>
+                <Actions
+                  title={site.name}
+                  actions={[
+                    { label: "View details", run: () => show(log, "dialog") },
+                    ...(dockable
+                      ? [
+                          {
+                            label: "Open in inspector",
+                            run: () => show(log, "inspector"),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: "View source",
+                      run: () =>
+                        show(
+                          {
+                            id: "protocol-" + site.code,
+                            title: "Station register",
+                            context: site.name,
+                            value: site.code,
+                            source: "Field handbook · 2026",
+                            details: (
+                              <p>
+                                {site.method} The lab checks the station code
+                                against each handover form.
+                              </p>
+                            ),
+                          },
+                          "dialog",
+                        ),
+                    },
+                  ]}
+                />
+              </div>
+              <KeyValueList
+                key={site.code}
+                rows={[
+                  ["Station code", <ProtectedField treatment="show" value={site.code} />],
+                  [
+                    "Coordinator",
+                    <ProtectedField
+                      treatment="alias"
+                      alias={site.region + " team"}
+                      value={"Lead " + site.code}
+                    />,
+                  ],
+                  ["Staff ID", <ProtectedField value={"STAFF-" + site.code} />],
+                  [
+                    "Handover PIN",
+                    masked ? "Masked" : <ProtectedField
+                      treatment="temporary"
+                      value={site.code + " 382"}
+                    />,
+                  ],
+                ]}
+              />
+            </section>
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+const defaults = {
+  name: "Moonlight Pier",
+  cadence: "Monthly",
+  quality: 80,
+  condition: "review",
+  notes: true,
+  reminders: false,
+  delivery: "Email",
+};
+const checks = [92, 75, 85, 98, 65];
+export function Configuration() {
+  const [plan, setPlan] = useState(defaults);
+  const [saved, save] = useState(defaults);
+  const dismiss = useRef(() => {});
+  function update(partial: Partial<typeof defaults>) {
+    dismiss.current();
+    setPlan({ ...plan, ...partial });
+  }
+  const invalid = !plan.name.trim();
+  const changed = JSON.stringify(plan) !== JSON.stringify(saved);
+  return (
+    <Panel title="Survey configuration">
+      <div className="m-showcase-grid">
+        <Notice tone="info" title="Next survey cycle">
+          Try a schedule for the next field season. Changes stay in this example
+          and no reminders are sent.
+        </Notice>
+        <div className="m-form-group">
+          <h3>Survey details</h3>
+          <FormField
+            label="Station name"
+            required
+            value={plan.name}
+            hint="Use the station name for the next field sheet."
+            error={invalid ? "Enter a station name." : undefined}
+            onChange={(e) => update({ name: e.target.value })}
+          />
+          <div className="m-form-row">
+            <strong>Sampling cadence</strong>
+            <ToggleChoice
+              className="m-gallery-options"
+              label="Sampling cadence"
+              value={plan.cadence}
+              options={["Weekly", "Monthly", "Quarterly"]}
+              onChange={(cadence) => update({ cadence })}
+            />
+          </div>
+        </div>
+        <div className="m-form-group">
+          <h3>Quality and calibration</h3>
+          <div className="m-form-row">
+            <strong>Review condition</strong>
+            <div className="m-showcase-row">
+              <SelectMenu
+                label="Review condition"
+                value={plan.condition}
+                onValueChange={(condition) => update({ condition })}
+                options={[
+                  { value: "review", label: "Needs review", swatch: "review" },
+                  { value: "ready", label: "Verified", swatch: "ok" },
+                  { value: "late", label: "Overdue", swatch: "critical" },
+                ]}
+              />
+              <Status
+                tone={
+                  plan.condition === "late"
+                    ? "critical"
+                    : plan.condition === "ready"
+                      ? "ok"
+                      : "review"
+                }
+              >
+                {plan.condition === "late"
+                  ? "Escalate to coordinator"
+                  : plan.condition === "ready"
+                    ? "Ready for fieldwork"
+                    : "Awaiting sign-off"}
+              </Status>
+            </div>
+          </div>
+          <div className="m-showcase-row">
+            <strong>Confidence threshold · {plan.quality}%</strong>
+            <PopoverPanel
+              title="Calibration checks"
+              triggerHint="How calibration works"
+              trigger={
+                <Button emphasis="icon" aria-label="How calibration works">
+                  <CircleHelp />
+                </Button>
+              }
+            >
+              <p>
+                Trial scores are {checks.join("%, ")}%. A check passes if its
+                score meets or exceeds the threshold.
+              </p>
+            </PopoverPanel>
+          </div>
+          <RangeSlider
+            label="Confidence threshold"
+            value={plan.quality}
+            min={0}
+            max={100}
+            step={5}
+            onValueChange={(quality) => update({ quality })}
+          />
+          <span aria-live="polite">
+            {checks.filter((score) => score >= plan.quality).length} of{" "}
+            {checks.length} calibration checks pass
+          </span>
+          {checks.some((score) => score < plan.quality) && (
+            <Notice quiet tone="review" title="Calibration review">
+              Repeat failed checks before deploying the equipment.
+            </Notice>
+          )}
+        </div>
+        <div className="m-form-group">
+          <h3>Delivery and reminders</h3>
+          <div className="m-showcase-row">
+            <BooleanField
+              kind="checkbox"
+              label="Include field notes"
+              checked={plan.notes}
+              onChange={(notes) => update({ notes })}
+            />
+            <BooleanField
+              kind="switch"
+              label="Schedule reminders"
+              checked={plan.reminders}
+              onChange={(reminders) => update({ reminders })}
+            />
+          </div>
+          <RadioField
+            label="Field sheet delivery"
+            options={["Email", "Post"]}
+            value={plan.delivery}
+            onChange={(delivery) => update({ delivery })}
+          />
+        </div>
+        <div className="m-action-footer">
+          <Button emphasis="text" disabled={JSON.stringify(plan) === JSON.stringify(defaults)} onClick={() => update(defaults)}>
+            Restore defaults
+          </Button>
+          <div className="m-context-actions">
+            <Button
+              emphasis="secondary"
+              disabled={!changed}
+              onClick={() => {
+                setPlan(saved);
+                dismiss.current();
+              }}
+            >
+              Discard changes
+            </Button>
+            <Button
+              emphasis="primary"
+              disabled={invalid || !changed}
+              onClick={() => {
+                save(plan);
+                dismiss.current = notify("Survey plan saved", { tone: "ok" });
+              }}
+            >
+              <Save />
+              Save plan
+            </Button>
+          </div>
+        </div>
+        <p role="status">
+          {changed ? "Unsaved changes. " : ""}Saved plan · {saved.name} ·{" "}
+          {saved.cadence} · {saved.delivery}
+          {saved.notes ? " with notes" : ""} ·{" "}
+          {saved.reminders ? "Reminders on" : "Reminders off"}
+        </p>
+        <Handover />
+      </div>
+    </Panel>
+  );
+}

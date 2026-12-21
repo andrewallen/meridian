@@ -1,0 +1,238 @@
+{
+  "baselineStyle": "base-nova",
+  "registry": "https://ui.shadcn.com/r/styles/base-nova",
+  "license": "MIT (LICENSE.shadcn)",
+  "lastAudited": "2026-12-13",
+  "updatePolicy": {
+    "engines": "Update @base-ui/react, @tanstack/react-table, recharts, lucide-react and tailwindcss through package.json and the root lockfile with full offline verification.",
+    "templates": "Treat src/ui as owned vendor source on Base Nova. Re-sync deliberately only for a required fix or Base UI upgrade and record every local adaptation in this manifest."
+  },
+  "baselineOptions": {
+    "rsc": false,
+    "iconLibrary": "lucide"
+  },
+  "files": {
+    "accordion.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/accordion.json",
+      "status": "adapted",
+      "adaptations": [
+        "Apply measured height motion to the Base UI panel via m-accordion-panel and keep its inner content at natural height."
+      ]
+    },
+    "alert.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/alert.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "badge.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/badge.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "breadcrumb.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/breadcrumb.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "button-group.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/button-group.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "button.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/button.json",
+      "status": "adapted",
+      "adaptations": [
+        "Expose variant and size through data-variant and data-size on the button primitive.",
+        "Use Meridian primary-hover, hover and ink tokens for default and secondary hover colours.",
+        "Use the input border and paper surface for outline buttons in both themes.",
+        "Use the shared press distance so system and application reduced motion suppress active translation."
+      ]
+    },
+    "card.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/card.json",
+      "status": "adapted",
+      "adaptations": [
+        "Accept an optional as prop to render a div (default), article or section."
+      ]
+    },
+    "checkbox.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/checkbox.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "cn.ts": {
+      "upstream": null,
+      "status": "local-helper",
+      "adaptations": [
+        "Combine clsx and tailwind-merge in a local cn helper."
+      ]
+    },
+    "collapsible.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/collapsible.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "dialog.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/dialog.json",
+      "status": "adapted",
+      "adaptations": [
+        "Allow DialogContent to forward an optional container to DialogPortal."
+      ]
+    },
+    "dropdown-menu.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/dropdown-menu.json",
+      "status": "adapted",
+      "adaptations": [
+        "Allow DropdownMenuContent to forward an optional container to MenuPrimitive.Portal."
+      ]
+    },
+    "empty.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/empty.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "hover-card.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/hover-card.json",
+      "status": "adapted",
+      "adaptations": [
+        "Allow HoverCardContent to forward an optional container to PreviewCardPrimitive.Portal."
+      ]
+    },
+    "input-group.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/input-group.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "input.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/input.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "kbd.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/kbd.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "label.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/label.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "native-select.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/native-select.json",
+      "status": "adapted",
+      "adaptations": [
+        "Keep className and the React ref on the native select. Use an inline wrapper with one decorative Lucide chevron, omitted for listboxes.",
+        "Use native select props, including numeric size, and omit the template size variant and automatic data-size attribute."
+      ]
+    },
+    "pagination.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/pagination.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "popover.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/popover.json",
+      "status": "adapted",
+      "adaptations": [
+        "Allow PopoverContent to forward an optional container to PopoverPrimitive.Portal.",
+        "Forward anchor for point-aligned chart previews.",
+        "Keep popovers on the requested axis when avoiding viewport edges.",
+        "Forward collisionPadding to the positioner so the shared panel can clear sticky application chrome."
+      ]
+    },
+    "progress.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/progress.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "scroll-area.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/scroll-area.json",
+      "status": "adapted",
+      "adaptations": [
+        "Use two pixels of track padding around a six-pixel thumb and transition its colour on hover and drag."
+      ]
+    },
+    "select.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/select.json",
+      "status": "adapted",
+      "adaptations": [
+        "Allow SelectContent to forward an optional container to SelectPrimitive.Portal."
+      ]
+    },
+    "separator.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/separator.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "sheet.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/sheet.json",
+      "status": "adapted",
+      "adaptations": [
+        "Allow SheetContent to forward an optional container to SheetPortal."
+      ]
+    },
+    "skeleton.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/skeleton.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "slider.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/slider.json",
+      "status": "adapted",
+      "adaptations": [
+        "Forward aria-label and aria-labelledby to SliderPrimitive.Thumb so the inner range input exposes an accessible name.",
+        "Expose Meridian range classes for the larger handle, track contrast and touch targets."
+      ]
+    },
+    "switch.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/switch.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "table.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/table.json",
+      "status": "adapted",
+      "adaptations": [
+        "Return the table directly because AnalyticalTable owns the scroll container."
+      ]
+    },
+    "tabs.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/tabs.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "textarea.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/textarea.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "toast.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/toast.json",
+      "status": "adapted",
+      "adaptations": [
+        "Allow Toaster to forward an optional container to ToastPortal.",
+        "Use the Meridian line, radius and elevation shadow tokens on the toast surface, matching other popups.",
+        "Clear default heading and paragraph margins on the title and description, which the template leaves to a preflight reset Meridian does not load."
+      ]
+    },
+    "toggle-group.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/toggle-group.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "toggle.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/toggle.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "tooltip.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/tooltip.json",
+      "status": "adapted",
+      "adaptations": [
+        "Allow TooltipContent to forward an optional container to TooltipPrimitive.Portal."
+      ]
+    }
+  }
+}

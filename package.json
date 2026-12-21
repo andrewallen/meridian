@@ -1,0 +1,40 @@
+{
+  "name": "meridian",
+  "version": "2.1.3",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "scripts": {
+    "versions": "node tools/versions.mjs",
+    "dev": "npm run dev:studio",
+    "build": "npm run build:studio",
+    "test": "node tests/run.mjs",
+    "snapshot": "npm run build && node tools/source.mjs && node tools/snapshot.mjs",
+    "dev:studio": "npm run dev -w @meridian/studio",
+    "build:studio": "npm run check && npm run build -w @meridian/studio",
+    "check": "node tools/coverage.mjs --check && node tools/boundaries.mjs && npm run check -w @meridian/design-system && npm run lint",
+    "lint": "eslint .",
+    "snapshot:design": "npm run styles -w @meridian/design-system && npm run check && node tools/source.mjs",
+    "audit:ui": "node tests/audit-ui.mjs",
+    "coverage": "node tools/coverage.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@tailwindcss/cli": "4.3.5",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "playwright": "1.59.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "8.76.0"
+  },
+  "workspaces": [
+    "apps/studio",
+    "packages/*"
+  ]
+}

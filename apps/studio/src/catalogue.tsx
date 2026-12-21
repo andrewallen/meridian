@@ -1,0 +1,1238 @@
+import { Spacing, Motion, PanelExamples, WorkspaceGuide } from "./workspace-examples";
+import {Materials, Coverage, LabChart} from "./processing";
+import { QualityMetrics } from "./quality-metrics";
+import { Overlays } from "./example";
+import { Activity, useMemo, useEffect, useRef, useState, useId, type ReactNode } from "react";
+import {
+  Bookmark,
+  CircleHelp,
+  Info,
+  Maximize2,
+  Search as SearchIcon,
+  ChartSpline,
+  Compass,
+  Gauge,
+  House,
+
+  Palette,
+  Save,
+  Bell,
+  SlidersHorizontal,
+  MapPin,
+  FileText,
+  ArrowRight,
+} from "lucide-react";
+import {
+  Actions,
+  AllocationBar,
+  BooleanField,
+  BreadcrumbTrail,
+  Button,
+  CollapsibleSection,
+  CommandSearch,
+  ChartGroup,
+  DataTable,
+  EntityLink,
+  Feedback,
+  FormField,
+  GroupedList,
+  HelpTip,
+  IntervalBar,
+  KeyValueList,
+  MetricBand,
+  RecordPreview,
+  useRecords,
+  type RecordItem,
+  Notice,
+  PageNav,
+  Panel,
+  PopoverPanel,
+  PrivacyScope,
+  ProportionalBar,
+  ProtectedField,
+  RadioField,
+  RangeSlider,
+  RelationshipDiagram,
+  SearchInput,
+  IconButton,
+  SegmentedTabs,
+  SelectMenu,
+  Status,
+  Timeline,
+  notify,
+  ToggleChoice,
+  Trend,
+  SearchTrigger,
+  WorkspaceSidebar,
+  WorkspaceToolbar,
+  formatNumber,
+  formatDate,
+  usePrivacy,
+  type Series,
+} from "@meridian/design-system/core";
+
+export const categories = {
+  Foundations: Palette,
+  Controls: SlidersHorizontal,
+  Information: Gauge,
+  Charts: ChartSpline,
+  Feedback: Bell,
+  "Layout and navigation": Compass,
+};
+export type Category = keyof typeof categories;
+type Entry = [
+  title: string,
+  aliases: string,
+  example: ReactNode,
+  wide?: boolean,
+];
+const stations = ["Moonlight Pier", "Lantern Bay", "West Beach"];
+const units = (n: number) => formatNumber(n) + " units";
+const readings: Series = {
+  values: [-9, 0, 6, null, -3, 12],
+  labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+  base: 4,
+  format: units,
+  unit: "months",
+  period: "2026",
+};
+const rows = [
+  {
+    name: "Harbour project · annual evidence and reconciliation review",
+    count: 3,
+    site: "East",
+  },
+  { name: "Harbour project · baseline", count: 0, site: "East" },
+  { name: "Harbour project · follow-up", count: null, site: "West" },
+];
+
+function station(index: number): RecordItem {
+  return {
+    id: "station-" + index, title: stations[index], context: "Coastal survey · Site " + (index + 1),
+    value: ["Pier", "Sheltered bay", "Open beach"][index],
+    source: "Station register · June 2026",
+    details: <p>{[
+      "Samples are collected from the end of the pier. The monthly return combines readings from both sides.",
+      "The monitoring point is inside the breakwater. Readings are taken at high tide.",
+      "The monitoring point follows the western shoreline. Rough weather can delay collection.",
+    ][index]}</p>,
+  };
+}
+const log: RecordItem = {
+  id: "station-log", title: "Station log", context: "Moonlight Pier · June 2026",
+  value: "21 samples", status: <Status tone="ok" quiet>Recorded</Status>,
+  source: "Survey log · 30 June 2026",
+  details: <p>The June return includes all samples received at the pier during the month. May recorded 23 samples.</p>,
+};
+const source: RecordItem = {
+  id: "survey-source", title: "Survey log", context: "Moonlight Pier · Source reference",
+  value: "Monthly return · June 2026", source:"Fictional survey register",
+  details: <p>Entry SUR-6 was recorded on 30 June 2026. The count comes from the station’s receipt log and excludes samples collected elsewhere.</p>,
+};
+
+function StationLink({ log }: { log: RecordItem }) {
+  const {show, dockable} = useRecords();
+  return <><div className="m-record-heading">
+    <EntityLink label="Station log" sub="Moonlight Pier · June 2026"
+      preview={action => <RecordPreview record={log} action={action} />} />
+    <Actions title="Station log" actions={[
+      {label:"View details",run:()=>show(log,"dialog")},
+      ...(dockable ? [{label:"Open in inspector",run:()=>show(log,"inspector")}] : []),
+      {label:"View source",run:()=>show(source,"dialog")},
+    ]} />
+  </div>
+    <CollapsibleSection summary="Direct link">
+      <EntityLink label="Survey log" sub="Source reference" icon={<FileText />} onOpen={() => show(source, "dialog")} />
+    </CollapsibleSection>
+  </>;
+}
+
+function review(row: typeof rows[number]): RecordItem {
+  return {
+    id:"review-" + row.name, title:row.name, context:row.site + " site · Harbour project",
+    value:row.count === null ? "No reading submitted" : row.count + " readings",
+    source:"Review register · June 2026",
+    details:<p>{row.name.startsWith("Site check") ? "Confirmed against the daily station log." : row.count === null ? "The West team has yet to submit its follow-up. This entry is excluded from the total." :
+      row.count === 0 ? "The East team confirmed zero readings before monitoring began. The baseline is complete." :
+      "Three readings were reconciled against the East site register. The baseline was checked separately."}</p>,
+  };
+}
+
+function Draft() {
+  const [removed, remove] = useState(false);
+  return (
+    <CollapsibleSection summary="Draft actions">
+      <div className="m-record-heading">
+        <strong>June field notes</strong>
+        <IconButton disabled label="Save unavailable offline" action={()=>{}}><Save /></IconButton>
+      </div>
+      <p>Saving is unavailable offline. This draft is fictional.</p>
+      {removed ? <Notice title="Draft removed" action={<Button emphasis="text" onClick={()=>remove(false)}>Undo removal</Button>} />
+        : <Button emphasis="destructive" onClick={()=>remove(true)}>Remove draft</Button>}
+    </CollapsibleSection>
+  );
+}
+function Buttons() {
+  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
+  const [marked, mark] = useState(false);
+  const [notes, include] = useState(false);
+  const [savedNotes, remember] = useState(false);
+  const saving = state === "saving";
+  const changed = notes !== savedNotes;
+  function edit(value: boolean) {
+    setState("idle");
+    include(value);
+  }
+  useEffect(() => {
+    if (state === "idle") return;
+    const timer = window.setTimeout(() => {
+      if (state === "saving") {
+        remember(notes);
+        setState("saved");
+      } else setState("idle");
+    }, state === "saving" ? 500 : 2200);
+    return () => window.clearTimeout(timer);
+  }, [state, notes]);
+  return (
+    <div className="m-record-summary">
+      <div className="m-record-heading">
+        <div><strong>Moonlight Pier</strong><div>Station preferences</div></div>
+      <HelpTip label={marked ? "Remove bookmark for Moonlight Pier" : "Add bookmark for Moonlight Pier"} delay={400}>
+        <Button
+          aria-label="Toggle bookmark"
+          data-bookmark="true"
+          aria-pressed={marked}
+          emphasis="icon"
+          onClick={() => mark(!marked)}
+        >
+          <Bookmark fill={marked ? "currentColor" : "none"} />
+        </Button>
+      </HelpTip>
+      </div>
+      <div className="m-showcase-row">
+        <BooleanField kind="checkbox" label="Include station notes" checked={notes} disabled={saving} onChange={edit} />
+      </div>
+      <div className="m-action-footer">
+        <Button emphasis="text" disabled={saving || !notes} onClick={() => edit(false)}>Restore defaults</Button>
+        <div className="m-context-actions">
+          <Button emphasis="secondary" disabled={saving || !changed} onClick={() => edit(savedNotes)}>Discard changes</Button>
+          <Button emphasis="primary" data-save="" aria-live="polite"
+            disabled={saving || !changed} onClick={() => setState("saving")}>
+            <Save aria-hidden="true" />
+            {saving ? "Saving…" : state === "saved" ? "Saved" : "Save"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function Field() {
+  const [value, change] = useState("North pier");
+  return (
+    <div className="m-showcase-grid">
+    <FormField
+      label="Station name"
+      required
+      value={value}
+      onChange={(e) => change(e.target.value)}
+      hint="Use the name shown on the survey map."
+      error={value.trim() ? undefined : "Enter a station name."}
+    />
+    <CollapsibleSection summary="Additional fields">
+      <div className="m-showcase-grid">
+        <FormField label="Local name (optional)" placeholder="Add an alias" />
+        <FormField label="Station code" readOnly value="NP" hint="Assigned by the register." />
+        <FormField label="Archive reference" disabled hint="Available once archived." />
+        <FormField multiline rows={3} label="Access notes" placeholder="Tide times, gate codes or hazards" hint="Shown to the next survey team." />
+      </div>
+    </CollapsibleSection>
+    </div>
+  );
+}
+function Search() {
+  const [value, change] = useState("");
+  const results = stations.filter((x) =>
+    x.toLowerCase().includes(value.trim().toLowerCase()),
+  );
+  return (
+    <div className="m-showcase-grid">
+      <SearchInput
+        label="Sample search"
+        placeholder="Find a station"
+        value={value}
+        onChange={change}
+      />
+      <div aria-live="polite">
+        {results.length ? results.join(" · ") : "No matching stations"}
+      </div>
+    </div>
+  );
+}
+function Select() {
+  const [team, pick] = useState("");
+  const [value, change] = useState("review");
+  return (
+    <div className="m-showcase-row">
+      <SelectMenu
+        label="Review condition"
+        value={value}
+        onValueChange={change}
+        options={[
+          { value: "review", label: "Needs review", swatch: "review" },
+          { value: "ready", label: "Verified", swatch: "ok" },
+          { value: "late", label: "Overdue", swatch: "critical" },
+        ]}
+      />
+      <span aria-live="polite">
+        {value === "review"
+          ? "3 records"
+          : value === "ready"
+            ? "8 records"
+            : "1 record"}
+      </span>
+      <SelectMenu size="sm" label="Review team" placeholder="Choose team" options={["East team","West team"]} value={team} onValueChange={pick} />
+    </div>
+  );
+}
+function Choices() {
+  const [locked, lock] = useState(false);
+  const [checked, check] = useState(true),
+    [enabled, enable] = useState(false),
+    [choice, choose] = useState("Email");
+  return (
+    <div className="m-showcase-grid">
+      <BooleanField
+        kind="checkbox"
+        checked={checked}
+        onChange={check}
+        label="Include notes"
+      />
+      <BooleanField
+        kind="switch"
+        disabled={locked}
+        checked={enabled}
+        onChange={enable}
+        label="Send updates"
+      />
+      <RadioField
+        disabled={locked}
+        label="Delivery"
+        value={choice}
+        options={["Email", "Post"]}
+        onChange={choose}
+      />
+      <BooleanField label="Lock delivery settings" checked={locked} onChange={lock} />
+    </div>
+  );
+}
+function Cadence() {
+  const [size, resize] = useState("Small");
+  const [outline, toggle] = useState(true);
+  const [period, set] = useState("Monthly");
+  return (
+    <>
+    <ToggleChoice
+      className="m-gallery-options"
+      size={size === "Small" ? "sm" : size === "Large" ? "lg" : "default"}
+      variant={outline ? "outline" : "default"}
+      label="Sample cadence"
+      value={period}
+      onChange={set}
+      options={["Weekly", "Monthly", "Quarterly"]}
+    />
+    <CollapsibleSection summary="Segment options">
+      <div className="m-showcase-row">
+        <SelectMenu label="Segment size" options={["Small","Default","Large"]} value={size} onValueChange={resize} />
+        <BooleanField label="Outline" checked={outline} onChange={toggle} />
+      </div>
+    </CollapsibleSection>
+    </>
+  );
+}
+function Slider() {
+  const [fine, adjust] = useState(false);
+  const [value, set] = useState(65);
+  return (
+    <>
+      <p>Confidence threshold · {value}%</p>
+      <RangeSlider
+        label="Confidence threshold"
+        value={value}
+        min={0}
+        max={100}
+        step={fine ? undefined : 5}
+        onValueChange={set}
+      />
+      <BooleanField label="Adjust in 1% steps" checked={fine} onChange={next=>{adjust(next); if(!next)set(Math.round(value/5)*5)}} />
+    </>
+  );
+}
+const dailyChecks = Array.from({length:120},(_,i)=>({
+  name:"Site check · " + String(i+1).padStart(3,"0"),
+  site:i%2===0?"East":"West", count:(i*7)%13
+}));
+function TableSample({ masked }: { masked: boolean }) {
+  const [searchable, enableSearch] = useState(true),
+    [sortable, enableSorting] = useState(true);
+  const [advanced, set] = useState(false);
+  const [dataset, selectData] = useState("Review records");
+  const [basic, setBasic] = useState(false);
+  const [inspect, setInspect] = useState(false);
+  const records = useRecords();
+  return (
+    <div className="m-showcase-grid">
+      <div className="m-showcase-row">
+        <BooleanField
+          label="Search"
+          checked={searchable}
+          onChange={enableSearch}
+        />
+        <BooleanField
+          label="Sort"
+          checked={sortable}
+          onChange={enableSorting}
+        />
+        <BooleanField
+          label="Column controls and grouping"
+          kind="switch"
+          disabled={basic}
+          checked={!basic && advanced}
+          onChange={set}
+        />
+      </div>
+      <CollapsibleSection summary="Table examples">
+        <div className="m-showcase-row">
+          <SelectMenu label="Example dataset" options={["Review records","120 site checks","Empty register"]} value={dataset} onValueChange={v=>{records.close();selectData(v)}} />
+          <BooleanField kind="switch" label="Basic table" checked={basic} onChange={setBasic} />
+          <BooleanField kind="switch" label="Separate inspect column" checked={!masked && inspect} disabled={masked} onChange={setInspect} />
+        </div>
+        <p>Choose 120 site checks for paging. Shift-click a second heading to sort by multiple columns.</p>
+      </CollapsibleSection>
+      <DataTable
+        key={dataset}
+        searchable={searchable}
+        sortable={sortable}
+        advanced={!basic}
+        onInspect={inspect && !masked ? row => records.show(review(row), "dialog") : undefined}
+        // The table masks its own readings, so it stays visible when figures are hidden.
+        concealed={false}
+        columnControls={!basic && advanced}
+        label="Review records"
+        optionsChanged={!searchable || !sortable || advanced || inspect || dataset !== "Review records"}
+        onReset={() => { enableSearch(true); enableSorting(true); set(false); setInspect(false); selectData("Review records"); }}
+        onFilteredKeys={keys => {
+          const id = records.current?.record.id;
+          if (id?.startsWith("review-") && !keys.some(k => "review-" + k === id)) records.close();
+        }}
+        storageKey={basic ? undefined : "meridian-studio-queue"}
+        rows={dataset==="Review records"?rows:dataset==="Empty register"?[]:dailyChecks}
+        rowKey={(row) => row.name}
+        columns={[
+          {
+            label: "Record",
+            value: (row) => row.name,
+            format: (_, row) => masked || inspect ? row.name : (
+              <RecordPreview record={review(row)} />
+            ),
+          },
+          { label: "Site", value: (row) => row.site },
+          {
+            label: "Readings",
+            numeric: true,
+            value: (row) => masked && row.count !== null ? "Masked" : row.count,
+            sum: !masked,
+            aggregateFormat: (total) => total + " readings",
+          },
+        ]}
+      />
+    </div>
+  );
+}
+const harbourEvents = [
+  { date: "12 Jan", day: "01-12", label: "Project initiated", description: "Initial survey commissioned." },
+  { date: "18 Feb", day: "02-18", label: "Survey completed", description: "24 observations recorded.",
+    source: "Survey log · Six mooring points",
+    detail: "The survey team inspected six mooring points at four tide levels. All 24 readings were recorded." },
+  { date: "4 Mar", day: "03-04", label: "Approval received", description: "Works authorised." },
+  { date: "22 Apr", day: "04-22", label: "Work suspended", description: "High winds prevented safe access to the pier.",
+    status: { tone: "review", label: "Weather delay" } },
+  { date: "16 May", day: "05-16", label: "Work resumed", description: "Completion moved to 30 June." },
+  { date: "30 Jun", day: "06-30", label: "Project completed", description: "Final inspection passed.",
+    status: { tone: "ok", label: "Complete" },
+    source: "Inspection log · Pier reopened 1 July",
+    detail: "The inspection covered the deck, railings and all six mooring points. The pier reopened on 1 July." },
+] as const;
+
+function History({ masked }: { masked: boolean }) {
+  const [future,setFuture] = useState(false);
+  return (
+    <>
+      <div className="m-record-heading">
+        <p>Harbour works · 2026</p>
+        <BooleanField kind="switch" label="Only future events" checked={future} onChange={setFuture} />
+      </div>
+      <Timeline events={future ? [] : harbourEvents.map(event => {
+        const milestone = { ...event, dateTime: "2026-" + event.day };
+        if (masked && event.day === "02-18") return { ...milestone, description: "Observations recorded." };
+        if (!("detail" in event)) return milestone;
+        const reading = {
+          id: event.day,
+          title: event.label,
+          context: "Harbour works · " + event.date + " 2026",
+          value: event.description,
+          source: event.source,
+          details: <p>{event.detail}</p>,
+        };
+        return {
+          ...milestone,
+          preview: action => <RecordPreview action={action} record={reading} />,
+        };
+      })} />
+    </>
+  );
+}
+function Line({ masked }: { masked: boolean }) {
+  const [range, setRange] = useState(6);
+  const [mode, setMode] = useState("Full series");
+  return (
+    <div className="m-showcase-grid">
+      <Trend
+        configurable
+        fill={false}
+        variant="analytical"
+        fixed={mode !== "Period picker"}
+        period={mode === "Period picker" ? setRange : undefined}
+        range={mode === "Period picker" ? range : 6}
+        tableLabel="Signed movement in units"
+        pointPreview={(i,point) => <RecordPreview point={point} record={{
+          id:"movement-" + i, title:readings.labels[i] + " 2026",context:"Signed movement",
+          value:readings.values[i] === null ? "Missing" : units(readings.values[i]!),
+          source:"Movement log · First half of 2026",
+          details:<p>{readings.values[i] === null ? "No observation was submitted. This month is excluded from comparisons." :
+            readings.values[i] === 0 ? "No movement was measured. This is a recorded zero." :
+            units(Math.abs(readings.values[i]! - readings.base)) + (readings.values[i]! > readings.base ? " above" : " below") + " the reference of 4 units."}</p>
+        }} />}
+        series={mode === "No readings" ? {...readings,values:[],labels:[]} : readings}
+      />
+      <SelectMenu label="Movement data" options={["Full series","Period picker","No readings"]} value={mode} onValueChange={setMode}/>
+      {mode !== "No readings" && !masked && <small>
+        February recorded zero. April has no reading. Use Line and area settings to change styles and View data for exact readings.
+      </small>}
+    </div>
+  );
+}
+function Allocation() {
+  const [mode, set] = useState("Shares");
+  return (
+    <div className="m-showcase-grid">
+      <ToggleChoice
+        className="m-gallery-options"
+        label="Allocation data"
+        value={mode}
+        onChange={set}
+        options={["Shares", "Zero total", "Negative"]}
+      />
+      <AllocationBar
+        pointPreview={mode==="Shares"?(i,point)=><RecordPreview point={point} record={{
+          id:"allocation-"+i,title:i?"West":"East",context:"Share of readings",
+          value:units(i?7:3),source:"Site log · 2026",details:<p>{i?70:30}% of the total across both sites.</p>
+        }}/>:undefined}
+        items={[
+          {
+            id: "east",
+            label: "East",
+            value: mode === "Zero total" ? 0 : 3,
+            color: "var(--series-1)",
+          },
+          {
+            id: "west",
+            label: "West",
+            value: mode === "Zero total" ? 0 : mode === "Negative" ? -1 : 7,
+            color: "var(--series-3)",
+          },
+        ]}
+        formatVal={units}
+        unavailableReason={mode==="Zero total"?"No readings were collected.":mode==="Negative"?"A correction cannot be shown as a share.":undefined}
+      />
+    </div>
+  );
+}
+function Windows({ masked }: { masked: boolean }) {
+  const [mode, set] = useState("Window");
+  const [start, length, text] = mode === "Window" ? [20,55,"20% to 75%"] as const :
+    mode === "Point event" ? [45,0,"Inspection at 45%"] as const : [85,30,"85% to 115% · clipped at 100%"] as const;
+  return <>
+    <p>Monitoring window · {masked ? "Hidden" : text}</p>
+    <IntervalBar standalone label="Monitoring window" start={start} length={length} />
+    <SelectMenu label="Window type" options={["Window","Point event","Clipped"]} value={mode} onValueChange={set}/>
+  </>;
+}
+function Relationships({ masked }: { masked: boolean }) {
+  const [network,expand] = useState(false);
+  const names=["East","West","Pier","Bay","Cove","Island","Estuary","Harbour"];
+  const [site, selectSite] = useState("East");
+  return (
+    <>
+      <BooleanField label="Include partner sites" checked={network} onChange={v=>{expand(v);selectSite("East")}} />
+      {network ? <>
+        <RelationshipDiagram hubTitle="Coastal lab" hubSub="Partner network" hubVal="8 sites"
+          nodes={names.map((label,i)=>({id:label,label,sub:i%3===0?"Under review":"Verified",val:"S0"+(i+1),
+            relation:i<2?"Reports":"Shares data",tone:i%3===0?"warn":"ok"}))}
+          selectedId={site} onSelect={selectSite}/>
+        <p>{site} · {masked ? "" : "Station S0" + (names.indexOf(site)+1) + " · "}{names.indexOf(site)%3===0?"Under review":"Verified"}</p>
+      </> : <>
+      <RelationshipDiagram
+        hubTitle="Readings"
+        hubSub="Two sites"
+        hubVal="10 units"
+        selectedId={site}
+        onSelect={selectSite}
+        nodes={["East", "West"].map((label, i) => ({
+          id: label,
+          label,
+          sub: "Measured",
+          val: (i ? 7 : 3) + " units",
+          tone: "ok",
+        }))}
+      />
+      <div className="m-record-summary">
+        <div className="m-record-heading">
+          <strong>{site} site</strong>
+          {!masked && <RecordPreview icon={<Maximize2 />} label={"Inspect " + site} record={{
+        id:"site-" + site,title:site + " site",context:"Readings · Two sites",
+        value:site === "East" ? "3 of 10 units" : "7 of 10 units",source:"Site comparison · 2026",
+        details:<p>{site === "East" ? "East recorded four fewer units than West." : "West recorded four more units than East."} Both sites reported measured values.</p>
+      }} />}
+        </div>
+        <KeyValueList rows={[
+          ["Recorded units", masked ? "Masked" : site === "East" ? "3 of 10" : "7 of 10"],
+          ["Share of total", masked ? "Masked" : site === "East" ? "30%" : "70%"],
+        ]} />
+      </div>
+      </>}
+    </>
+  );
+}
+function StationChoices() {
+  const [selected, select] = useState("Pier team");
+  return <CollapsibleSection summary="Selection and static rows">
+    <GroupedList label="Collection team" items={[
+      ...["Pier team","Bay team"].map(title=>({
+        title, current:selected===title, onSelect:()=>select(title),
+        trailing:selected===title?<Status tone="ok" compact>Selected</Status>:undefined,
+      })),
+      { title:"Weekend team", subtitle:"Unavailable", trailing:<Status tone="neutral">Offline</Status> }
+    ]} />
+  </CollapsibleSection>
+}
+function AdditionalNotices() {
+  const [fixed, repair] = useState(false);
+  return <CollapsibleSection summary="Resolve a blocked submission">
+    <div className="m-showcase-grid">
+      <Notice role="note" title="Review policy">Each submission needs a station code.</Notice>
+      {fixed ? <Notice tone="ok" title="Submission ready" action={<Button emphasis="text" onClick={()=>repair(false)}>Reset example</Button>}>Station MP confirmed.</Notice>
+      : <Notice tone="critical" title="Submission blocked" action={<Button emphasis="secondary" onClick={()=>repair(true)}>Use station MP</Button>}>Station code missing.</Notice>}
+    </div>
+  </CollapsibleSection>
+}
+function Placement() {
+  const [side, setSide] = useState<"top"|"bottom"|"left"|"right">("top");
+  const [align, setAlign] = useState<"start"|"center"|"end">("center");
+  const [details, setDetails] = useState(false);
+  return <>
+    <div className="m-showcase-row">
+      <HelpTip side={side} align={align} label="Readings are checked against the station log.">
+        <span tabIndex={0}><Status tone="ok">Verified</Status></span>
+      </HelpTip>
+      <PopoverPanel
+        title="Reading quality"
+        description="Review protocol"
+        side={side} align={align} closable
+        triggerHint="Reading quality"
+        trigger={<Button emphasis="icon" aria-label="Reading quality"><Info /></Button>}
+      >
+        <p>Only verified readings contribute to the average.</p>
+      </PopoverPanel>
+    </div>
+    <CollapsibleSection summary="Placement options" open={details} onOpenChange={setDetails}>
+      <div className="m-showcase-row">
+        <SelectMenu label="Preferred side" options={["top","bottom","left","right"]} value={side} onValueChange={v=>setSide(v as typeof side)} />
+        <SelectMenu label="Preferred alignment" options={["start","center","end"]} value={align} onValueChange={v=>setAlign(v as typeof align)} />
+      </div>
+      <p>Hover over Verified or open Reading quality. Placement adapts near the edge of the window.</p>
+    </CollapsibleSection>
+  </>
+}
+function States({ masked }: { masked: boolean }) {
+  const [state, set] = useState("Error");
+  const [retryable, allowRetry] = useState(true);
+  return (
+    <div className="m-showcase-grid">
+      <ToggleChoice
+        className="m-gallery-options"
+        label="Content state"
+        value={state}
+        options={["Loading", "Empty", "Error", "Ready"]}
+        onChange={set}
+      />
+      {state === "Error" ? (
+        <>
+        <Feedback kind="error" retry={retryable ? () => set("Ready") : undefined}>
+          {retryable ? "Couldn’t load readings." : "This register is archived. Contact the coordinator for access."}
+        </Feedback>
+        <BooleanField label="Allow retry" checked={retryable} onChange={allowRetry} />
+        </>
+      ) : state === "Empty" ? (
+        <Feedback kind="empty">No readings yet.</Feedback>
+      ) : state === "Loading" ? (
+        <Feedback kind="loading">Loading readings…</Feedback>
+      ) : (
+        <Status tone="ok">{masked ? "Readings loaded" : "12 readings loaded"}</Status>
+      )}
+    </div>
+  );
+}
+function Toast() {
+  const [reminders, setReminders] = useState(true);
+  const dismiss = useRef(() => {});
+  function show(...message: Parameters<typeof notify>) {
+    dismiss.current();
+    dismiss.current = notify(...message);
+  }
+  return (
+    <div className="m-context-heading">
+      <BooleanField kind="switch" label="Email reminders" checked={reminders} onChange={value=>{setReminders(value);dismiss.current()}}/>
+      <div className="m-context-actions">
+        <Button emphasis="secondary" onClick={() => show("Test reminder not sent", { detail: "Check the delivery address and try again.", tone: "critical" })}>Send test reminder</Button>
+        <Button emphasis="primary" onClick={() => show("Survey preferences saved", { detail: "Email reminders " + (reminders ? "on" : "off"), tone: "ok" })}>Save preferences</Button>
+      </div>
+    </div>
+  );
+}
+function Navigation() {
+  const [compact, collapse] = useState(false),
+    [site, select] = useState("home"),
+    [search, show] = useState(false),
+    [query, setQuery] = useState("");
+  const [grouped,group] = useState(false);
+  const [directory,expand] = useState(true);
+  const items = [
+    { id: "home", label: "Home", icon: <House /> },
+    { id: "sites", label: "Stations", icon: <MapPin /> },
+    { id: "log", label: "Field notes", icon: <FileText /> },
+  ];
+  return (
+    <div className="m-showcase-grid">
+      <div className="bar">
+        <WorkspaceToolbar
+          compact={compact}
+          onToggle={() => collapse(!compact)}
+          breadcrumbs={[]}
+          actions={
+            <IconButton label="Find destination" action={() => show(true)}>
+              <SearchIcon />
+            </IconButton>
+          }
+        />
+      </div>
+      {!compact && (
+        <WorkspaceSidebar
+          label="Sample destinations"
+          identity={grouped ? {name:"Coastal survey", subtitle:"Field operations"} : undefined}
+          sections={grouped ? [
+            {items:items.slice(0,1)},
+            {title:"Collection",collapsible:true,items:items.slice(1).map((item,i)=>({...item,count:i?1:3,countTone:i?"warn":"ok"}))},
+          ] : [{ items }]}
+          directoryToggle={grouped ? { expanded:directory,onChange:expand,disclosure:true } : undefined}
+          current={site}
+          onNavigate={select}
+        />
+      )}
+      <BooleanField label="Group destinations" checked={grouped} onChange={group}/>
+      {grouped && <SearchTrigger label="Search field operations" onClick={()=>show(true)}/>}
+      {search && (
+        <CommandSearch
+          label="Find destination"
+          placeholder="Search destinations"
+          empty="No destinations."
+          q={query}
+          setQ={setQuery}
+          close={() => show(false)}
+          items={items
+            .filter((x) =>
+              x.label.toLowerCase().includes(query.toLowerCase().trim()),
+            )
+            .map((x) => ({
+              id: x.id,
+              label: x.label,
+              tag: "Destination",
+              sub: "Coastal survey",
+              run: () => select(x.id),
+            }))}
+        />
+      )}
+    </div>
+  );
+}
+function Tabs({ masked }: { masked: boolean }) {
+  const id = useId(),
+    [tab, set] = useState("east");
+  return (
+    <>
+      <SegmentedTabs
+        panelId={id}
+        groupId="Location"
+        active={tab}
+        onChange={set}
+        tabs={[
+          { id: "east", label: "East", count: masked ? undefined : 3 },
+          { id: "west", label: "West", count: masked ? undefined : 7 },
+        ]}
+      />
+      <div
+        role="tabpanel"
+        tabIndex={0}
+        id={id}
+        aria-labelledby={id + "-" + tab}
+      >
+        <p>
+          {masked ? (tab === "east" ? "Moonlight Pier" : "Lantern Bay") : tab === "east"
+            ? "Moonlight Pier · 3 readings"
+            : "Lantern Bay · 7 readings"}
+        </p>
+      </div>
+    </>
+  );
+}
+// A local privacy state for one sample. It starts masked on every load, while
+// the rest of Studio starts with figures visible.
+function PrivacySample() {
+  const sample = usePrivacy({ startMasked: true });
+  return (
+    <div className="m-showcase-grid">
+      <p>Sensitive data starts masked each time it loads. This sample does, while the rest of Studio starts with figures visible. Hide figures in the header still conceals it.</p>
+      <div className="m-record-heading">
+        <strong>West Beach · Material shares</strong>
+        <Button emphasis="secondary" onClick={sample.masked ? sample.reveal : sample.mask}>
+          {sample.masked ? "Show sample figures" : "Hide sample figures"}
+        </Button>
+      </div>
+      <PrivacyScope masked={sample.masked}>
+        <AllocationBar
+          formatVal={units}
+          items={[
+            { id: "water", label: "Water", value: 14, color: "var(--series-1)" },
+            { id: "sediment", label: "Sediment", value: 6, color: "var(--series-3)" },
+          ]}
+        />
+      </PrivacyScope>
+      <p>Open Settings to hide figures again after a period without activity.</p>
+    </div>
+  );
+}
+function Pages() {
+  const [full,expand] = useState(false);
+  const [page, set] = useState(0);
+  return (
+    <>
+      <div className="m-context-heading">
+      <strong>{stations[page]}</strong>
+      <PageNav compact={!full} showBounds={full} previousLabel="Previous station" nextLabel="Next station"
+        label="Sample pages"
+        page={page}
+        totalPages={stations.length}
+        onPageChange={set}
+      />
+      </div>
+      <BooleanField label="Show first and last page" checked={full} onChange={expand} />
+    </>
+  );
+}
+function Crumbs() {
+  const [depth, set] = useState(2);
+  return (
+    <div className="m-showcase-row">
+      <BreadcrumbTrail
+        items={["Coast", "East", "Moonlight Pier"]
+          .slice(0, depth + 1)
+          .map((label, i) => ({
+            label,
+            onSelect: i === depth ? undefined : () => set(i),
+          }))}
+      />
+      {depth < 2 && (
+        <IconButton label="Open Moonlight Pier" action={() => set(2)}>
+          <ArrowRight />
+        </IconButton>
+      )}
+    </div>
+  );
+}
+
+type StudioPreferences = { theme: string; density: string; palette: string; motion: string };
+const entries = (masked = false, preferences?: StudioPreferences): Record<Category, Entry[]> => {
+  const stationLog = masked ? { ...log, value: "Masked", details: undefined } : log;
+  return {
+  Foundations: [
+    [
+      "Colour",
+      "palette semantic tokens swatches",
+      <>
+        <p>Change the accent in Settings to see which colours follow your preference.</p>
+        {[
+          { title: "Surfaces and text", tokens: ["base", "paper", "elev", "hover", "line", "control-line", "ink", "muted"] },
+          { title: "Actions and focus", tokens: ["accent", "on-accent", "primary-hover"] },
+          { title: "Status", tokens: ["info", "ok", "amber", "red"] },
+          { title: "Chart series", tokens: Array.from({ length: 7 }, (_, i) => "series-" + (i + 1)) },
+        ].map(({ title, tokens }) => (
+          <div key={title}>
+            <strong>{title}</strong>
+            <div className="m-gallery-swatch-grid">
+              {tokens.map(token => (
+                <div className="m-gallery-swatch" key={token}>
+                  <span aria-hidden="true" className="m-gallery-swatch-chip" data-token={token} />
+                  <small>{token}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </>,
+      true,
+    ],
+    [
+      "Typography",
+      "fonts scale text heading",
+      <dl className="m-type-specimen">
+        {[
+          ["Page title", "30 / 38", "600", "Moonlight Pier"],
+          ["Primary figure", "28 / 36", "600", masked ? "Masked" : "233 samples"],
+          ["Secondary figure", "22 / 28", "600", masked ? "Masked" : "30 samples"],
+          ["Section heading", "18 / 24", "600", "Monthly returns"],
+          ["Subheading", "16 / 24", "600", "Survey details"],
+          ["Body", "16 / 24", "400", "The team collects samples at the pier."],
+          ["Interface", "14 / 20", "500", "Sampling cadence"],
+          ["Metadata", "13 / 18", "400", "Updated 12 June 2026"],
+          ["Compact", "12 / 16", "500", "Recorded"],
+        ].map(([role, scale, weight, sample]) => (
+          <div key={role}>
+            <dt>{role}<span>{scale} px · {weight}</span></dt>
+            <dd data-type={role}>{sample}</dd>
+          </div>
+        ))}
+      </dl>,
+      true,
+    ],
+    [
+      "Spacing and surfaces",
+      "panel overlay page density grid corners radius padding",
+      <Spacing />,
+      true,
+    ],
+    [
+      "Icons and motion",
+      "symbols animation hit area reduced motion",
+      <Motion />,
+      true,
+    ],
+  ],
+  Controls: [
+    [
+      "Button",
+      "buttons action save disabled icon toggle bookmark",
+      <><Buttons /><Draft /></>,
+    ],
+    [
+      "Checkbox, switch and radio",
+      "radio button form check box toggle",
+      <Choices />,
+    ],
+    [
+      "Segmented control",
+      "choices switch toggle cadence togglechoice",
+      <Cadence />,
+    ],
+    ["Select", "dropdown combobox menu input", <Select />],
+    ["Text field", "input form required validation error formfield", <Field />],
+    ["Search", "input find filter", <Search />],
+    ["Slider", "range threshold input", <Slider />],
+    [
+      "Link and action menu",
+      "record actions options",
+      <StationLink log={stationLog} />,
+    ],
+  ],
+  Information: [
+    [
+      "Metric",
+      "metrics change indicators value band",
+      <>
+      <MetricBand
+        treatment="ruled"
+        items={[
+          {
+            label: "Samples",
+            value: masked ? "Masked" : formatNumber(12480),
+            labelAction: !masked && <RecordPreview label="How it’s calculated" icon={<CircleHelp />} record={{
+              id:"samples", title:"Samples",context:"Monthly survey · All sites",value:"12,480 samples",
+              source:"Survey summary · 12 sites",details:<p>Sum of samples received from 12 sites across 3 regions. The percentage compares this month with the previous month, rounded to the nearest whole percent.</p>
+            }}/> ,
+            change: masked ? undefined : {
+              value: "8% more",
+              direction: "up",
+              desirability: "neutral",
+              basis: "Last month",
+            },
+          },
+          { label: "Sites", value: masked ? "Masked" : 12, sub: masked ? undefined : "Across 3 regions" },
+        ]}
+      />
+      {!masked && <CollapsibleSection summary="Explore metric states"><QualityMetrics /></CollapsibleSection>}
+      </>,
+    ],
+    [
+      "Key-value list",
+      "facts keyvaluelist evidence date currency number formatting percentage missing",
+      <KeyValueList
+        rows={[
+          ["Station", <RecordPreview record={station(0)} />],
+          ["Survey date", formatDate(new Date(Date.UTC(2026, 5, 30)))],
+          ["Cost", masked ? "Masked" : formatNumber(1250, { style: "currency", currency: "GBP" })],
+          ["Coverage", masked ? "Masked" : formatNumber(0.78, { style: "percent" })],
+          ["Missing", formatNumber(null)],
+        ]}
+      />,
+    ],
+    [
+      "Table",
+      "tables data datatable register records columns grouping sort filter pagination analysis",
+      <TableSample masked={masked} />,
+      true,
+    ],
+    [
+      "Status",
+      "badge label condition indicators",
+      <div className="m-showcase-row">
+        <Status tone="ok" quiet>Recorded</Status>
+        <Status tone="info">Provisional</Status>
+        <Status tone="ok">Verified</Status>
+        <Status tone="review">Review</Status>
+        <Status tone="critical">Overdue</Status>
+        <Status tone="unknown">Unknown</Status>
+        <Status tone="neutral">Draft</Status>
+        <Status tone="ok" compact>Active</Status>
+      </div>,
+    ],
+    [
+      "Progress",
+      "target bar objective",
+      masked ? <p>Progress hidden</p> : <>
+        <p>65 of 100 samples · 35 remaining</p>
+        <ProportionalBar label="Samples collected" value={65} maximum={100} color="var(--series-1)" />
+        <CollapsibleSection summary="Progress boundaries">
+          <p>Not started · 0%</p>
+          <ProportionalBar value={0} maximum={100} color="var(--series-1)" />
+          <p>Complete · 100%</p>
+          <ProportionalBar value={100} maximum={100} color="var(--series-1)" />
+        </CollapsibleSection>
+      </>,
+    ],
+    [
+      "List",
+      "grouped rows",
+      <><GroupedList
+        label="Stations"
+        count={stations.length}
+        items={stations.map((title, i) => ({
+          title,
+          subtitle: "Site " + (i + 1),
+          preview: action => <RecordPreview action={action} record={station(i)} />,
+        }))}
+      /><StationChoices /></>,
+    ],
+    [
+      "Protected value",
+      "privacy masking temporary reveal",
+      <KeyValueList
+        rows={[
+          [
+            "Alias",
+            <ProtectedField
+              treatment="alias"
+              alias="Subject A"
+              value="Sample name"
+            />,
+          ],
+          ["Public", <ProtectedField treatment="show" value="Station MP" />],
+          ["Hidden", <ProtectedField value="UNCLASSIFIED_TEST" />],
+          [
+            "Temporary",
+            masked ? "Masked" : <ProtectedField treatment="temporary" value="DEMO 382" />,
+          ],
+        ]}
+      />,
+    ],
+    ["Timeline", "history chronology harbour works milestones", <History masked={masked} />, true],
+  ],
+  Charts: [
+    [
+      "Line and area chart",
+      "trend sparkline compact time series interactive scrub",
+      <Line masked={masked} />,
+      true,
+    ],
+    [
+      "Bar chart",
+      "compare comparison readings stacked percentage line overlay reference",
+      <Materials masked={masked} />,
+      true,
+    ],
+    ["Waterfall chart", "reconciliation bridge subtotal movement provisional", <LabChart view="Reconciliation" masked={masked} />, true],
+    ["Sankey diagram", "weighted flow paths", <LabChart view="Flow" masked={masked} />, true],
+    ["Target bar", "bullet forecast performance threshold", <LabChart view="Performance" masked={masked} />, true],
+    ["Scatter plot", "bubble correlation quadrant", <LabChart view="Turnaround" masked={masked} />, true],
+    ["Matrix", "heatmap coverage intensity", <Coverage masked={masked} />, true],
+    ["Allocation bar", "allocation stacked shares proportions", <Allocation />],
+    [
+      "Range bar",
+      "interval progress point event clipped",
+      <Windows masked={masked} />,
+    ],
+    [
+      "Relationship diagram",
+      "relationships links graph network",
+      <Relationships masked={masked} />, true,
+    ],
+  ],
+  Feedback: [
+    [
+      "Message",
+      "notice banner warning alert",
+      <div className="m-showcase-grid">
+        <Notice tone="info" title="Survey complete">
+          All sites have reported.
+        </Notice>
+        <Notice tone="review" quiet title="Partial coverage">
+          April is missing.
+        </Notice>
+        <AdditionalNotices />
+      </div>,
+    ],
+    ["Content state", "empty loading unavailable error retry", <States masked={masked} />],
+    ["Notification", "toast confirmation", <Toast />],
+    [
+      "Disclosure",
+      "accordion collapsible expand",
+      <><CollapsibleSection summary="Method note">
+        The average excludes missing readings and includes measured zeros.
+      </CollapsibleSection>
+      <CollapsibleSection quiet count={2} defaultOpen subtitle="Required before sign-off" summary="Checks">
+        Confirm the date and station code.
+      </CollapsibleSection></>,
+    ],
+    [
+      "Tooltip and popover",
+      "contextual help options",
+      <Placement />,
+    ],
+  ],
+  "Layout and navigation": [
+    [
+      "Workspace",
+      "privacy hide figures show figures back search sidebar settings density theme dark mode appearance accent motion help about keyboard shortcuts",
+      <>
+        <p>Try the eye in the header or press Shift+M. It hides or shows sample figures here and in Moonlight Pier, switching charts to their concealed form.</p>
+        <div className="m-record-summary">
+          <div className="m-record-heading">
+            <strong>Moonlight Pier · June return</strong>
+            <span aria-live="polite">{masked ? "Masked" : "21 samples"}</span>
+          </div>
+        </div>
+        <p>Open Settings beside About to change these preferences.</p>
+        <KeyValueList rows={[
+          ["Appearance", preferences?.theme],
+          ["Density", preferences?.density],
+          ["Accent colour", preferences?.palette],
+          ["Motion", preferences?.motion],
+        ]} />
+        <WorkspaceGuide />
+        <p>Try Search to jump to a component, then use Back to return. Help follows the current section.</p>
+      </>,
+      true,
+    ],
+    [
+      "Privacy state",
+      "privacy masking mask hide figures start masked idle reveal concealed",
+      <PrivacySample />,
+    ],
+    [
+      "Overlays",
+      "small popup large popup overlay dialog dialogue modal tooltip popover inspector sidebar drawer",
+      <>
+        <Overlays masked={masked} />
+        <CollapsibleSection summary="Moving and closing records">
+          <p>Drag the title or use Alt and the arrow keys. Double-click the title or press Alt+Home to reset. Moving a large dialogue lets you interact with the page behind it.</p>
+          <p>Previews follow their record and close when it leaves view. A moved preview stays in place. Use Escape to close and return to the record.</p>
+        </CollapsibleSection>
+      </>,
+      true,
+    ],
+    [
+      "Sidebar and toolbar",
+      "layout navigation command search destinations",
+      <Navigation />,
+      true,
+    ],
+    ["Tabs", "tabpanel switch content", <Tabs masked={masked} />],
+    ["Breadcrumbs", "trail path", <Crumbs />],
+    ["Pagination", "pages next previous", <Pages />],
+    [
+      "Panel",
+      "layout grid grouping surface columns inset open ruled contained",
+
+      <>
+        <EntityLink label="Moonlight Pier" sub={masked ? "June 2026" : "June 2026 · 21 samples received"}
+          preview={action => <RecordPreview action={action} record={stationLog} />} />
+        <PanelExamples record={stationLog} />
+      </>,
+      true,
+    ],
+  ],
+  };
+};
+export const names = Object.keys(categories) as Category[];
+const index = entries();
+export const componentIndex = names.flatMap((group) =>
+  index[group].map(([label, aliases]) => ({ group, label, aliases })),
+);
+export function Catalogue({ active, hidden, masked, preferences }: {
+  active: Category; hidden: boolean; masked: boolean; preferences: StudioPreferences;
+}) {
+  const specimens = useMemo(() => entries(masked, preferences), [masked, preferences]);
+  const [visited, setVisited] = useState<Category[]>([]);
+  if (!hidden && !visited.includes(active)) setVisited([...visited, active]);
+  if (!visited.length) return null;
+  return (
+    <main className="m-catalogue" hidden={hidden} tabIndex={0}>
+      {visited.map(group => (
+        <Activity key={group} mode={!hidden && group === active ? "visible" : "hidden"}>
+          <h1>{group}</h1>
+          <div className="m-specimens">
+          {specimens[group].map(([title, , example, wide]) => (
+            <div
+              key={title}
+              id={"component-" + title.replaceAll(" ", "-")}
+              tabIndex={-1}
+              data-wide={wide}
+            >
+              {group === "Charts" ? <ChartGroup heading={title}>
+                {example}
+              </ChartGroup> : <Panel title={title}>{example}</Panel>}
+            </div>
+          ))}
+          </div>
+        </Activity>
+      ))}
+    </main>
+  );
+}

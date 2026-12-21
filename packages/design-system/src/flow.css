@@ -1,0 +1,130 @@
+.m-flow {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.m-flow-scroll {
+  overflow: auto;
+  max-width: 100%;
+}
+.m-flow .m-flow-scroll > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.m-flow text {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.m-flow .m-flow-sub {
+  fill: var(--text-2, var(--muted));
+  font-size: 12px;
+  font-weight: 400;
+}
+.m-flow .m-flow-alert {
+  fill: var(--warn);
+  font-size: 12px;
+}
+.m-flow-mark[role="button"],
+.m-flow summary {
+  cursor: pointer;
+}
+.m-flow-mark:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.m-flow-note,
+.m-flow summary {
+  padding: 8px 0;
+  color: var(--text-2, var(--muted));
+  overflow-wrap: anywhere;
+}
+.m-flow-note {
+  border-block: 1px solid var(--border, var(--line));
+}
+.m-flow table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.m-flow th,
+.m-flow td {
+  padding: 7px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--border, var(--line));
+}
+.m-flow th:first-child,
+.m-flow details :is(td, th):nth-child(2) {
+  text-align: left;
+}
+.m-flow-matrix th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.m-flow .m-flow-matrix :is(td, th):not(:first-child) {
+  min-width: 6rem;
+  text-align: center;
+}
+.m-flow .m-flow-matrix button {
+  justify-content: stretch;
+  justify-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.m-flow .m-flow-matrix small {
+  text-align: center;
+  white-space: nowrap;
+}
+.m-flow-matrix td:has(button) {
+  padding: 0;
+}
+.m-flow-matrix button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  height: auto;
+  padding: 6px 10px;
+  font: inherit;
+  color: inherit;
+}
+.m-flow-matrix button[aria-pressed="true"],
+.m-flow-matrix button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.m-flow-matrix small {
+  display: block;
+  color: var(--text-2, var(--muted));
+  font-size: var(--m-compact-size);
+}
+.m-flow-empty {
+  color: var(--muted);
+}
+.m-flow-matrix tfoot {
+  font-weight: 600;
+}
+
+.m-flow[data-chart="waterfall"] > .m-flow-scroll .m-flow-mark text {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.m-flow[data-chart] > .m-flow-scroll table {
+  font-size: var(--m-label-size);
+}
+.m-flow[data-chart] > .m-flow-scroll :is(th, td) {
+  padding: 10px 12px;
+}
+.m-flow[data-chart="sankey"] > .m-flow-scroll
+  :is(th, td):nth-child(2) {
+  text-align: left;
+}

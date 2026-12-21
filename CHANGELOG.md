@@ -1,0 +1,81 @@
+# Meridian changes
+
+## 2.1.3 · 21 December 2026
+
+- Publish Meridian under the MIT Licence (`LICENSE`) with a clean public repository baseline.
+- Add a SHA-pinned GitHub Pages workflow (`.github/workflows/pages.yml`) publishing live Meridian Studio at `https://andrewallen.github.io/meridian/`, and update `README.md`, `REVIEW.md` and Studio's About notice accordingly.
+
+## 2.1.2 · 21 December 2026
+
+- Align Meridian Studio onto the recommended consumer stylesheet (`meridian.css`) and `ApplicationFrame layout="workspace"` so Studio exercises the exact shared workspace CSS stack, keeping `gallery.css` strictly for Studio's own specimen and survey framing.
+- Move reusable workspace styling (sticky table headers, metric sub-action and subgrid alignment, record summaries, context headings, action footers, form groups/rows, chart spacing and narrow chart-heading layout) from `gallery.css` into `standard.css` so every `meridian.css` consumer receives it.
+- Fix three consumer CSS discrepancies exposed by running Studio on `meridian.css`: inherit `font` and `color` on `input`, `select` and `textarea` in `workspace-base.css`; keep compact `<Status>` (`.status-dot`) on the `12px` / `500` compact scale in `theme.css`; and keep `.mono` on `--m-compact-size` (`12px`) with `font-size: inherit` inside `AllocationBar` legends.
+- Add a live `Panel` `tools` demonstration in Studio (`PanelExamples`) and update the Foundations motion preview text to match the `220 ms` workspace panel transition.
+
+## 2.1.1 · 21 December 2026
+
+- Fix the broken `PORTABLE.md#system-operations` link in `DESIGN.md` and align documented stylesheet order, Balanced `--control` height (`36px`), focused dialogue max-height (`90%`), pointer-opened `Modal` focus, `WorkspaceNavigation` panel duration (`220ms`), default Slate/Indigo identity, keyboard shortcuts and `Survey configuration` labels with the implementation.
+- Update `AGENTS.md`, `EVALUATION.md`, `PORTABLE.md`, `README.md`, `REVIEW.md` and `FoundationInventory` to reflect the retired `@meridian/evaluation` workspace, owned `CommandSearch` listbox (no `cmdk`), optional `About.project` prop, 43 Studio catalogue entries and 158 distinct runtime exports across two entry points.
+- Remove residual consumer-domain prose and comments (`README.md` and workspace stylesheets) and generalise `formatDocument` four-star masking in `src/markdown.ts` so it is not currency-specific.
+- Wait for the dismissed toast to detach before asserting the replacement toast count in `tests/catalogue-options.mjs`, fixing a CI timing race on slower runners.
+
+## 2.1.0 · 21 December 2026
+
+- Add `multiline` support to `FormField`, backed by the stock Base Nova textarea with shared label, hint and validation wiring.
+- Host the Base Nova toaster inside `ApplicationFrame` and export `notify(message, { detail, tone })` from the core entry alongside the retained `ToastBanner` export.
+- Add `PrivacyScope` and `usePrivacy` (with start-masked and idle re-masking) and inherit the workspace masked state across all concealed chart and table views. Render concealed forms without leaking values or geometry across `SankeyDiagram`, `WaterfallChart`, `TargetBar`, `ScatterPlot`, `AllocationBar`, `IntervalBar`, `Matrix`, `Trend`, `ComparisonChart` and `RelationshipDiagram`, and close open previews/dialogues/inspectors on masking changes. `Shift+M` remains a toggle in 2.x.
+- Make `About` project links opt-in via an optional `project` prop (`https:` links only) so the shared library no longer hardcodes a repository URL. Upgrade Studio's build to a SHA-256 script CSP without `'unsafe-inline'`, and build reproducible `Meridian-Source-*.tar.gz` archives with sorted entries, fixed owner/mode/mtime and neutral gzip headers.
+- Replace `cmdk` in `CommandSearch` with an owned accessible Base UI input and `aria-activedescendant` listbox, fixing empty-listbox accessibility and keyboard edge cases.
+- Throttle scroll-edge observation and pointer reveal per frame, memoise chart layouts and data, stabilise `DataTable` engine inputs and write resized column widths once per drag.
+- Retire the orphaned internal `@meridian/evaluation` package, `tools/adoption.mjs`, and unused specimens/motion/journey files.
+- Add `sideEffects` for tree-shaking, ESLint (`react-hooks` + `typescript-eslint`, with React 19.1-compatible fixes for three stale-closure bugs), a shared Chromium test runner (`tests/browser.mjs`, `tests/run.mjs`), a dedicated core `WorkspaceNavigation` consumer fixture (`tests/consumer-core.mjs`), and a GitHub Actions CI workflow pinned to Ubuntu 24.04.
+
+## 2.0.0 · 20 December 2026
+
+- Place Settings before About in the sidebar footer. Keep the title and Close action visible while scrolling a centred overlay on short screens.
+
+- Make Studio the sole interactive reference and classify the public API in the coverage inventory.
+- Add visual foundations, layout comparisons, grouped navigation, table datasets, feedback and recovery states.
+- Extend the survey with handover, availability, quality and fieldwork examples. Share chart scenarios across both views.
+- Keep target markers inside narrow plots and align disclosure counts with the compact type scale.
+
+- Add a live Workspace demonstration, shared privacy control and density settings.
+- Migration required for consumers relying on implicit identity selection. Specify the layout and pass a custom mark explicitly. The default is Workspace with a generic mark.
+
+## 1.22.0 · 20 December 2026
+
+- Standardise the Back arrow and destination tooltip. Place About beside Settings and open it in a wide overlay. Put appearance before Help.
+- Share the balanced content column and heading scale between Studio and workspace consumers. Support contextual help, consumer search, back navigation and additional toolbar actions.
+- Give expanded records more room, preserve table labels and align source actions. Keep narrow toolbars usable when navigation history is present.
+
+## 1.21.0 · 20 December 2026
+
+- Dismiss transient chart readings consistently across input methods. Align narrow-screen chart actions and segmented controls, standardise settings labels and show input-specific guidance.
+- Keep configurable chart headings stable in Studio. Group data and settings actions with the title or active view and show individual readings at the mark on hover and keyboard navigation.
+- Separate pointer styling from keyboard focus on SVG observations and restore focus after closing previews. Refine chart headers, comparisons, legends, scale labels and horizontal scrolling. Preserve display choices when switching Moonlight Pier analysis and laboratory views.
+
+- Add Target bar and Scatter plot with optional bubble sizing. Bring Waterfall, Sankey and Matrix into the catalogue and distinguish Allocation bar from stacked comparisons.
+- Add comparison arrangements, reference markers, waterfall subtotals and provisional steps, flow highlighting and station coverage. Share chart controls, exact values and record inspection.
+- Use a single fictional sample register for Moonlight Pier’s materials, laboratory outcomes and turnaround examples. Include the new exports in the portable source and exercise them offline.
+
+## 1.20.0 · 20 December 2026
+
+Studio and the design system ship together at 1.20.0. Consumer installation is a separate decision.
+
+- ApplicationFrame defaults to Workspace without a product name. Legacy variant mappings remain available for compatibility.
+
+- Studio now has a searchable six-group catalogue and one fictional Moonlight Pier survey. The survey demonstrates the controls in context, replacing predefined page recipes. The private evaluation package stays outside the Studio runtime.
+- Added the core entry point and consolidated Workspace stylesheet. Kept the root exports, previous stylesheet paths, Portfolio support and specialist compositions available for existing consumers.
+- Standardised System typography, Balanced spacing, alignment, neutral selections, status colours, record chevrons and labelled or icon-only actions. Improved keyboard focus, selection controls, protected values, range displays and Timeline.
+- Added fully collapsible navigation, contextual help, search, a Settings overlay and independently scrolling panes. Preserve reading position, catalogue choices and survey state when switching views or concealing figures.
+- Unified record previews, movable dialogues and the inspector. Keep actions beside their records. Close anchored previews when the item leaves view and preserve deliberately moved previews.
+- Consolidated simple and advanced tables. Keep headings aligned and pagination stable, count matches against the selected period, offer Clear filters on empty results and disable redundant resets.
+- Updated chart configuration, exact-value tables and keyboard navigation. Keep hidden series out of summaries and distinguish recorded zero from missing data. Reference lines no longer intercept clicks on the zero marker.
+- Added regression coverage for the integrated survey, chart series and colour choices.
+
+## Earlier design-system milestones
+
+- 1.19 introduced optional Back navigation in the shared toolbar.
+- 1.18 added additional pipeline layouts.
+- 1.17 refined segmented tabs and introduced a reusable runtime status card.
+- 1.16 introduced compact exception rows and quiet navigation links.

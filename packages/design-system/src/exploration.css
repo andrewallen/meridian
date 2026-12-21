@@ -1,0 +1,193 @@
+.m-explore {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  color: var(--ink);
+  font-size: var(--m-label-size);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.m-explore-header,
+.m-explore-key,
+.m-explore-tools,
+.m-target-scale {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.m-explore-header strong {
+  font-weight: 600;
+}
+.m-explore-tools {
+  margin-left: auto;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.m-explore-key,
+.m-target-scale,
+.m-explore-axis {
+  font-size: var(--m-meta-size);
+  color: var(--muted);
+}
+.m-explore-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-explore-key i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--m-severity, var(--muted));
+  border-radius: 50%;
+}
+.m-explore-key i[data-ring="true"] {
+  position: relative;
+}
+.m-explore-key i[data-ring="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.m-target-scale {
+  padding-inline: 9px;
+  justify-content: space-between;
+  margin-top: -6px;
+}
+.m-target-track {
+  /* Leave room for the rotated forecast marker at either domain endpoint. */
+  position: relative;
+  display: block;
+  width: calc(100% - 18px);
+  margin-inline: 9px;
+  height: 24px;
+  margin-block: 10px;
+  background: var(--m-selected);
+  border-radius: 5px;
+}
+.frame .m-explore button.m-target-control {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+}
+.m-target-track > span {
+  position: absolute;
+}
+.m-target-zone {
+  inset-block: 0;
+  background: color-mix(
+    in srgb,
+    var(--m-severity, var(--muted)) 18%,
+    transparent
+  );
+}
+.m-target-zone:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.m-target-fill {
+  top: 7px;
+  height: 10px;
+  min-width: 3px;
+  background: var(--series-1);
+  border-radius: 3px;
+}
+.frame .m-target-control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.m-target-control:hover .m-target-track {
+  outline: 1px solid var(--muted);
+}
+.m-target-mark,
+.m-explore-key .m-target-rule {
+  width: 3px;
+  height: 32px;
+  background: var(--ink);
+  border-radius: 2px;
+  top: -4px;
+  transform: translateX(-50%);
+}
+.m-explore-key .m-target-rule {
+  height: 14px;
+  margin: 0 3px;
+}
+.m-target-projection,
+.m-explore-key .m-target-diamond {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  width: 11px;
+  height: 11px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  top: 7px;
+  margin-left: -5px;
+}
+.m-explore-key .m-target-diamond {
+  margin: 0 2px;
+  width: 9px;
+  height: 9px;
+}
+.m-target-anchor {
+  top: 0;
+  height: 100%;
+  width: 1px;
+}
+.m-scatter-plot {
+  position: relative;
+  height: 232px;
+  min-width: 0;
+}
+.m-scatter-x {
+  text-align: center;
+}
+.m-explore-header {
+  flex-wrap: nowrap;
+  min-height: 36px;
+  column-gap: 8px;
+}
+.m-explore-reading {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+}
+.m-explore-header > .m-explore-tools {
+  flex: none;
+  align-self: flex-start;
+}
+.m-explore-reading > span {
+  color: var(--muted);
+}
+.m-explore-key:empty {
+  display: none;
+}
+.m-explore-key i.m-reference-line {
+  width: 16px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed currentColor;
+  background: transparent;
+}
+.m-scatter-plot [data-scatter] circle {
+  pointer-events: none;
+}
+.m-scatter-plot [data-scatter] circle:first-child {
+  pointer-events: all;
+}
+.frame .m-scatter-plot .m-chart-tip {
+  width: min(224px, 100%);
+  left: clamp(0px, calc(var(--point-x) - 112px), 100% - 224px);
+  top: calc(var(--point-y) + var(--tip-gap));
+  translate: 0 var(--tip-shift);
+  white-space: normal;
+  text-align: center;
+}

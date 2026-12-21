@@ -1,0 +1,31 @@
+@layer base, theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./ui";
+@custom-variant dark (&:where([data-dark=true], [data-dark=true] *));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"], [data-horizontal]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"], [data-vertical]));
+@theme inline {
+  --color-ring: var(--accent);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-popover: var(--elev, var(--paper));
+  --color-popover-foreground: var(--ink);
+  --color-accent: var(--hover);
+  --color-accent-foreground: var(--ink);
+  --color-card: var(--paper);
+  --color-card-foreground: var(--ink);
+  --color-muted: var(--hover);
+  --color-muted-foreground: var(--muted);
+  --color-border: var(--line);
+  --color-foreground: var(--ink);
+  --color-background: var(--paper);
+  --color-input: var(--control-line);
+  --color-secondary: var(--hover);
+  --color-secondary-foreground: var(--ink);
+  --color-destructive: var(--red);
+  --radius-sm: calc(var(--field-radius, 8px) * 0.65);
+  --radius-md: var(--field-radius, 8px);
+  --radius-lg: var(--radius, 10px);
+  --radius-xl: calc(var(--radius, 10px) + 2px);
+}
