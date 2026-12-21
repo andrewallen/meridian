@@ -1,6 +1,6 @@
 # Meridian · Portable design specification
 
-Meridian 2.1.3. Identify the exact source with the package manifest and archive checksum.
+Meridian 2.1.4. Identify the exact source with the package manifest and archive checksum.
 
 The shared `About` component uses `Facts` and theme.css. Pass the application version, pinned Meridian version, environment label, optional numeric contract, optional `project` block (only absolute `https:` URLs become links; omit it to render no external addresses) and a short explanation as children. Use it in a Modal or settings disclosure. Supply build metadata locally. No release server is required.
 

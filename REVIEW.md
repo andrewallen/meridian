@@ -1,6 +1,6 @@
 # Reviewing Meridian Studio
 
-This guide covers Meridian 2.1.3. Open [Meridian Studio live](https://andrewallen.github.io/meridian/) (or download `Meridian-Studio.html` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) / build locally with `npm run build`), then switch to the [Moonlight Pier example](https://andrewallen.github.io/meridian/#example). Both views run offline with zero network requests. The survey uses fictional records. Scenarios are local to their demonstrations and do not rewrite the survey register.
+This guide covers Meridian 2.1.4. Open [Meridian Studio live](https://andrewallen.github.io/meridian/) (or download `Meridian-Studio.html` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) / build locally with `npm run build`), then switch to the [Moonlight Pier example](https://andrewallen.github.io/meridian/#example). Both views run offline with zero network requests. The survey uses fictional records. Scenarios are local to their demonstrations and do not rewrite the survey register.
 
 ## Scope
 

@@ -20,6 +20,44 @@ try {
       scope.getByRole("button", { name, exact: true });
     const click = (scope, text) =>
       scope.getByText(text, { exact: true }).click();
+    // A ghost button must never show the browser's own button fill.
+    const unstyled = await page.evaluate(() => {
+      const probe = document.createElement("button");
+      probe.style.background = "revert";
+      document.querySelector(".frame").append(probe);
+      const native = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const ghosts = [...document.querySelectorAll('button[data-variant="ghost"]')];
+      return {
+        native,
+        total: ghosts.length,
+        names: ghosts
+          .filter((el) => getComputedStyle(el).backgroundColor === native)
+          .map((el) => el.getAttribute("aria-label") || el.textContent),
+      };
+    });
+    assert.notEqual(unstyled.native, "rgba(0, 0, 0, 0)");
+    assert(unstyled.total > 0);
+    assert.deepEqual(unstyled.names, []);
+    // The sidebar marks the section a jump lands on, not the one before it.
+    if (width === 1440)
+      for (const name of [
+        "Monthly samples",
+        "Sample analysis",
+        "Laboratory review",
+        "Monthly returns",
+        "Sample register",
+        "Monitoring stations",
+        "Fieldwork",
+        "Survey configuration",
+        "Survey summary",
+      ]) {
+        const item = page.locator(".m-nav-scroll nav").getByRole("button", { name, exact: true });
+        await item.click();
+        // Let the scroll handler run before reading the result.
+        await page.waitForTimeout(150);
+        assert.equal(await item.getAttribute("aria-current"), "page", name);
+      }
     const plan = page.locator("#configuration");
     const station = page.locator("#stations");
     const analysis = page.locator("#analysis");

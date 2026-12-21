@@ -180,7 +180,9 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
         tabIndex={0}
         onScroll={(event) => {
           const main = event.currentTarget;
-          const y = main.getBoundingClientRect().top + 60;
+          // Below where a jump leaves a section: up to 36px each of scroll
+          // padding and scroll margin.
+          const y = main.getBoundingClientRect().top + 96;
           const atEnd =
             main.scrollTop > 0 &&
             main.scrollHeight - main.clientHeight - main.scrollTop < 2;

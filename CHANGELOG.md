@@ -1,5 +1,10 @@
 # Meridian changes
 
+## 2.1.4 · 21 December 2026
+
+- Clear the browser's default button fill in the shared foundation layer. Since 2.1.2, ghost buttons in applications importing only `meridian.css` showed a grey block, most visibly on dark table headers and the inactive narrow-screen view tab.
+- Mark the section a sidebar jump lands on in Studio's survey instead of the one before it.
+
 ## 2.1.3 · 21 December 2026
 
 - Publish Meridian under the MIT Licence (`LICENSE`) with a clean public repository baseline.
