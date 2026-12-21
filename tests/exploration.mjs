@@ -1,6 +1,12 @@
 import { openBrowser } from "./browser.mjs";
 import assert from "node:assert/strict";
 const browser = await openBrowser();
+// Scrolling dismisses a reading, so let the page come to rest before reading.
+const rest = async (page, target) => {
+  await target.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.waitForTimeout(100);
+};
 try {
   for (const width of [1440, 320]) {
     const page = await browser.newPage({
@@ -23,7 +29,7 @@ try {
     for (const name of ["Line-and-area-chart", "Bar-chart", "Scatter-plot"]) {
       const panel = component(name);
       const slider = panel.getByRole("slider").last();
-      await slider.scrollIntoViewIfNeeded();
+      await rest(page, slider);
       const heading = panel.locator(".m-chart-slot").locator("..");
       const before = await heading.innerText();
       await panel.locator(".m-key-hint").waitFor({state:"hidden"});
@@ -224,6 +230,7 @@ try {
       // Linked views echo a reading. Only one chart is ever read directly.
       const direct = ".m-chart-tip:not([data-linked-reading])";
       const slider = page.locator("#samples").getByRole("slider");
+      await rest(page, slider);
       await slider.press("ArrowLeft");
       await page.locator("#samples " + direct).waitFor();
       const bar = page.locator("#analysis [data-bar]").first();
@@ -231,6 +238,7 @@ try {
       await page.locator("#analysis " + direct).waitFor();
       assert.equal(await page.locator(direct + ":visible").count(), 1);
       await page.mouse.move(10, 10);
+      await rest(page, slider);
       await slider.press("ArrowRight");
       await page.locator("#samples " + direct).waitFor();
       await page.locator("main.m-survey").evaluate(el => el.scrollTop += 80);
