@@ -46,10 +46,142 @@ export function useNavigationMotion() {
   return rail;
 }
 
+export type Origin = { box: DOMRect; title?: DOMRect };
+
+/** Record where a surface or trigger sits, before anything replaces it. */
+export function measureOrigin(el: Element | null | undefined): Origin | undefined {
+  if (!el?.isConnected || el === document.body) return;
+  const box = el.getBoundingClientRect();
+  if (!box.width && !box.height) return;
+  if (box.bottom <= 0 || box.right <= 0 || box.top >= innerHeight || box.left >= innerWidth) return;
+  return { box, title: el.querySelector("h2")?.getBoundingClientRect() };
+}
+
+// Keyframe that draws the resting dialogue as another box. The surface itself
+// changes size, so its border and shadow stay whole. Text keeps its final width.
+// Scaling would distort it and a snapshot is not allowed.
+type Box = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
+function asBox(rest: DOMRect, box: Box) {
+  const dx = (box.left + box.right - rest.left - rest.right) / 2;
+  const dy = (box.top + box.bottom - rest.top - rest.bottom) / 2;
+  return {
+    width: Math.max(0, box.right - box.left) + "px",
+    height: Math.max(0, box.bottom - box.top) + "px",
+    transform: `translate(${dx}px, ${dy}px)`,
+    overflow: "hidden",
+  };
+}
+// The origin's box, placed so that the title lands on the same line.
+function overOrigin(el: HTMLElement, rest: DOMRect, { box, title }: Origin): Box {
+  const heading = el.querySelector("h2")?.getBoundingClientRect() ?? rest;
+  const from = title ?? box;
+  return {
+    left: from.left - (heading.left - rest.left),
+    top: from.top + from.height / 2 - (heading.top + heading.height / 2 - rest.top),
+    right: box.right,
+    bottom: box.bottom,
+  };
+}
+function moveSurface(el: HTMLElement, rest: DOMRect, frames: Keyframe[], options: KeyframeAnimationOptions) {
+  const content = el.querySelector<HTMLElement>("article");
+  if (content) content.style.width = el.clientWidth + "px";
+  const motion = el.animate(frames, options);
+  // An interrupted opening hands its text width on to the closing motion.
+  if (!options.fill) motion.addEventListener("finish", () => {
+    if (!el.hasAttribute("data-leaving")) content?.style.removeProperty("width");
+  });
+  return motion;
+}
+const settle = "cubic-bezier(.2,.75,.2,1)";
+
+/** `instant` marks a keyboard action, which is frequent and expects no motion. */
+export type Unfold = { from?: Origin; instant?: boolean; back: () => Element | null | undefined };
+
+/** Grow a dialogue out of what opened it. Returns the reverse, for dismissal. */
+export function useUnfold(ref: RefObject<HTMLDialogElement | null>, unfold?: Unfold) {
+  const running = useRef<Animation | null>(null);
+  const first = useRef(unfold);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const from = first.current?.from;
+    if (!el || !from || still(el)) return;
+    // Replaces the standard entrance for the life of this dialogue.
+    el.setAttribute("data-unfold", "");
+    if (first.current?.instant) return;
+    const rest = el.getBoundingClientRect();
+    const start = asBox(rest, overOrigin(el, rest, from));
+    const motion = moveSurface(el, rest,
+      [{ ...start, opacity: from.title ? 1 : 0 }, { opacity: 1, offset: .35 }, asBox(rest, rest)],
+      { duration: 280, easing: settle },
+    );
+    running.current = motion;
+    return () => motion.cancel();
+  }, [ref]);
+  return () => {
+    const el = ref.current;
+    if (!el?.hasAttribute("data-unfold") || still(el)) return;
+    if (first.current?.instant) return;
+    const target = measureOrigin(first.current?.back());
+    if (!target) return;
+    // Turn around from wherever the surface is now.
+    const seen = el.getBoundingClientRect();
+    const opacity = getComputedStyle(el).opacity;
+    if (running.current?.playState !== "finished") running.current?.cancel();
+    const rest = el.getBoundingClientRect();
+    const motion = moveSurface(el, rest,
+      [{ ...asBox(rest, seen), opacity }, { opacity: 1, offset: .88 },
+        { ...asBox(rest, overOrigin(el, rest, { box: target.box })), opacity: 0 }],
+      { duration: 220, easing: settle, fill: "forwards" },
+    );
+    running.current = motion;
+    return motion;
+  };
+}
+
+/**
+ * Carry a record from its preview or dialogue into the dock. The dock widens on
+ * the same curve and duration, so the two movements add up to one straight path.
+ */
+export function useDockArrival(dock: RefObject<HTMLElement | null>, from?: Origin) {
+  useLayoutEffect(() => {
+    const el = dock.current;
+    const panel = el?.firstElementChild as HTMLElement | null | undefined;
+    if (!el || !panel || !from || still(el)) return;
+    const rest = panel.getBoundingClientRect();
+    const start = overOrigin(panel, rest, from);
+    el.setAttribute("data-receiving", "");
+    const motion = panel.animate([
+      {
+        width: start.right - start.left + "px",
+        height: start.bottom - start.top + "px",
+        transform: `translate(${start.left - rest.left}px, ${start.top - rest.top}px)`,
+        borderRadius: "12px",
+        boxShadow: "0 0 0 1px var(--line), 0 12px 38px #0002",
+      },
+      // Keep a clear edge until the panel has all but landed.
+      { boxShadow: "0 0 0 1px var(--line), 0 12px 38px #0002", offset: .9 },
+      {
+        width: rest.width + "px",
+        height: rest.height + "px",
+        transform: "translate(0px, 0px)",
+        borderRadius: "0px",
+        boxShadow: "0 0 0 0px transparent, 0 0 0 transparent",
+      },
+    ], { duration: 240, easing: settle });
+    const end = () => el.removeAttribute("data-receiving");
+    motion.addEventListener("finish", end);
+    return () => {
+      motion.cancel();
+      end();
+    };
+  }, [dock, from]);
+}
+
 // Explicit dismissal only. Commands, data changes and masking must never wait.
 export function useDismiss(
   ref: RefObject<HTMLDialogElement | null>,
   close: () => void,
+  fold?: () => Animation | undefined,
 ) {
   const current = useRef(close);
   const leaving = useRef<Animation | null>(null);
@@ -73,7 +205,14 @@ export function useDismiss(
       return current.current();
     if (el.matches(".m-workspace-navigation dialog:is(.side,.m-dialog)")) {
       if (el.hasAttribute("data-leaving")) return;
+      const folding = fold?.();
       el.setAttribute("data-leaving", "");
+      if (folding) {
+        void Promise.allSettled([folding.finished]).then(() => {
+          if (el.isConnected) current.current();
+        });
+        return;
+      }
       const motions = el.getAnimations().map((animation) => animation.finished);
       void Promise.allSettled(motions).then(() => {
         if (el.isConnected) current.current();

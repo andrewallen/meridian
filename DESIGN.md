@@ -1,6 +1,6 @@
 # Meridian design contract
 
-Meridian 2.2.0
+Meridian 2.3.0
 
 Meridian has one visual language. Choose the information, its order, the representation and the action. Let components handle spacing, hierarchy, responsive layout and interaction. Studio pairs a searchable component catalogue with one fictional coastal survey at Moonlight Pier.
 
@@ -96,7 +96,7 @@ Use precise alignment, quiet neutral surfaces, hairline borders, restrained acce
 
 Keep the frame stable. Move the selection surface between destinations and tabs over 180 ms. Use the same 220 ms easing for both sides of WorkspaceNavigation on entry and dismissal. Escape restores focus to the opener. Search accepts input immediately. Preserve focus, filters, selected periods and position when returning from evidence. Move only approved chart guides with the pointer or keyboard. Masking, removal of restricted content and executing a command take precedence over transitions. Respect system and application reduced motion. Do not capture snapshots of private views for animation.
 
-Use CSS transitions on Base UI enter and exit states. Popups fade and settle from their anchor over 150 ms. Disclosures and accordions follow their measured height over 200 ms. Both system and application reduced motion remove these transitions.
+Use CSS transitions on Base UI enter and exit states. Popups fade and settle from their anchor over 150 ms. A record opened by pointer or touch grows from what opened it, keeps its title in place as it expands or moves to the inspector, and folds back on dismissal. Opening takes 280 ms, folding 220 ms and docking 240 ms. Move the live surface and never scale its text. Return input to the page as soon as folding starts. Expanding a record by keyboard is immediate. Disclosures and accordions follow their measured height over 200 ms. Both system and application reduced motion remove these transitions.
 
 ## 04 · Density
 

@@ -18,6 +18,7 @@ import { Action, HelpTip } from "./primitives";
 import { PopoverPanel } from "./surfaces";
 import { WorkspaceNavigation } from "./workspace-navigation";
 import { consumePendingFocusOrigin } from "./portal";
+import { measureOrigin, type Unfold } from "./interaction";
 
 export type RecordItem = {
   id: string;
@@ -36,6 +37,7 @@ type Selection = {
   origin: HTMLElement | null;
   mode: Mode;
   trigger?: string;
+  unfold?: Unfold;
 };
 type Controller = {
   current?: Selection;
@@ -46,6 +48,8 @@ type Controller = {
     mode: Mode,
     origin?: HTMLElement | null,
     trigger?: string,
+    /** The surface being replaced and the live mark to return to. */
+    motion?: { surface?: Element | null; mark?: () => Element | null | undefined },
   ) => void;
   close: (trigger?: string) => void;
 };
@@ -124,12 +128,20 @@ export function RecordWorkspace<Id extends string>({
     origin = consumePendingFocusOrigin() ??
       (document.activeElement as HTMLElement | null),
     trigger?: string,
+    motion?: Parameters<Controller["show"]>[4],
   ) {
     if (mode === "preview" && current?.mode === "inspector") mode = "inspector";
     if ((mode === "preview" && compact) || (mode === "inspector" && !dockable))
       mode = "dialog";
+    const back = () => motion?.mark?.() ?? origin;
+    // Measure before focus or React can move the surface being replaced.
+    const instant = !!document.activeElement?.matches(":focus-visible");
+    const from = mode === "dialog"
+      ? measureOrigin(motion?.surface) ?? measureOrigin(back())
+      : mode === "inspector" && !instant ? measureOrigin(motion?.surface) : undefined;
     if (mode === "dialog") origin?.focus({ preventScroll: true });
     set({
+      unfold: { from, back, instant },
       record,
       origin,
       mode,
@@ -143,7 +155,10 @@ export function RecordWorkspace<Id extends string>({
           body: <Summary item={current.record} />,
           origin: current.origin,
           close: () => close(),
-          onExpand: () => show(current.record, "dialog", current.origin),
+          from: current.unfold?.from,
+          onExpand: (surface: HTMLElement | null) =>
+            show(current.record, "dialog", current.origin, undefined,
+              { surface, mark: current.unfold?.back }),
         }
       : undefined;
   return (
@@ -152,13 +167,16 @@ export function RecordWorkspace<Id extends string>({
         {children}
         {current?.mode === "dialog" && (
           <Modal
+            key={current.record.id}
+            unfold={current.unfold}
             allowBackground
             title={current.record.title}
             wide={current.record.wide}
             close={() => close()}
             onInspect={
               dockable
-                ? () => show(current.record, "inspector", current.origin)
+                ? (surface) => show(current.record, "inspector", current.origin, undefined,
+                    { surface, mark: current.unfold?.back })
                 : undefined
             }
           >
@@ -203,10 +221,11 @@ export function RecordPreview({
   useLayoutEffect(() => {
     if (current?.trigger === token && !open) close(token);
   }, [close, open, token, current?.trigger]);
+  const mark = () => point?.anchor.current ?? origin.current;
   function select() {
     expanding.current = false;
     onSelect?.();
-    show(record, "preview", origin.current, token);
+    show(record, "preview", origin.current, token, { mark });
   }
   const hint = icon ? label ?? record.title : undefined;
   const button = point ? undefined : cloneElement(
@@ -237,12 +256,12 @@ export function RecordPreview({
       open={open}
       finalFocus={expanding.current ? false : point?.origin ?? true}
       onOpenChange={(next) => (next ? select() : close(token))}
-      onExpand={() => {
+      onExpand={(surface) => {
         expanding.current = true;
-        show(record, "dialog", origin.current);
+        show(record, "dialog", origin.current, undefined, { surface, mark });
       }}
       onInspect={
-        dockable ? () => show(record, "inspector", origin.current) : undefined
+        dockable ? (surface) => show(record, "inspector", origin.current, undefined, { surface, mark }) : undefined
       }
     >
       <Summary item={record} brief />

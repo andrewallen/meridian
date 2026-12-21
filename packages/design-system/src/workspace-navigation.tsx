@@ -1,4 +1,4 @@
-import { useReadingAnchor, useScrollEdges } from "./interaction";
+import { useDockArrival, useReadingAnchor, useScrollEdges, type Origin } from "./interaction";
 import {
   createContext,
   useContext,
@@ -59,7 +59,9 @@ type NavigationProps<Id extends string> = {
   inspector?: {
     title: string;
     body: ReactNode;
-    onExpand?: () => void;
+    onExpand?: (surface: HTMLElement | null) => void;
+    /** Where the record was shown before it moved into the dock. */
+    from?: Origin;
     close: () => void;
     origin: HTMLElement | null;
   };
@@ -144,12 +146,19 @@ export function WorkspaceNavigation<Id extends string>({
   }, [inspector]);
   const preserveReading = useReadingAnchor(root);
   const panelId = useId();
+  const dock = useRef<HTMLElement>(null);
+  useDockArrival(dock, inspector?.from);
   const navigationId = useId();
   const origin = useRef<HTMLElement | null>(null);
+  // A closing record leaves the dock empty. Page help must not flash in its
+  // place, and the record itself must not outlive its selection.
+  const showsHelp = useRef(true);
+  if (inspector) showsHelp.current = false;
+  else if (expanded) showsHelp.current = true;
   const panelTitle = inspector?.title ?? help.title;
   const panelBody = inspector ? (
     <div className="m-inspector-detail">{inspector.body}</div>
-  ) : (
+  ) : showsHelp.current && (
     <PageHelpContent {...help} />
   );
   function closeInspector() {
@@ -457,7 +466,7 @@ export function WorkspaceNavigation<Id extends string>({
                 aria-haspopup="dialog"
                 onClick={() => {
                   closeInspector();
-                  inspector.onExpand?.();
+                  inspector.onExpand?.(dock.current);
                 }}
               >
                 <Maximize2 />
@@ -490,13 +499,14 @@ export function WorkspaceNavigation<Id extends string>({
           {!mobile && (
             <aside
               id={panelId}
+              ref={dock}
               className="m-workspace-inspector"
               aria-label={panelTitle}
               inert={!expanded}
               data-open={expanded}
             >
               <div key={panelTitle}>
-                <h2>{panelTitle}</h2>
+                <h2>{(inspector || showsHelp.current) && panelTitle}</h2>
                 <div className="m-inspector-body">{panelBody}</div>
               </div>
             </aside>

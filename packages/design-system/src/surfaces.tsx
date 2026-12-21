@@ -375,8 +375,8 @@ export function PopoverPanel({
   open?: boolean;
   onOpenChange?: (open:boolean)=>void;
   closable?: boolean;
-  onInspect?: () => void;
-  onExpand?: () => void;
+  onInspect?: (surface: HTMLElement | null) => void;
+  onExpand?: (surface: HTMLElement | null) => void;
   finalFocus?: React.ComponentProps<typeof PopoverContent>["finalFocus"];
   anchor?: React.ComponentProps<typeof PopoverContent>["anchor"];
   trigger?: React.ReactElement;
@@ -410,6 +410,7 @@ export function PopoverPanel({
   const scrolledAway = React.useRef(false);
   React.useLayoutEffect(() => {
     if (!open) return;
+    preview.current?.removeAttribute("data-replaced");
     scrolledAway.current = false;
     // Charts can replace their SVG markers. Resolve the virtual anchor on
     // each scroll, using its stable context element for the clipping chain.
@@ -490,8 +491,17 @@ export function PopoverPanel({
             {closable && (
               <OverlayActions
                 close={dismiss}
-                onExpand={onExpand && (() => { onOpenChange(false); onExpand(); })}
-                onInspect={onInspect && (() => { onOpenChange(false); onInspect(); })}
+                onExpand={onExpand && (() => {
+                  onOpenChange(false);
+                  // The dialogue takes this surface's place, so skip its exit.
+                  onExpand(preview.current);
+                  preview.current?.setAttribute("data-replaced", "");
+                })}
+                onInspect={onInspect && (() => {
+                  onOpenChange(false);
+                  onInspect(preview.current);
+                  preview.current?.setAttribute("data-replaced", "");
+                })}
               />
             )}
           </PopoverHeader>

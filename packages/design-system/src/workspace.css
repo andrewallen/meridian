@@ -3085,6 +3085,28 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   }
 }
 
+/* A record grows from what opened it. JavaScript moves the dialogue itself. */
+.frame .m-workspace-navigation dialog.m-dialog[data-unfold][open],
+.frame .m-workspace-navigation dialog.m-dialog[data-unfold][open][data-leaving] { animation: none; }
+.frame .m-workspace-navigation dialog.m-dialog[data-unfold] { box-sizing: border-box; }
+/* Let an arriving record cross the page before the dock clips it. */
+.frame .m-workspace-inspector[data-receiving] {
+  overflow: visible;
+  visibility: visible;
+  transition-property: width;
+  position: relative;
+  z-index: 30;
+  > div { background: var(--rail-paper); }
+  > div > * { width: var(--inspector); box-sizing: border-box; }
+}
+/* Keyboard previews keep the standard, smaller settle. */
+.frame .m-preview:not([data-instant]) {
+  transition: opacity 140ms ease, transform 220ms var(--m-settle);
+  &:is([data-starting-style],[data-ending-style]) { transform: scale(.72); }
+  &[data-ending-style] { transition-duration: 120ms, 150ms; }
+}
+.frame .m-preview[data-replaced] { visibility: hidden; transition: none; }
+
 .frame [data-move-overlay] {
   cursor: grab;
   touch-action: none;

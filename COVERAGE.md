@@ -37,7 +37,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `LinkedViews` | Standard | selected | selected | — |
 | `Matrix` | Standard | cells, columns, formatVal, label, preview, rows, scale, totals | cells, columns, formatVal, label, preview, rows, scale, totals | concealed |
 | `MetricBand` | Standard | items, treatment | items, treatment | — |
-| `Modal` | Standard | allowBackground, close, title, wide | allowBackground, close, title, wide | docked, initialFocus, initialWidth, onInspect, resizable, side, tools |
+| `Modal` | Standard | allowBackground, close, title, wide | allowBackground, close, title, wide | docked, initialFocus, initialWidth, onInspect, resizable, side, tools, unfold |
 | `Notice` | Standard | action, quiet, role, title, tone | action, quiet, role, title, tone | className |
 | `notify` | Standard | call | call | — |
 | `PageNav` | Standard | compact, label, nextLabel, onPageChange, page, previousLabel, showBounds, totalPages | compact, label, nextLabel, onPageChange, page, previousLabel, showBounds, totalPages | — |

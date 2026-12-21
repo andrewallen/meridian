@@ -1,6 +1,6 @@
 # Reviewing Meridian Studio
 
-This guide covers Meridian 2.2.0. Open [Meridian Studio live](https://andrewallen.github.io/meridian/) (or download `Meridian-Studio.html` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) / build locally with `npm run build`), then switch to the [Moonlight Pier example](https://andrewallen.github.io/meridian/#example). Both views run offline with zero network requests. The survey uses fictional records. Scenarios are local to their demonstrations and do not rewrite the survey register.
+This guide covers Meridian 2.3.0. Open [Meridian Studio live](https://andrewallen.github.io/meridian/) (or download `Meridian-Studio.html` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) / build locally with `npm run build`), then switch to the [Moonlight Pier example](https://andrewallen.github.io/meridian/#example). Both views run offline with zero network requests. The survey uses fictional records. Scenarios are local to their demonstrations and do not rewrite the survey register.
 
 ## Scope
 
@@ -16,7 +16,7 @@ A new runtime export needs classification. A standard entry needs a catalogue bi
 |---|---|---|
 | Foundations · Colour, Typography, Spacing and surfaces, Icons and motion | Shared shell and survey sections | Compare surface samples, type roles and spacing. Change appearance, accent, motion and density in Settings. Hover or focus an icon and try the bookmark. |
 | Layout and navigation · Workspace, Privacy state, Sidebar and toolbar | Shared header, section navigation and search | Group destinations in the embedded example and try its text search. Use global search, Back, contextual Help and About. Try the start-masked privacy sample and idle re-masking in Settings. Press Shift+M with details open. Details should close and the figures should conceal. |
-| Panel and Overlays | Monthly samples and Monthly returns | Compare panel layouts and treatments. Select a reading. Expand the preview or send it to the desktop inspector. Scroll the origin away, then repeat after dragging the preview. Only the moved preview should stay. |
+| Panel and Overlays | Monthly samples and Monthly returns | Compare panel layouts and treatments. Select a reading. Expand the preview or send it to the desktop inspector. Its title should stay in place as the surface changes. Close a record and open another at once. Scroll the origin away, then repeat after dragging the preview. Only the moved preview should stay. |
 | Tabs, Breadcrumbs, Pagination | Data quality, Monitoring stations and Sample analysis | Switch tab with the keyboard, follow a coast link and try first and last month controls in Collection milestones. |
 | Controls · Button, Segmented control, Text field, Checkbox, switch and radio, Slider | Survey configuration · Prepare a handover | Choose a lead, change equipment, set the deadline and adjust reminders. Try the mixed selection, disabled options and read-only lab. Remove and restore a draft. |
 | Select, Search, Link and action menu | Monthly returns and Monitoring stations | Combine quarter and status, search by station code, open a station and try the protocol actions. |

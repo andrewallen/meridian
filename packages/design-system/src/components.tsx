@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { ChartGradient, observation, observationLabel, seriesStroke } from "./chart-series";
 import { ScrubAreaChart, Sparkline } from "./visuals";
 import { chartReading, ChartDestination, ChartActions, ChartViewToggle, chartGrid, chartAxis, chartReference } from "./primitives";
-import { scrollBehindOverlay, useDismiss, useOverlayMove } from "./interaction";
+import { scrollBehindOverlay, useDismiss, useOverlayMove, useUnfold, type Unfold } from "./interaction";
 import { consumePendingFocusOrigin, PortalContainerContext } from "./portal";
 import { HelpTip, OverlayActions, sectionClass, Action, GridTable, Picker, Field } from "./primitives";
 import { Badge } from "./ui/badge";
@@ -153,7 +153,10 @@ export function Modal({
   initialWidth = 410,
   allowBackground = false,
   initialFocus = "close",
+  unfold,
 }: {
+  /** Grow from what opened the dialogue, and fold back to it on dismissal. */
+  unfold?: Unfold;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -165,10 +168,21 @@ export function Modal({
   initialWidth?: number;
   allowBackground?: boolean;
   initialFocus?: "close" | "input";
-  onInspect?: () => void;
+  onInspect?: (surface: HTMLElement | null) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const dismiss = useDismiss(ref, close);
+  const opener = useRef<HTMLElement | null>(null);
+  const dismiss = useDismiss(ref, close, () => {
+    const motion = fold();
+    const dialog = ref.current;
+    if (!motion || !dialog) return motion;
+    // Hand the page back at once. The folding surface no longer takes input.
+    dialog.inert = true;
+    dialog.close();
+    dialog.show();
+    opener.current?.focus({ preventScroll: true });
+    return motion;
+  });
   // Use native non-modal mode after moving an informational dialogue. Merely
   // removing its backdrop would leave the page inert to pointer and keyboard.
   function setFloating(moved: boolean) {
@@ -186,7 +200,7 @@ export function Modal({
     if (!allowBackground) return;
     function escape(event: KeyboardEvent) {
       const el = ref.current;
-      if (event.key !== "Escape" || event.defaultPrevented || !el?.open ||
+      if (event.key !== "Escape" || event.defaultPrevented || !el?.open || el.inert ||
           el.matches(":modal") || el.contains(event.target as Node)) return;
       if (document.querySelector('dialog:modal, [role="menu"][data-open], [role="listbox"][data-open], .m-preview[data-open]')) return;
       event.preventDefault();
@@ -203,6 +217,7 @@ export function Modal({
     const origin =
       consumePendingFocusOrigin() ??
       (document.activeElement as HTMLElement | null);
+    opener.current = origin;
     if (docked) d.show();
     else d.showModal();
     const input =
@@ -220,6 +235,8 @@ export function Modal({
       if ((restore || !placementRef.current.allowBackground) && origin?.isConnected) origin.focus({ preventScroll: true });
     };
   }, [docked, initialFocus]);
+  // Measures the open dialogue, so it must follow the effect that shows it.
+  const fold = useUnfold(ref, unfold);
   const defaultWidth = Math.min(600, Math.max(340, initialWidth));
   const [width, resize] = useState(defaultWidth);
   return (
@@ -257,7 +274,7 @@ export function Modal({
           <header {...move.handle}>
             <h2 tabIndex={-1}>{title}</h2>
             {onInspect && !side && !docked ? (
-              <OverlayActions close={dismiss} onInspect={() => { close(); onInspect(); }} />
+              <OverlayActions close={dismiss} onInspect={() => { close(); onInspect(ref.current); }} />
             ) : (
               <IconButton label="Close" action={dismiss}>
                 <X />

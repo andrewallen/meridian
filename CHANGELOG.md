@@ -1,5 +1,12 @@
 # Meridian changes
 
+## 2.3.0 · 21 December 2026
+
+- Open records from what you selected. A preview, row or chart mark grows into the full record with its title in place, and the record folds back on dismissal. It moves in the same way to and from the inspector.
+- Accept input on the page as soon as a record starts to close. Previously the page waited for the closing animation.
+- Expand records immediately from the keyboard. Reduced motion and masking remove the effect.
+- Leave the inspector empty as a record closes, where page help used to flash.
+
 ## 2.2.0 · 21 December 2026
 
 - Add `LinkedViews`. Point at a record in a line chart, comparison chart or table, or read it by keyboard, and the same record is marked in the others. Records match by key, so sorting, filtering and period changes keep the mark in place. `Trend` accepts `keys`, `DataTable` accepts `linkKey` and `ComparisonChart` uses each point’s existing `key`.
