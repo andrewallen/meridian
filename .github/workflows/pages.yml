@@ -1,8 +1,13 @@
 # Build and publish the offline Meridian Studio bundle to GitHub Pages.
+#
+# Starts when CI finishes on main and publishes only if it passed. A manual run
+# publishes main without waiting.
 name: Pages
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: ["main"]
   workflow_dispatch:
 
@@ -13,10 +18,18 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # A run that will not publish must not cancel one that is publishing.
+  cancel-in-progress: false
 
 jobs:
   build:
+    # Pull requests never publish. Repeating an old CI run must not put an old
+    # version back, so the tested commit has to be the latest on main.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_sha == github.sha)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
