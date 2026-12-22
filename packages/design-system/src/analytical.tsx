@@ -109,13 +109,10 @@ const sameRows = (a: RecordRow[], b: RecordRow[]) =>
     r.values.every((v, j) => Object.is(v, b[i].values[j])),
   );
 
-/** Compatibility entry for existing consumers. */
-export function AnalyticalTable<T>(
-  props: DataTableProps<T> & { storageKey: string },
-) {
-  return <DataTable {...props} advanced />;
-}
-
+/**
+ * Governed data table backed by TanStack Table with search, sorting, column
+ * visibility, pinning, grouping, resizing and keyboard navigation.
+ */
 export function DataTable<T>(props: DataTableProps<T>) {
   // Never carry a previous configuration's local preferences into another.
   const advanced = props.advanced ?? !!props.storageKey;
@@ -233,11 +230,21 @@ function TableView<T>({
     maxSize: 520,
   })), [shape, defaultWidth, narrow]);
   const grouping = useMemo(() => (group ? [group] : []), [group]);
+  const columnOrder = useMemo(() => {
+    if (!pin && !(compact && compactOrder)) return [];
+    const rank = (id: string) => {
+      if (pin === id) return -1;
+      const idx = compact ? (compactOrder?.indexOf(id) ?? -1) : -1;
+      return idx < 0 ? ids.length : idx;
+    };
+    return [...ids].sort((a, b) => rank(a) - rank(b));
+  }, [pin, compact, compactOrder, ids]);
   const table = useReactTable({
     data,
     columns: defs,
     getRowId: rowId,
     state: {
+      columnOrder,
       columnVisibility: visibility,
       columnSizing: sizes,
       sorting: sortable ? sort : noSorting,
@@ -292,16 +299,9 @@ function TableView<T>({
     if (pagination.pageIndex >= pages && pagination.pageIndex)
       paginate((p) => ({ ...p, pageIndex: Math.max(0, pages - 1) }));
   }, [pages, pagination.pageIndex]);
-  function priority(id: string) {
-    if (pin === id) return -1;
-    const index = compact ? compactOrder?.indexOf(id) ?? -1 : -1;
-    return index < 0 ? ids.length : index;
-  }
   const dirty = customised || optionsChanged || query || sort.length || onClearFilters ||
     pagination.pageIndex || pagination.pageSize !== 25;
-  const visible = table
-    .getVisibleLeafColumns()
-    .sort((a, b) => priority(a.id) - priority(b.id));
+  const visible = table.getVisibleLeafColumns();
   // Let one descriptive column absorb extra width before expanding numeric columns.
   const flexibleColumn = visible.find(c => !columns[ids.indexOf(c.id)].numeric && sizes[c.id] == null);
   const sizing = visible.find((c) => c.id === widthColumn) ?? visible[0];
@@ -536,9 +536,7 @@ function TableView<T>({
                 <TableRow>
                   {table
                     .getHeaderGroups()[0]
-                    .headers.slice()
-                    .sort((a, b) => priority(a.id) - priority(b.id))
-                    .map((h) => {
+                    .headers.map((h) => {
                       const c = h.column,
                         order = c.getIsSorted();
                       return (

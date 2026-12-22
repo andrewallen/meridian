@@ -1,6 +1,6 @@
 import { useConcealed } from "./portal";
 import { useLinkedIndex } from "./linking";
-import { chartReading, ChartActions, horizontalEdges } from "./primitives";
+import { chartReading, ChartActions, Disclosure, horizontalEdges } from "./primitives";
 import type { TrendPoint } from "./components";
 import { flushSync } from "react-dom";
 import { useRef, useLayoutEffect, useMemo } from "react";
@@ -454,10 +454,9 @@ export function ComparisonChart({
   if (concealed)
     return (
       <div className="m-comparison">
-        <details>
-          <summary>Values hidden · {label}</summary>
+        <Disclosure summary={"Values hidden · " + label}>
           {table}
-        </details>
+        </Disclosure>
       </div>
     );
   const gaps = data.flatMap(d =>
@@ -578,10 +577,9 @@ export function ComparisonChart({
           <small className="m-key-hint">← → Period{visible.a && visible.b && " · ↑ ↓ Series"} · Enter for details</small>
           <small className="m-touch-hint">Tap a bar for details</small>
         </div>
-      </> : <details>
-        <summary>Compare periods · a dash means unavailable</summary>
+      </> : <Disclosure summary="Compare periods · a dash means unavailable">
         {table}
-      </details>}
+      </Disclosure>}
       </>}
       {percent && <small>Share of visible series · No percentage for incomplete periods or zero totals.{reference && " Reference hidden in this view."}</small>}
     </div>

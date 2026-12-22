@@ -2,6 +2,7 @@ import { useConcealed } from "./portal";
 import { chartHover } from "./primitives";
 import { useMemo, useState, type ReactNode } from "react";
 import { TableRow, TableHead, TableCell } from "./ui/table";
+import { Button } from "./ui/button";
 import { FlowFrame, short, useInspection } from "./flow-shared";
 import type { SankeyTone } from "./sankey";
 import type { TrendPoint } from "./components";
@@ -203,26 +204,39 @@ export function WaterfallChart({
                 !concealed && onSelectStep && value != null && Number.isFinite(value)
                   ? () => onSelectStep({ ...step, value })
                   : undefined;
-              return (
+              const target = inspect(step.id, step, describe(bars[i]), select);
+              const tipText = !concealed
+                ? [
+                    step.label,
+                    step.provisional && "Provisional",
+                    [amount(step.value), unit].filter(Boolean).join(" "),
+                    !fixed && "Running total " + amount(end),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : undefined;
+              const style = {
+                position: "absolute" as const,
+                left: x - bar / 2,
+                width: bar,
+                top: top - Math.max(0, 24 - (bottom - top)) / 2,
+                height: Math.max(24, bottom - top),
+              };
+              return target.interactive ? (
+                <Button
+                  key={step.id}
+                  type="button"
+                  variant="ghost"
+                  data-chart-tip={tipText}
+                  {...target.props}
+                  style={style}
+                />
+              ) : (
                 <span
                   key={step.id}
-                  data-chart-tip={
-                    !concealed
-                      ? [
-                          step.label,
-                          step.provisional && "Provisional",
-                          [amount(step.value), unit].filter(Boolean).join(" "),
-                          !fixed && "Running total " + amount(end),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")
-                      : undefined
-                  }
-                  {...inspect(step.id, step, describe(bars[i]), select)}
-                  style={{
-                    position: "absolute", left: x - bar / 2, width: bar,
-                    top: top - Math.max(0, 24 - (bottom - top)) / 2, height: Math.max(24, bottom - top),
-                  }}
+                  data-chart-tip={tipText}
+                  {...target.props}
+                  style={style}
                 />
               );
             })}

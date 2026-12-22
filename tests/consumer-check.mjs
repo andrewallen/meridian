@@ -70,11 +70,11 @@ try {
   writePackage({ dependencies: { ...pkg.dependencies, [entry]: "^1.0", echarts: "1" } });
   check(/file:\.\/meridian/);
   writePackage({
-    dependencies: { ...pkg.dependencies, echarts: "1", "other-ui": "1" },
+    dependencies: { ...pkg.dependencies, echarts: "1", "react-markdown": "1", "other-ui": "1" },
     devDependencies: { recharts: "1" },
-    meridian: { ...pkg.meridian, domainDependencies: ["fixture-data", "echarts"] },
+    meridian: { ...pkg.meridian, domainDependencies: ["fixture-data", "echarts", "react-markdown"] },
   });
-  check(/Invalid domain dependency.*echarts/, /unapproved dependency.*other-ui/, /UI dependency.*recharts/);
+  check(/Invalid domain dependency.*echarts/, /Invalid domain dependency.*react-markdown/, /unapproved dependency.*other-ui/, /UI dependency.*recharts/);
   writePackage();
 
   put("src/main.tsx", app.replace(/import ".*css";/, "").replace("mask()", "null")

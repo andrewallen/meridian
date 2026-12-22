@@ -1,3 +1,4 @@
+import { ExternalLink as GovernedExternalLink } from "./document";
 import { KeyValueList } from "./workspace-shell";
 export { statusTone, type MeridianTone } from "./primitives";
 import { Action, statusTone, statusIcons, type MeridianTone } from "./primitives";
@@ -6,7 +7,6 @@ import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { type ReactNode, useState, useEffect } from "react";
 import {
-  ExternalLink,
   ChevronRight,
   Folder,
   Eye,
@@ -90,14 +90,6 @@ export function Actions({
     />
   );
 }
-// Only an absolute https: address becomes a link; anything else stays text.
-function secureHref(href: string) {
-  try {
-    return new URL(href).protocol === "https:" ? href : undefined;
-  } catch {
-    return undefined;
-  }
-}
 export function About({
   version,
   meridian,
@@ -133,16 +125,11 @@ export function About({
         <div className="m-project">
           <h3>{project.heading}</h3>
           {project.note && <p>{project.note}</p>}
-          {project.links.map(({ label, href }) => {
-            const safe = secureHref(href);
-            return safe ? (
-              <a key={label} href={safe} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-                {label}<ExternalLink size={14} aria-hidden="true" />
-              </a>
-            ) : (
-              <p key={label}>{label}</p>
-            );
-          })}
+          {project.links.map(({ label, href }) => (
+            <GovernedExternalLink key={label} href={href} concealed={false}>
+              {label}
+            </GovernedExternalLink>
+          ))}
         </div>
       )}
     </section>

@@ -19,7 +19,7 @@ import {
 import { still } from "./interaction";
 import { useConcealed } from "./portal";
 import { ChartActions, ChartViewToggle, claimReading, horizontalEdges } from "./primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import { EChartDataTable } from "./chart-tools";
 
 export type EChartPart = Parameters<typeof register>[0];
 
@@ -354,27 +354,7 @@ export function EChart({
         <ChartViewToggle chart="custom" table={table} onToggle={() => toggle(!table)} />
       </ChartActions>
       {table ? (
-        <div className="m-echart-table" tabIndex={0} role="group" aria-label={label + " table"}>
-          <Table aria-label={label}>
-            <TableHeader>
-              <TableRow>
-                {data.headers.map((h) => (
-                  <TableHead key={h} scope="col">{h}</TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.rows.map((row, i) => (
-                <TableRow key={i}>
-                  <TableHead scope="row">{row[0]}</TableHead>
-                  {row.slice(1).map((cell, j) => (
-                    <TableCell key={j}>{cell}</TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <EChartDataTable label={label} headers={data.headers} rows={data.rows} />
       ) : (
         <EChartPlot
           label={label}

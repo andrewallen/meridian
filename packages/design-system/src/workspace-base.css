@@ -71,9 +71,6 @@ code {
 }
 }
 
-/* Fractional amount in a metric */
-.hc-cents { font-size: 0.64em; font-weight: 500; color: var(--muted); }
-
 /* Quiet 6px Status Dot (replaces rainbow badge soup) */
 .status-dot {
   display: inline-flex; align-items: center; gap: 6px;
@@ -89,18 +86,7 @@ code {
 .status-dot.purple { color: var(--purple); }
 .status-dot.muted { color: var(--muted); }
 
-/* Hairline Action Rows */
-.ledger-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 9px 10px; margin: 0 -10px; border-radius: 8px;
-  border-bottom: 1px solid var(--hair); cursor: pointer;
-  transition: background 130ms ease;
-}
-.ledger-row:last-child { border-bottom: 0; }
-.ledger-row:hover { background: var(--well); }
-
 /* Tables */
-.table-wrap { overflow-x: auto; }
 .mono { font-family: var(--font-mono); font-size: var(--m-compact-size, 12px); }
 
 .frame .m-workspace-main table.m-table :is(th, td) {
@@ -123,48 +109,10 @@ code {
 /* Filter Controls */
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 
-/* Markdown rendering */
-.md {
-  max-width: 66ch;
-  font-size: 15px;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-  overflow-x: auto;
-}
-.md h1 { margin: 0 0 12px; }
-.md h2 { font-size: 15.5px; font-weight: 650; margin: 22px 0 8px; padding-bottom: 5px; border-bottom: 1px solid var(--hair); }
-.md h3 { font-size: 13.5px; font-weight: 650; margin: 16px 0 6px; }
-.md p { margin: 8px 0; color: var(--text-2); }
-.md ul, .md ol { margin: 8px 0; padding-left: 20px; color: var(--text-2); }
-.md li { margin: 4px 0; }
-.md blockquote {
-  margin: 12px 0; padding: 10px 14px; border-left: 3px solid var(--accent);
-  background: var(--well); border-radius: 0 8px 8px 0; color: var(--text-2);
-}
-.md table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12.5px; }
-.md th { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--hair); font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.md td { padding: 7px 9px; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; }
-.md pre { background: var(--well); border: 1px solid var(--hair); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12px; }
-.md a {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  text-decoration-thickness: 1px;
-}
-.md a:hover { text-decoration-thickness: 2px; }
-
 input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; margin-inline: 0; }
 
 /* Proportional Bar */
 .tl-bar { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 99px; min-width: 6px; opacity: 0.85; }
-
-/* Toast */
-.toast {
-  position: fixed; bottom: 20px; right: 20px; z-index: 120;
-  background: var(--text); color: var(--surface);
-  padding: 9px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 500;
-  box-shadow: var(--shadow-lg);
-}
 
 @media (max-width: 820px) {
   .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--hair); }
@@ -178,12 +126,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .grid-2 > *, .panel-head > *, .head-actions { min-width: 0; }
 .panel-head > *, .head-actions .input, .controls .input, .record-list .input { max-width: 100%; }
 .panel-head { overflow-wrap: anywhere; }
-tr.clickable:focus-visible, .ledger-row:focus-visible, [role="button"]:focus-visible {
+tr.clickable:focus-visible, [role="button"]:focus-visible {
   outline: 2px solid var(--accent); outline-offset: -2px;
-}
-@media (max-width: 720px) {
-  .record-pager nav { gap: 4px; }
-  .record-pager .btn { padding-inline: 8px; }
 }
 /* Switch foreground and background together, including under reduced motion. */
 .frame.m-workspace { transition: none !important; }

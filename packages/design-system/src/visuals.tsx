@@ -3,27 +3,11 @@ import { chartReading, chartHover } from "./primitives";
 import { observation, observationLabel } from "./chart-series";
 import { BarChart, LineChart, ScatterChart } from "echarts/charts";
 import { engineAxis, engineBox, engineGuides, engineLine, EnginePlot, enginePoint } from "./engine";
+import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
+import { ProgressIndicator, ProgressTrack } from "./ui/progress";
 import { Button } from "./ui/button";
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
-import type { KeyboardEvent } from "react";
-
-// Leave buttons and links inside a row in charge of their own key events.
-function activate(event: KeyboardEvent<Element>) {
-  if (
-    event.target !== event.currentTarget ||
-    !["Enter", " "].includes(event.key)
-  )
-    return;
-  event.preventDefault();
-  if (!event.repeat)
-    event.currentTarget.dispatchEvent(
-      new MouseEvent("click", { bubbles: true }),
-    );
-}
-
-export const buttonKeys = { tabIndex: 0, onKeyDown: activate, role: "button" };
-
 import type { TrendPoint } from "./components";
 import { flushSync } from "react-dom";
 import React, { useState } from "react";
@@ -605,22 +589,34 @@ export function ProportionalBar({
   label?: string;
   color: string;
 }) {
+  const validMax = maximum > 0 && Number.isFinite(maximum);
+  const clamped =
+    validMax && Number.isFinite(value)
+      ? Math.max(0, Math.min(value, maximum))
+      : 0;
+  const pct = validMax ? clampPercent((clamped / maximum) * 100) : 0;
+  if (!label) {
+    return (
+      <span className="m-prop-bar m-prop-track" aria-hidden="true">
+        <i className="m-prop-fill" style={{ background: color, width: pct + "%" }} />
+      </span>
+    );
+  }
   return (
-    <span className="cost-track m-prop-bar m-prop-track"
-      role={label ? "progressbar" : undefined}
-      aria-hidden={label ? undefined : true}
+    <ProgressPrimitive.Root
+      value={validMax && Number.isFinite(value) ? clamped : null}
+      min={0}
+      max={validMax ? maximum : 100}
       aria-label={label}
-      aria-valuenow={label && maximum > 0 && Number.isFinite(value) ? Math.max(0, Math.min(value, maximum)) : undefined}
-      aria-valuemax={label && maximum > 0 ? maximum : undefined}
+      data-slot="progress"
+      className="m-prop-bar"
     >
-      <i
-        className="m-prop-fill"
-        style={{
-          background: color,
-          width:
-            (maximum > 0 ? clampPercent((value / maximum) * 100) : 0) + "%",
-        }}
-      />
-    </span>
+      <ProgressTrack className="m-prop-track">
+        <ProgressIndicator
+          className="m-prop-fill"
+          style={{ background: color }}
+        />
+      </ProgressTrack>
+    </ProgressPrimitive.Root>
   );
 }

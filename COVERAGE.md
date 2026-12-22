@@ -6,7 +6,7 @@ Standard entries require a live catalogue binding. Composed entries run in recor
 
 The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.
 
-## index.ts · 109 runtime exports
+## index.ts · 110 runtime exports
 
 | Export | Role | Catalogue | Moonlight Pier | No direct binding |
 |---|---|---|---|---|
@@ -22,13 +22,13 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `Chart` | Standard | concealed, height, key, … | days, formatAxis, formatVal, kind, label, onSelect, selected, series, year, … | — |
 | `ChartGroup` | Standard | heading | heading | — |
 | `CollapsibleSection` | Standard | count, defaultOpen, onOpenChange, open, quiet, subtitle, summary | onOpenChange, open, summary | className |
-| `CommandSearch` | Standard | close, empty, items, label, placeholder, q, setQ | — | filter, limit |
+| `CommandSearch` | Standard | close, empty, filter, items, label, limit, placeholder, q, setQ | — | — |
 | `ComparisonChart` | Standard | aLabel, arrangement, bColor, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aLabel, arrangement, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aColor, concealed, height, onSelect |
 | `DataTable` | Standard | advanced, columnControls, columns, concealed, filters, key, label, linkKey, onClearFilters, onFilteredKeys, onInspect, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | advanced, columnControls, columns, compactOrder, concealed, featureOptions, filters, key, label, linkKey, onClearFilters, onFilteredKeys, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | — |
 | `DetailSummary` | Composed | — | — | context, source, status, value |
-| `DiffView` | Standard | concealed, label, original, originalLabel, revised, revisedLabel | concealed, label, lines, summary | mode |
-| `DocumentView` | Standard | concealed, label, markdown, onReveal, resolveLink | label, markdown | — |
-| `EChart` | Standard | concealed, height, label, legend, note, option, parts, readings, table | concealed, height, label, legend, note, option, parts, readings, table | onSelect, signature, wide |
+| `DiffView` | Standard | concealed, label, lines, mode, original, originalLabel, revised, revisedLabel, summary | concealed, key, label, original, originalLabel, revised, revisedLabel | — |
+| `DocumentView` | Standard | concealed, label, markdown, onReveal, resolveLink | concealed, label, markdown, onReveal, resolveLink | — |
+| `EChart` | Standard | concealed, height, label, legend, note, onSelect, option, parts, readings, table | concealed, height, label, legend, note, option, parts, readings, table | signature, wide |
 | `echartsAxisPointer` | Support | — | — | — |
 | `echartsBar` | Support | — | — | — |
 | `echartsBoxplot` | Support | — | — | — |
@@ -69,7 +69,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `echartsTreemap` | Support | — | — | — |
 | `echartsVisualMap` | Support | — | — | — |
 | `EntityLink` | Standard | icon, label, onOpen, preview, sub | label, preview, sub | — |
-| `ExternalLink` | Standard | download, href | href | allowHttp, concealed, icon |
+| `ExternalLink` | Standard | allowHttp, concealed, download, href, icon | concealed, download, href | — |
 | `Feedback` | Standard | kind, retry | kind, retry | — |
 | `formatDate` | Support | call | — | — |
 | `formatNumber` | Support | call | call | — |
@@ -95,6 +95,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `RangeSlider` | Standard | label, max, min, onValueChange, step, value | label, max, min, onValueChange, step, value | className |
 | `RecordPreview` | Standard | action, icon, label, point, record | action, icon, label, onSelect, point, record | — |
 | `RecordWorkspace` | Standard | about, back, commands, dark, destinations, help, indexContent, mark, name, preferenceKey, privacy, scope, sidebar, toggleSettings, toggleTheme | about, back, commands, dark, destinations, help, indexContent, mark, name, preferenceKey, privacy, scope, sidebar, toggleSettings, toggleTheme | onSearch, showSettings, sidebarShortcutB, utilityActions |
+| `registerEChartMap` | Support | — | — | — |
 | `RelationshipDiagram` | Standard | hubSub, hubTitle, hubVal, nodes, onSelect, selectedId | concealed, hubSub, hubTitle, hubVal, nodes, onSelect, selectedId | — |
 | `SankeyDiagram` | Standard | columns, links, nodes, pointPreview, tableLabel, unit | columns, links, nodes, pointPreview, tableLabel, unit | concealed, formatVal, height, onSelectLink, onSelectNode, selectedLinkId, selectedNodeId |
 | `ScatterPlot` | Standard | formatY, label, missingNote, pointPreview, points, sizeLabel, xLabel, xTarget, yLabel, yTarget | formatY, label, missingNote, pointPreview, points, sizeLabel, xLabel, xTarget, yLabel, yTarget | concealed, formatSize, formatX |

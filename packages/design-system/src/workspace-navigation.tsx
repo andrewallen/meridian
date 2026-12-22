@@ -236,7 +236,7 @@ export function WorkspaceNavigation<Id extends string>({
         ).some(
           (el) =>
             el.getClientRects().length &&
-            !el.matches("dialog[open]:not(:modal)") &&
+            !el.matches('dialog[open]:not(:modal), [data-slot="toast"]') &&
             !el.closest(
               "[inert],[hidden],[data-closed],[data-ending-style],[aria-hidden=true]",
             ),

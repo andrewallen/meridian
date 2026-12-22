@@ -192,8 +192,27 @@ function Linked({ masked }: { masked: boolean }) {
   </LinkedViews>;
 }
 
-function StationLink({ log }: { log: RecordItem }) {
+function useCsvDownload(content: string) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
+    const next = URL.createObjectURL(blob);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [content]);
+  return url;
+}
+
+const sampleReturnCsv = [
+  "station,month,water,sediment,total",
+  "Moonlight Pier,2026-05,15,8,23",
+  "Moonlight Pier,2026-06,14,7,21",
+].join("\n") + "\n";
+
+function StationLink({ log, masked }: { log: RecordItem; masked: boolean }) {
   const {show, dockable} = useRecords();
+  const csvUrl = useCsvDownload(sampleReturnCsv);
+  const [concealLink, setConcealLink] = useState(false);
   return <><div className="m-record-heading">
     <EntityLink label="Station log" sub="Moonlight Pier · June 2026"
       preview={action => <RecordPreview record={log} action={action} />} />
@@ -203,13 +222,18 @@ function StationLink({ log }: { log: RecordItem }) {
       {label:"View source",run:()=>show(source,"dialog")},
     ]} />
   </div>
-    <CollapsibleSection summary="Direct link">
+    <div className="m-showcase-row">
+      <ExternalLink href="https://example.org/coastal-protocol" concealed={false}>Collection handbook</ExternalLink>
+      <ExternalLink href={csvUrl} download="moonlight-return.csv" concealed={concealLink || masked}>Download sample CSV</ExternalLink>
+    </div>
+    <CollapsibleSection summary="Direct link and URL safety">
       <div className="m-showcase-grid">
         <EntityLink label="Survey log" sub="Source reference" icon={<FileText />} onOpen={() => show(source, "dialog")} />
         <div className="m-showcase-row">
-          <ExternalLink href="https://example.org/coastal-protocol">Collection handbook</ExternalLink>
-          <ExternalLink href="/example-return.csv" download="moonlight-return.csv">Download sample CSV</ExternalLink>
+          <ExternalLink href="http://example.org/local-archive" allowHttp icon={false} concealed={false}>Opt-in HTTP archive (no icon)</ExternalLink>
+          <ExternalLink href="javascript:alert(1)" concealed={false}>Rejected URL stays plain text</ExternalLink>
         </div>
+        <BooleanField kind="switch" label="Conceal download link" checked={concealLink} onChange={setConcealLink} />
       </div>
     </CollapsibleSection>
   </>;
@@ -777,6 +801,133 @@ function Toast() {
     </div>
   );
 }
+function DocumentSample({
+  masked,
+  onSurvey,
+}: {
+  masked: boolean;
+  onSurvey?: (section: string) => void;
+}) {
+  const { show } = useRecords();
+  const [docMode, setDocMode] = useState("Field protocol");
+  const [diffMode, setDiffMode] = useState("Protocol revision");
+  const protocolMarkdown = [
+    "## Moonlight Pier field notes",
+    "Record readings on the **high-tide window** (`06..20`) and inspect [station logs](station-log.csv) alongside the [coastal handbook](https://example.org/coastal-protocol)[^1].",
+    "",
+    "> Collect paired water and sediment bottles before slack water. Raw HTML like <script>alert(1)</script> is skipped and external images render only as alt text: ![Tide chart preview](https://example.org/tide.png).",
+    "",
+    "### Pre-deployment checklist",
+    "- [x] Verify tide gauge calibration",
+    "- [ ] Upload signed June station sheet (~~May draft~~)",
+    "  - Confirm both pier sides are logged",
+    "",
+    "```text",
+    "station=MP",
+    "cadence=monthly",
+    "calibration=monthly-before-deployment",
+    "```",
+    "",
+    "| Station | Cadence | Target |",
+    "| :--- | :---: | ---: |",
+    "| Moonlight Pier | Monthly | " + (masked ? "Masked" : "20") + " |",
+    "| Lantern Bay | Monthly | " + (masked ? "Masked" : "15") + " |",
+    "",
+    "[^1]: Calibration checks are recorded in the station register before each collection window.",
+  ].join("\n");
+
+  const originalProtocol = [
+    "Station: Moonlight Pier",
+    "Collection window: days 6-20",
+    "Target samples: 18 per month",
+    "Bottle check: visual inspection",
+    "Calibration check: quarterly",
+    "Sign-off: field lead",
+    "",
+  ].join("\n");
+
+  const revisedProtocol = [
+    "Station: Moonlight Pier",
+    "Collection window: days 6-20",
+    "Target samples: 20 per month",
+    "Bottle check: visual inspection",
+    "Calibration check: monthly before deployment",
+    "Sign-off: field lead",
+    "",
+  ].join("\n");
+
+  return (
+    <div className="m-showcase-grid">
+      <div className="m-context-heading">
+        <ToggleChoice
+          className="m-gallery-options"
+          label="Document scenario"
+          options={["Field protocol", "Concealed"]}
+          value={docMode}
+          onChange={setDocMode}
+        />
+        {onSurvey && (
+          <Button emphasis="text" onClick={() => onSurvey("stations")}>
+            See in Moonlight Pier · Monitoring stations
+          </Button>
+        )}
+      </div>
+      <DocumentView
+        label="Fictional field protocol"
+        concealed={docMode === "Concealed" ? true : undefined}
+        markdown={protocolMarkdown}
+        resolveLink={(href) =>
+          href.endsWith(".csv")
+            ? { kind: "source", path: href }
+            : href.startsWith("https://")
+              ? { kind: "external", href }
+              : null
+        }
+        onReveal={(path) => {
+          show(
+            {
+              ...source,
+              context: "Moonlight Pier · " + path,
+            },
+            "dialog",
+          );
+          notify("Source opened", { detail: path, tone: "info" });
+        }}
+      />
+      <ToggleChoice
+        className="m-gallery-options"
+        label="Diff scenario"
+        options={["Protocol revision", "No changes", "Precomputed lines"]}
+        value={diffMode}
+        onChange={setDiffMode}
+      />
+      {diffMode === "Precomputed lines" ? (
+        <DiffView
+          label="Precomputed protocol diff"
+          concealed={masked}
+          mode="changes"
+          summary="Precomputed patch · May 2026 → June 2026"
+          lines={[
+            "@@ -1,2 +1,2 @@",
+            "-Calibration check: quarterly",
+            "+Calibration check: monthly before deployment",
+          ]}
+        />
+      ) : (
+        <DiffView
+          label="Protocol revision diff"
+          concealed={masked}
+          mode="unified"
+          originalLabel="May 2026"
+          revisedLabel="June 2026"
+          original={originalProtocol}
+          revised={diffMode === "No changes" ? originalProtocol : revisedProtocol}
+        />
+      )}
+    </div>
+  );
+}
+
 function Navigation() {
   const [compact, collapse] = useState(false),
     [site, select] = useState("home"),
@@ -785,9 +936,9 @@ function Navigation() {
   const [grouped,group] = useState(false);
   const [directory,expand] = useState(true);
   const items = [
-    { id: "home", label: "Home", icon: <House /> },
-    { id: "sites", label: "Stations", icon: <MapPin /> },
-    { id: "log", label: "Field notes", icon: <FileText /> },
+    { id: "home", label: "Home", aliases: "overview summary dashboard", icon: <House /> },
+    { id: "sites", label: "Stations", aliases: "monitoring sites piers coast", icon: <MapPin /> },
+    { id: "log", label: "Field notes", aliases: "markdown protocol diff document", icon: <FileText /> },
   ];
   return (
     <div className="m-showcase-grid">
@@ -818,25 +969,25 @@ function Navigation() {
       )}
       <BooleanField label="Group destinations" checked={grouped} onChange={group}/>
       {grouped && <SearchTrigger label="Search field operations" onClick={()=>show(true)}/>}
+      <small>Open Find destination and try a misspelling such as “statons” or an alias such as “protocol”.</small>
       {search && (
         <CommandSearch
           label="Find destination"
           placeholder="Search destinations"
           empty="No destinations."
+          filter
+          limit={6}
           q={query}
           setQ={setQuery}
           close={() => show(false)}
-          items={items
-            .filter((x) =>
-              x.label.toLowerCase().includes(query.toLowerCase().trim()),
-            )
-            .map((x) => ({
-              id: x.id,
-              label: x.label,
-              tag: "Destination",
-              sub: "Coastal survey",
-              run: () => select(x.id),
-            }))}
+          items={items.map((x) => ({
+            id: x.id,
+            label: x.label,
+            aliases: x.aliases,
+            tag: "Destination",
+            sub: "Coastal survey",
+            run: () => select(x.id),
+          }))}
         />
       )}
     </div>
@@ -1027,12 +1178,12 @@ const entries = (
     ],
     ["Select", "dropdown combobox menu input", <Select />],
     ["Text field", "input form required validation error formfield", <Field />],
-    ["Search", "input find filter", <Search />],
-    ["Slider", "range threshold input", <Slider />],
+    ["Search", "input find filter SearchInput searchEntries fuzzy", <Search />],
+    ["Slider", "range threshold input RangeSlider", <Slider />],
     [
       "Link and action menu",
-      "record actions options",
-      <StationLink log={stationLog} />,
+      "record actions options ExternalLink EntityLink Actions external link download url file csv",
+      <StationLink log={stationLog} masked={masked} />,
     ],
   ],
   Information: [
@@ -1148,49 +1299,8 @@ const entries = (
     ["Timeline", "history chronology harbour works milestones", <History masked={masked} />, true],
     [
       "Document",
-      "markdown prose report diff comparison source link",
-      <div className="m-showcase-grid">
-        <DocumentView
-          label="Fictional field protocol"
-          concealed={false}
-          markdown={[
-            "## Moonlight Pier field notes",
-            "Record readings on the **high-tide window** and keep [station logs](station-log.csv) alongside the [coastal handbook](https://example.org/coastal-protocol).",
-            "",
-            "- [x] Verify tide gauge calibration",
-            "- [ ] Upload signed June station sheet (~~May draft~~)",
-            "",
-            "| Station | Cadence | Target |",
-            "| --- | --- | ---: |",
-            "| Moonlight Pier | Monthly | " + (masked ? "Masked" : "20") + " |",
-            "| Lantern Bay | Monthly | " + (masked ? "Masked" : "15") + " |",
-          ].join("\n")}
-          resolveLink={(href) =>
-            href.endsWith(".csv")
-              ? { kind: "source", path: href }
-              : href.startsWith("https://")
-                ? { kind: "external", href }
-                : null
-          }
-          onReveal={(path) => notify("Source requested", { detail: path, tone: "info" })}
-        />
-        <DiffView
-          label="Protocol revision diff"
-          concealed={masked}
-          originalLabel="May 2026"
-          revisedLabel="June 2026"
-          original={[
-            "Station: Moonlight Pier",
-            "Target samples: 18 per month",
-            "Calibration check: quarterly",
-          ].join("\n")}
-          revised={[
-            "Station: Moonlight Pier",
-            "Target samples: 20 per month",
-            "Calibration check: monthly before deployment",
-          ].join("\n")}
-        />
-      </div>,
+      "markdown prose report diff comparison source link DocumentView DiffView gfm task list footnotes code protocol",
+      <DocumentSample masked={masked} onSurvey={onJumpSurvey} />,
       true,
     ],
   ],
@@ -1231,7 +1341,7 @@ const entries = (
     ],
     [
       "Additional ECharts",
-      "echarts native radar boxplot pie polar funnel graph sunburst candlestick parallel reference additions extend",
+      "echarts native radar boxplot pie polar funnel graph sunburst candlestick parallel gauge tree chord map lines theme river pictorial effect scatter station network echartsGraph EChart registerEChartMap reference additions extend",
       <EChartsAdditions masked={masked} />,
       true,
     ],
@@ -1327,7 +1437,7 @@ const entries = (
     ],
     [
       "Sidebar and toolbar",
-      "layout navigation command search destinations",
+      "layout navigation command search destinations CommandSearch searchEntries fuse fuzzy typo WorkspaceSidebar WorkspaceToolbar",
       <Navigation />,
       true,
     ],

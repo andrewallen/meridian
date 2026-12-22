@@ -24,7 +24,7 @@ Search for **sparkline** to try compact, line, area and interactive presentation
 
 ## Build an independent application
 
-Meridian 3.2.0 includes the same `WorkspacePage` and `WorkspaceSettings` used in Studio’s [Moonlight Pier example](https://andrewallen.github.io/meridian/#example), alongside governed `ExternalLink`, `DocumentView`, `DiffView`, and the full set of tree-shakeable native Apache ECharts part bundles. Download `Meridian-Source-3.2.0.tar.gz` and `SHA256SUMS` from the [3.2.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v3.2.0) and verify the archive before extracting it.
+Meridian 3.3.0 includes the same `WorkspacePage` and `WorkspaceSettings` used in Studio’s [Moonlight Pier example](https://andrewallen.github.io/meridian/#example), alongside governed `ExternalLink`, `DocumentView` (`react-markdown` + `remark-gfm`), `DiffView` (`diff`), fuzzy `searchEntries` (`fuse.js`), and the full set of tree-shakeable native Apache ECharts part bundles (including `registerEChartMap`). Download `Meridian-Source-3.3.0.tar.gz` and `SHA256SUMS` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) and verify the archive before extracting it.
 
 Start with the [portable starter](PORTABLE.md#start-a-page). Extract the reviewed source into `meridian/` in a new project, run `node meridian/tools/start.mjs`, then `npm install` and `npm run build`. The starter installs Meridian as a local package. It provides the shell, shared Settings and an editable page with summary, trend and register. Use the [interaction guide](PORTABLE.md#choose-an-interaction) to adapt it to the question. Keep application work outside this repository.
 

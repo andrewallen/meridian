@@ -1,3 +1,4 @@
+import { registerMap } from "echarts/core";
 import {
   BarChart,
   BoxplotChart,
@@ -126,3 +127,15 @@ export const echartsMatrix: readonly EChartPart[] = [MatrixComponent];
 export const echartsTimeline: readonly EChartPart[] = [TimelineComponent];
 export const echartsThumbnail: readonly EChartPart[] = [ThumbnailComponent];
 export const echartsToolbox: readonly EChartPart[] = [ToolboxComponent];
+
+/**
+ * Governed GeoJSON/SVG map registration helper for consumers adopting
+ * `echartsMap` through `EChart` without importing `echarts/core` directly.
+ */
+export function registerEChartMap(
+  mapName: string,
+  geoJson: Parameters<typeof registerMap>[1],
+  specialAreas?: Parameters<typeof registerMap>[2],
+) {
+  registerMap(mapName, geoJson, specialAreas);
+}

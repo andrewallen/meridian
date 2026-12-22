@@ -1,5 +1,5 @@
 import { Handover } from "./handover";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bookmark, CircleHelp, Save } from "lucide-react";
 import {
   Actions,
@@ -74,6 +74,160 @@ function record(site: (typeof stations)[number]): RecordItem {
     source: "Station register · 2026",
     details: <p>{site.method}</p>,
   };
+}
+
+const protocolRevisions: Record<
+  string,
+  { original: string; revised: string; cadence: string; target: string }
+> = {
+  MP: {
+    cadence: "Monthly",
+    target: "20 samples",
+    original: [
+      "Station: Moonlight Pier (MP)",
+      "Collection window: days 6-20",
+      "Target samples: 18 per month",
+      "Calibration check: quarterly",
+      "Receipt log: dual-side pier tally",
+      "",
+    ].join("\n"),
+    revised: [
+      "Station: Moonlight Pier (MP)",
+      "Collection window: days 6-20",
+      "Target samples: 20 per month",
+      "Calibration check: monthly before deployment",
+      "Receipt log: dual-side pier tally",
+      "",
+    ].join("\n"),
+  },
+  LB: {
+    cadence: "Monthly",
+    target: "15 samples",
+    original: [
+      "Station: Lantern Bay (LB)",
+      "Tide window: high tide inside breakwater",
+      "Target samples: 14 per month",
+      "Calibration check: quarterly",
+      "Receipt log: separate bay return",
+      "",
+    ].join("\n"),
+    revised: [
+      "Station: Lantern Bay (LB)",
+      "Tide window: high tide inside breakwater",
+      "Target samples: 15 per month",
+      "Calibration check: monthly before deployment",
+      "Receipt log: separate bay return",
+      "",
+    ].join("\n"),
+  },
+  WB: {
+    cadence: "Monthly",
+    target: "10 samples",
+    original: [
+      "Station: West Beach (WB)",
+      "Access rule: postpone visit when shoreline closed",
+      "Target samples: 10 per month",
+      "Calibration check: monthly before deployment",
+      "Receipt log: shoreline log",
+      "",
+    ].join("\n"),
+    revised: [
+      "Station: West Beach (WB)",
+      "Access rule: postpone visit when shoreline closed",
+      "Target samples: 10 per month",
+      "Calibration check: monthly before deployment",
+      "Receipt log: shoreline log",
+      "",
+    ].join("\n"),
+  },
+};
+
+function StationProtocol({
+  site,
+  masked,
+  onInspectSource,
+}: {
+  site: (typeof stations)[number];
+  masked: boolean;
+  onInspectSource: () => void;
+}) {
+  const revision = protocolRevisions[site.code] ?? {
+    cadence: "Partner",
+    target: "10 samples",
+    original: [
+      `Station: ${site.name} (${site.code})`,
+      "Handover: separate partner return",
+      "Calibration check: quarterly",
+      "",
+    ].join("\n"),
+    revised: [
+      `Station: ${site.name} (${site.code})`,
+      "Handover: separate partner return",
+      "Calibration check: monthly before deployment",
+      "",
+    ].join("\n"),
+  };
+  const [downloadUrl, setDownloadUrl] = useState<string>();
+  useEffect(() => {
+    const csv = [
+      "station,code,region,cadence,target",
+      `${site.name},${site.code},${site.region},${revision.cadence},${revision.target}`,
+    ].join("\n") + "\n";
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    setDownloadUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [site.name, site.code, site.region, revision.cadence, revision.target]);
+
+  const markdown = [
+    `### ${site.name} · ${site.code}`,
+    `${site.method} Check the [station register](station-register) and [coastal handbook](https://example.org/coastal-protocol) before changing calibration intervals.`,
+    "",
+    "- [x] Verify station code on handover sheet",
+    "- [x] Confirm tide-gauge baseline",
+    "",
+    "| Field | Setting |",
+    "| --- | ---: |",
+    `| Cadence | ${revision.cadence} |`,
+    `| Monthly target | ${masked ? "Masked" : revision.target} |`,
+  ].join("\n");
+
+  return (
+    <CollapsibleSection summary="Protocol notes and revision diff">
+      <div className="m-showcase-grid">
+        <DocumentView
+          label={site.name + " protocol"}
+          concealed={masked}
+          markdown={markdown}
+          resolveLink={(href) =>
+            href === "station-register"
+              ? { kind: "source", path: href }
+              : href.startsWith("https://")
+                ? { kind: "external", href }
+                : null
+          }
+          onReveal={onInspectSource}
+        />
+        <div className="m-showcase-row">
+          <ExternalLink
+            href={downloadUrl}
+            download={`${site.code.toLowerCase()}-protocol.csv`}
+            concealed={masked}
+          >
+            Download {site.code} protocol CSV
+          </ExternalLink>
+        </div>
+        <DiffView
+          key={site.code}
+          label={site.name + " protocol diff"}
+          concealed={masked}
+          originalLabel="May 2026"
+          revisedLabel="June 2026"
+          original={revision.original}
+          revised={revision.revised}
+        />
+      </div>
+    </CollapsibleSection>
+  );
 }
 
 export function Stations({ masked }: { masked: boolean }) {
@@ -313,28 +467,28 @@ export function Stations({ masked }: { masked: boolean }) {
                   ],
                 ]}
               />
-              <CollapsibleSection summary="Protocol notes and revision diff">
-                <div className="m-showcase-grid">
-                  <DocumentView
-                    label={site.name + " protocol"}
-                    markdown={[
-                      "### " + site.name + " · " + site.code,
-                      site.method + " Consult the [coastal handbook](https://example.org/coastal-protocol) before changing calibration intervals.",
-                    ].join("\n")}
-                  />
-                  <ExternalLink href="https://example.org/coastal-protocol">Open coastal handbook</ExternalLink>
-                  <DiffView
-                    label={site.name + " protocol diff"}
-                    concealed={masked}
-                    summary="Revision 2026-05 → 2026-06"
-                    lines={[
-                      "@@ -1,2 +1,2 @@",
-                      "-Calibration check: quarterly",
-                      "+Calibration check: monthly before deployment",
-                    ]}
-                  />
-                </div>
-              </CollapsibleSection>
+              <StationProtocol
+                site={site}
+                masked={masked}
+                onInspectSource={() =>
+                  show(
+                    {
+                      id: "protocol-" + site.code,
+                      title: "Station register",
+                      context: site.name,
+                      value: site.code,
+                      source: "Field handbook · 2026",
+                      details: (
+                        <p>
+                          {site.method} The lab checks the station code against each
+                          handover form.
+                        </p>
+                      ),
+                    },
+                    "dialog",
+                  )
+                }
+              />
             </section>
           </>
         )}

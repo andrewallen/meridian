@@ -1,9 +1,9 @@
 import { scrollBehindOverlay, useOverlayMove } from "./interaction";
 import { Action, HelpTip, OverlayActions, statusTone, statusIcons, Disclosure } from "./primitives";
 import * as React from "react";
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
+import { Field as BaseField } from "@base-ui/react/field";
 import { Checkbox } from "./ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Switch } from "./ui/switch";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
@@ -93,7 +93,7 @@ export function Notice({
       default: "muted", info: "accent", ok: "ok", review: "warn", critical: "bad",
     }[tone];
     return (
-      <div role={announcement} className={cn("m-quiet-banner", className)} data-severity={severity} data-tone={colour}>
+      <Alert role={announcement} className={cn("m-quiet-banner", className)} data-severity={severity} data-tone={colour}>
         <div className="m-quiet-banner-copy">
           <span className="m-ops-dot" data-severity={severity} data-tone={colour} aria-hidden="true" />
           <div className="m-min-width-0">
@@ -102,7 +102,7 @@ export function Notice({
           </div>
         </div>
         {action && <div className="m-quiet-banner-action">{action}</div>}
-      </div>
+      </Alert>
     );
   }
   const Icon = statusIcons[severity];
@@ -437,35 +437,40 @@ type FormFieldProps =
   | (React.ComponentProps<typeof Input> & FieldText & { multiline?: false })
   | (React.ComponentProps<typeof Textarea> & FieldText & { multiline: true });
 
-/** One labelled text control. Set `multiline` for notes that run over a line. */
+/** One labelled text control backed by Base UI Field. Set `multiline` for notes that run over a line. */
 export function FormField({ label, hint, error, id, ...props }: FormFieldProps) {
   const generated = React.useId();
   const fieldId = id ?? generated;
   const control = {
     id: fieldId,
-    "aria-describedby":
-      [
-        props["aria-describedby"],
-        hint && fieldId + "-hint",
-        error && fieldId + "-error",
-      ].filter(Boolean).join(" ") || undefined,
     "aria-invalid": error ? true : props["aria-invalid"],
   };
   let field: React.ReactNode;
   if (props.multiline) {
     const { multiline, ...textarea } = props;
-    field = <Textarea {...textarea} {...control} />;
+    field = <BaseField.Control render={<Textarea {...textarea} {...control} />} />;
   } else {
     const { multiline, ...input } = props;
     field = <Input {...input} {...control} />;
   }
   return (
-    <div className="m-form-field">
-      <Label htmlFor={fieldId}>{label}{props.required && <span aria-hidden="true">*</span>}</Label>
+    <BaseField.Root
+      className="m-form-field"
+      invalid={Boolean(error)}
+      disabled={props.disabled}
+    >
+      <BaseField.Label render={<Label htmlFor={fieldId} />}>
+        {label}
+        {props.required && <span aria-hidden="true">*</span>}
+      </BaseField.Label>
       {field}
-      {hint && <small id={fieldId + "-hint"}>{hint}</small>}
-      {error && <small role="alert" id={fieldId + "-error"}>{error}</small>}
-    </div>
+      {hint && <BaseField.Description render={<small />}>{hint}</BaseField.Description>}
+      {error && (
+        <BaseField.Error match={true} role="alert" render={<small />}>
+          {error}
+        </BaseField.Error>
+      )}
+    </BaseField.Root>
   );
 }
 
@@ -524,11 +529,11 @@ export function RadioField({
         value={value}
         name={name}
         disabled={disabled}
-        onValueChange={onChange}
+        onValueChange={(next) => onChange(String(next))}
       >
         {normaliseOptions(options).map((item) => (
           <Label key={item.value} className="m-choice-label">
-            <Radio.Root value={item.value} aria-label={item.label} />
+            <RadioGroupItem value={item.value} aria-label={item.label} />
             {item.label}
           </Label>
         ))}

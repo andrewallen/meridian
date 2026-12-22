@@ -1,7 +1,6 @@
-import { horizontalEdges } from "./primitives";
+import { Disclosure, horizontalEdges } from "./primitives";
 import { Table, TableHeader, TableRow, TableHead, TableBody } from "./ui/table";
 import { useMemo, useState, useRef, type MouseEvent, type ReactNode } from "react";
-import { buttonKeys } from "./visuals";
 import { flushSync } from "react-dom";
 import { ChartTools } from "./chart-tools";
 import type { TrendPoint } from "./components";
@@ -25,31 +24,34 @@ export function useInspection(selected?: string, preview = false) {
     label: string,
     select?: (item: T) => void,
   ) {
+    const interactive = Boolean(select || preview);
     return {
-      ...(select || preview
-        ? {
-            ...buttonKeys,
-            onClick: (event: MouseEvent<HTMLElement>) => {
-              if (!preview) return select?.(item);
-              const mark = event.currentTarget;
-              origin.current = mark;
-              anchor.current = mark;
-              flushSync(() => choose(key));
-              control.current?.select();
-            },
-            "aria-pressed":
-              selected === undefined ? undefined : selected === key,
-          }
-        : { tabIndex: 0, role: "img" }),
-      "aria-label": label,
-      className: "m-flow-mark",
-      onMouseEnter: () => setHover(key),
-      onMouseLeave: () => setHover(undefined),
-      onFocus: () => {
-        setHover(undefined);
-        setFocus(key);
+      interactive,
+      props: {
+        ...(interactive
+          ? {
+              onClick: (event: MouseEvent<HTMLElement>) => {
+                if (!preview) return select?.(item);
+                const mark = event.currentTarget;
+                origin.current = mark;
+                anchor.current = mark;
+                flushSync(() => choose(key));
+                control.current?.select();
+              },
+              "aria-pressed":
+                selected === undefined ? undefined : selected === key,
+            }
+          : { tabIndex: 0, role: "img" as const }),
+        "aria-label": label,
+        className: "m-flow-mark",
+        onMouseEnter: () => setHover(key),
+        onMouseLeave: () => setHover(undefined),
+        onFocus: () => {
+          setHover(undefined);
+          setFocus(key);
+        },
+        onBlur: () => setFocus(undefined),
       },
-      onBlur: () => setFocus(undefined),
     };
   }
   return {
@@ -146,10 +148,9 @@ export function FlowFrame({
           ? "Values are concealed."
           : (detail ?? "Hover or focus to inspect.")}
       </div>
-      <details>
-        <summary>{summary}</summary>
+      <Disclosure summary={summary}>
         {data}
-      </details>
+      </Disclosure>
     </div>
   );
 }

@@ -98,11 +98,7 @@
   .m-workspace .bar strong span { display: block; font-size: 11px; }
   .m-tools { gap: 4px; }
 }
-.m-workspace dialog:is(.side, .docked) > article > .head-actions { padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; overflow-wrap: anywhere; }
-.m-workspace dialog:is(.side, .docked) .head-actions strong { margin-right: auto; font-size: 12px; color: var(--muted); }
-.m-workspace dialog:is(.side, .docked) .drawer-body { min-height: 0; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
 body:has(.m-workspace dialog[open]:not(.docked)) { overflow: hidden; }
-.m-workspace .register-tools :is(input, select)::placeholder { color: var(--muted); opacity: 1; }
 @media (min-width:821px) {
   .m-workspace > .shell.slim > aside { width: 58px; }
 }
@@ -118,13 +114,6 @@ body:has(.m-workspace dialog[open]:not(.docked)) { overflow: hidden; }
   .m-tools button { padding: 5px; }
   .frame .seg-tabs { gap: 0 12px; }
 }
-.m-workspace .build-status { border: 0; width: 100%; color: inherit; background: transparent; }
-
-.table-wrap details { min-width: 190px; white-space: normal; }
-.table-wrap summary { cursor: pointer; color: var(--accent); }
-.table-wrap details ol { padding-left: 18px; }
-.table-wrap details li { margin-block: 6px; }
-
 .frame .m-min-width-0 { min-width: 0; }
 .frame .m-strong { font-weight: 600; }
 

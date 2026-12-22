@@ -312,18 +312,6 @@
   margin-top: auto; padding-top: 12px; border-top: 1px solid var(--hair);
   display: flex; flex-direction: column; gap: 7px;
 }
-.build-status {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  font-size: 11.5px; font-weight: 550; padding: 6px 9px; border-radius: 8px;
-  border: 1px solid var(--hair); background: var(--well); cursor: pointer;
-  transition: border-color 140ms ease;
-}
-.build-status > span { display: inline-flex; align-items: center; gap: 6px; }
-.build-status small { color: var(--muted); font: 11px var(--font-mono); }
-.build-status:hover { border-color: var(--hair-strong); }
-.foot-meta { font-size: 10.5px; color: var(--muted); font-family: var(--font-mono); padding: 0 3px; }
-.foot-row { display: flex; gap: 5px; }
-
 .m-tools { margin-left: auto; display: flex; gap: 10px; }
 .m-tools button { width: auto; gap: 14px; height: var(--control); }
 
@@ -344,20 +332,12 @@
 .grid-4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
 
 .overview-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
-/* Detail Drawer */
-.drawer-body { padding: 18px 20px 28px; overflow-y: auto; flex: 1; }
 .m-key-values, .kv-v { margin: 0; }
 .kv-row {
   line-height: 1.429; align-items: center; overflow-wrap: anywhere; display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: var(--m-label-size); }
 .kv-row:last-child { border-bottom: 0; }
 .kv-k { color: var(--muted); }
 .kv-v { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
-.m-source-label { margin-top: 14px; color: var(--muted); font-size: 11px; }
-.source-box {
-  font: 11.5px/1.4 var(--font-mono); color: var(--text-2);
-  background: var(--well); border: 1px solid var(--hair); border-radius: 6px;
-  padding: 8px 11px; word-break: break-all; margin-top: 10px;
-}
 
 @container (max-width: 1080px) {
   .grid-2, .grid-2.equal { grid-template-columns: minmax(0, 1fr); }
@@ -481,20 +461,6 @@
  .frame { --press: 0px; }
  .frame dialog::backdrop, .frame *, .frame *::before,.frame *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
-.frame .m-settings {color:var(--ink);background:var(--paper);padding:16px;overflow:auto;min-height:0;font-size:14px}
-.frame .m-settings p {margin:0 0 12px;color:var(--muted);line-height:1.5;font-size:13px}
-.frame .m-settings [data-field],.frame .m-settings footer {
- display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
- padding:8px 0;
-}
-.frame .m-settings [data-field] {border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
-.frame .m-settings footer {border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
-.frame .m-settings select,.frame .m-settings-trigger {
- background:var(--paper);color:var(--ink);border:1px solid var(--control-line);border-radius:var(--field-radius);padding:5px 10px;font:inherit;cursor:pointer;
-}
-.frame .m-settings .m-native-select {width:144px}
-.frame .m-settings-trigger {font-size:13px}
-.frame .m-settings :focus-visible,.frame .m-settings-trigger:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 
 .seg-tabs {
   display: flex; align-items: flex-end; gap: 0 22px; width: 100%; min-width: 0; max-width: 100%;
@@ -645,18 +611,8 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
 .cmd-item:hover, .cmd-item[data-selected="true"] { background: var(--well); }
 .cmd-item-sub { font-size: var(--m-meta-size); color: var(--muted); margin-top: 1px; }
 .cmd-item-tag { font: 500 var(--m-compact-size)/1.333 var(--font-sans); color: var(--muted); flex-shrink: 0; }
-.record-filters, .record-pager, .record-pager nav {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
-}
-.record-filters { align-items: end; gap: 12px; }
-.record-filters label, .record-search-field { display: grid; min-width: 0; gap: 5px; color: var(--text-2); font-size: 13px; }
-.record-search-field { flex: 1 1 210px; }
-.record-filters .input { width: 100%; min-width: 0; }
-.record-pager { justify-content: space-between; margin: 12px 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.record-pager button:disabled { opacity: .55; cursor: default; }
 
 .frame .m-menu { display:flex }
-.frame .m-settings-trigger {max-width:100%}
 .frame[data-width] .wrap {gap:var(--gap)}
 .frame .seg-tabs { padding: 0; }
 .frame .seg-tab { min-height: 36px; }
@@ -1047,10 +1003,6 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
 @keyframes meridian-find {from{transform:translateY(-6px) scale(.985)}}
 @keyframes meridian-veil {from{opacity:0}}
 
-.relation-wheel {width:100%;display:block;text-anchor:middle;max-height: min(55vh,560px);color:var(--ink)}
-.relation-wheel g[role=button]{cursor:pointer}
-.relation-wheel g[role=button]:is(:focus-visible,:hover) path{stroke:currentColor;stroke-width:3;fill-opacity:.3}
-
 /* Base UI keeps the popup mounted until its exit transition finishes. */
 .frame .m-popup {
   --offset-x: 0px;
@@ -1065,16 +1017,13 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
   opacity: 0;
   transform: translate(var(--offset-x),var(--offset-y)) scale(.985);
 }
-.frame :is(.m-disclosure-body,.m-evidence-body) { height: var(--collapsible-panel-height); }
-.frame .m-accordion-panel { height: var(--accordion-panel-height); }
-.frame :is(.m-disclosure-body,.m-evidence-body,.m-accordion-panel) {
+.frame :is(.m-disclosure-body,.m-evidence-body) {
+  height: var(--collapsible-panel-height);
   overflow: hidden;
   transition: height 200ms var(--m-settle);
   &:is([data-starting-style],[data-ending-style]) { height: 0; }
 }
-.frame .m-toast-banner { animation: meridian-toast 180ms var(--m-settle); }
 .frame [role=tabpanel]:not([hidden]) { animation: meridian-settle 150ms var(--m-settle); }
-@keyframes meridian-toast { from { opacity: 0; transform: translateY(8px); } }
 @keyframes meridian-settle { from { opacity: .94; transform: translateY(2px); } }
 
 /* Section surfaces share a single header and content structure across presets. */
@@ -1148,21 +1097,6 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
 .m-form-field textarea { font-family: inherit; color: inherit; resize: vertical; }
 .m-choice-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; }
 .m-choice-label { display: inline-flex; align-items: center; gap: 10px; min-height: max(36px, var(--control)); cursor: pointer; }
-.m-choice-label [role="radio"] {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--muted);
-  border-radius: 50%;
-  flex: none;
-}
-.m-choice-label [role="radio"][aria-checked=true] { border-color: var(--accent); color: var(--accent); }
-.m-choice-label [role="radio"][aria-checked=true]::after {
-  content: "";
-  border: 5px solid currentColor;
-  border-radius: 50%;
-}
 .m-choice-label [role="radio"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .m-choice-label:has([aria-disabled=true]) { cursor: not-allowed; opacity: .65; }
 .frame .status-dot { display: inline-flex; align-items: center; gap: 6px; font-family: inherit; font-size: var(--m-compact-size); font-weight: 500; line-height: 1.333; white-space: nowrap; }

@@ -36,6 +36,8 @@ export function searchEntries<T extends CmdEntry>(
   const exactId: T[] = [];
   const exactLabel: T[] = [];
   const prefixLabel: T[] = [];
+  const exactAlias: T[] = [];
+  const substringLabel: T[] = [];
   const wordMatches: T[] = [];
   const seen = new Set<string>();
 
@@ -57,8 +59,14 @@ export function searchEntries<T extends CmdEntry>(
       .join(" ")
       .toLowerCase();
     if (words.every((w) => haystack.includes(w))) {
-      if (label.startsWith(needle) || label.includes(needle)) {
+      const aliasTokens = (entry.aliases ?? "").toLowerCase().split(/[\s,·/|]+/).filter(Boolean);
+      const labelTokens = label.split(/[\s,·/|-]+/).filter(Boolean);
+      if (label.startsWith(needle)) {
         prefixLabel.push(entry);
+      } else if (aliasTokens.includes(needle) || labelTokens.includes(needle)) {
+        exactAlias.push(entry);
+      } else if (label.includes(needle)) {
+        substringLabel.push(entry);
       } else {
         wordMatches.push(entry);
       }
@@ -66,7 +74,14 @@ export function searchEntries<T extends CmdEntry>(
     }
   }
 
-  const ordered = [...exactId, ...exactLabel, ...prefixLabel, ...wordMatches];
+  const ordered = [
+    ...exactId,
+    ...exactLabel,
+    ...prefixLabel,
+    ...exactAlias,
+    ...substringLabel,
+    ...wordMatches,
+  ];
 
   // Supplement with Fuse.js typo-tolerant matches for queries of 2+ characters.
   if (trimmed.length >= 2 && (!limit || ordered.length < limit)) {

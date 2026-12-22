@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "./ui/table";
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BooleanField, PopoverPanel } from "./surfaces";
+import { BooleanField, PopoverPanel, RangeSlider } from "./surfaces";
 import { ArrowUpRight, X, SlidersHorizontal } from "lucide-react";
 export function IconButton({
   label,
@@ -245,14 +245,13 @@ export function Modal({
           {side && resizable && (
             <div className="resizer">
               <span>Width</span>
-              <Field
-                type="range"
-                aria-label="Inspector width"
-                min="340"
-                max="600"
-                step="10"
+              <RangeSlider
+                label="Inspector width"
+                min={340}
+                max={600}
+                step={10}
                 value={width}
-                onChange={(e) => resize(+e.target.value)}
+                onValueChange={resize}
               />
               <Badge variant="secondary" className="m-width-readout">
                 {width}px

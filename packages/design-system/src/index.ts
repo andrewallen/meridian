@@ -112,6 +112,7 @@ export {
   echartsTree,
   echartsTreemap,
   echartsVisualMap,
+  registerEChartMap,
 } from "./echart-parts";
 export {
   analyticalInteractions,

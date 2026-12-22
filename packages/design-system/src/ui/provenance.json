@@ -4,7 +4,7 @@
   "license": "MIT (LICENSE.shadcn)",
   "lastAudited": "2026-12-22",
   "updatePolicy": {
-    "engines": "Update @base-ui/react, @tanstack/react-table, echarts, lucide-react and tailwindcss through package.json and the root lockfile with full offline verification.",
+    "engines": "Update @base-ui/react, @tanstack/react-table, echarts, lucide-react, react-markdown, remark-gfm, diff, fuse.js and tailwindcss through package.json and the root lockfile with full offline verification.",
     "templates": "Treat src/ui as owned vendor source on Base Nova. Re-sync deliberately only for a required fix or Base UI upgrade and record every local adaptation in this manifest."
   },
   "baselineOptions": {
@@ -109,6 +109,18 @@
         "Forward anchor for point-aligned chart previews.",
         "Keep popovers on the requested axis when avoiding viewport edges.",
         "Forward collisionPadding to the positioner so the shared panel can clear sticky application chrome."
+      ]
+    },
+    "progress.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/progress.json",
+      "status": "stock",
+      "adaptations": []
+    },
+    "radio-group.tsx": {
+      "upstream": "https://ui.shadcn.com/r/styles/base-nova/radio-group.json",
+      "status": "adapted",
+      "adaptations": [
+        "Size the radio item to Meridian's 20px control spec with a filled inner indicator dot."
       ]
     },
     "select.tsx": {

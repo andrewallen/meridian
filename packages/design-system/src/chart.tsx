@@ -16,8 +16,8 @@ import { waterfallSeries } from "./waterfall-series";
 import { still } from "./interaction";
 import { useConcealed } from "./portal";
 import { ChartActions, ChartViewToggle, horizontalEdges } from "./primitives";
+import { EChartDataTable } from "./chart-tools";
 import { BreadcrumbTrail } from "./surfaces";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
 export type { ChartEvent, ChartFlowNode, ChartPart, ChartSpec } from "./chart-model";
 
@@ -510,21 +510,7 @@ export function Chart({
         />
       )}
       {data ? (
-        <div className="m-echart-table" tabIndex={0} role="group" aria-label={label + " table"}>
-          <Table aria-label={label}>
-            <TableHeader>
-              <TableRow>{data.headers.map((h) => <TableHead key={h} scope="col">{h}</TableHead>)}</TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.rows.map((row, i) => (
-                <TableRow key={i}>
-                  <TableHead scope="row">{row[0]}</TableHead>
-                  {row.slice(1).map((cell, j) => <TableCell key={j}>{cell}</TableCell>)}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <EChartDataTable label={label} headers={data.headers} rows={data.rows} />
       ) : (
         <Plot
           spec={spec} label={label} size={h} amount={formatVal} axis={formatAxis}

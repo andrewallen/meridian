@@ -1939,15 +1939,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   .frame .m-touch-hint { display: inline; }
   .frame .m-key-hint { display: none; }
 }
-@media (forced-colors: none) {
-  .frame .m-scroll[data-left-edge] { --fade-start: 16px; }
-  .frame .m-scroll[data-right-edge] { --fade-end: 16px; }
-  .frame .m-scroll:is([data-left-edge],[data-right-edge]) {
-    mask-image: linear-gradient(to right, transparent, black var(--fade-start,0px),
-      black calc(100% - var(--fade-end,0px)), transparent);
-    scroll-padding-inline: 16px;
-  }
-}
 
 .frame .m-preview[data-fading] > .m-popover-heading {
   position: sticky;

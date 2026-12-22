@@ -72,7 +72,7 @@ const guidance: Record<Category, string> = {
   Information:
     "Try search and sorting in Table. Turn on column controls to resize, group or pin columns. Select a record to inspect its details.",
   Charts:
-    "Explore analytical interactions (Compare, Trace, Explain, Explore and Investigate), try every ECharts pattern, and inspect the ECharts additions reference. Use Tab to reach controls, Enter to inspect and Escape to return.",
+    "Explore analytical interactions (Compare, Trace, Explain, Explore and Investigate), try the built-in ECharts patterns and live EChart additions, and filter the full ECharts reference inventory. Use Tab to reach controls, Enter to inspect and Escape to return.",
   Feedback:
     "Choose a content state and try Retry on an error. Open the method note to explore a disclosure.",
   "Layout and navigation":
@@ -330,7 +330,7 @@ function Studio() {
                   "Select a month or station for a preview, then choose View details or Open in inspector. Jump to Observatory funding to see how grants and reserves support the same fieldwork year.",
                 ]
               : [
-                  "Choose a group in the sidebar, or search by analytical interaction, component name or ECharts chart type. Try “compare”, “radar”, “sparkline” or “dropdown”.",
+                  "Choose a group in the sidebar, or search by analytical interaction, exported component name, natural-language task or ECharts chart type. Search tolerates typos — try “DocumentView”, “spakline”, “graph” or “download”.",
                 ],
           },
           currentTab: example ? { label: places.find(item => item.id === section)?.label ?? "Survey", summary: view === "finance" ? "Moonlight Pier Coastal Trust · 2026" : "Moonlight Pier Observatory · 2026" } : undefined,

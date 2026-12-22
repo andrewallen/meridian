@@ -11,6 +11,7 @@ import {
 import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, LayoutGrid, PanelLeft, Search } from "lucide-react";
 import { Action } from "./primitives";
 import { BreadcrumbTrail, HelpTip } from "./surfaces";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 
 export function BrandMark({
   className = "mark",
@@ -109,17 +110,6 @@ export function WorkspaceSidebar<Id extends string>({
     if (section.expanded !== undefined) return section.expanded;
     const key = section.title || String(index);
     return sectionState[key] ?? (section.defaultExpanded ?? true);
-  };
-  const toggleSection = (
-    section: WorkspaceSidebarSection<Id>,
-    index: number,
-  ) => {
-    const next = !isSectionExpanded(section, index);
-    if (section.expanded === undefined) {
-      const key = section.title || String(index);
-      setSectionState((prev) => ({ ...prev, [key]: next }));
-    }
-    section.onExpandedChange?.(next);
   };
   const sectionExpansionKey = sections
     .map((section, index) => (isSectionExpanded(section, index) ? "1" : "0"))
@@ -226,69 +216,79 @@ export function WorkspaceSidebar<Id extends string>({
           {(index < directoryStart || expanded) &&
             (() => {
               const sectionOpen = isSectionExpanded(section, index);
+              const navItems = section.items.map((item) => (
+                <Fragment key={item.id}>
+                  {railTip(
+                    item.label,
+                    <Action
+                      aria-label={compact ? item.label : undefined}
+                      title={item.title}
+                      onPointerEnter={(e) => {
+                        if (item.title || compact) return;
+                        const text = e.currentTarget.querySelector<HTMLElement>(
+                          ".nav-label > span:last-child",
+                        );
+                        e.currentTarget.title =
+                          text && text.scrollWidth > text.clientWidth ? item.label : "";
+                      }}
+                      aria-description={item.description}
+                      data-view={item.dataView}
+                      aria-current={current === item.id ? "page" : undefined}
+                      className={current === item.id ? "nav-btn active" : "nav-btn"}
+                      onClick={() => onNavigate(item.id)}
+                    >
+                      <span className="nav-btn-inner">
+                        <span className="nav-label">
+                          <span className="nav-ico" aria-hidden="true">
+                            {item.icon}
+                          </span>
+                          <span>{item.label}</span>
+                        </span>
+                        {item.count != null && (
+                          <span className={`nav-count ${item.countTone ?? ""}`}>
+                            {item.count}
+                          </span>
+                        )}
+                      </span>
+                    </Action>,
+                  )}
+                </Fragment>
+              ));
+              if (section.title && section.collapsible && !compact) {
+                return (
+                  <Collapsible
+                    open={sectionOpen}
+                    onOpenChange={(next) => {
+                      if (section.expanded === undefined) {
+                        const key = section.title || String(index);
+                        setSectionState((prev) => ({ ...prev, [key]: next }));
+                      }
+                      section.onExpandedChange?.(next);
+                    }}
+                  >
+                    <CollapsibleTrigger
+                      className="m-section-disclosure"
+                      data-current-group={
+                        !sectionOpen &&
+                        section.items.some((item) => item.id === current)
+                      }
+                      title={section.title}
+                    >
+                      <span>{section.title}</span>
+                      {sectionOpen ? (
+                        <ChevronDown size={14} aria-hidden="true" />
+                      ) : (
+                        <ChevronRight size={14} aria-hidden="true" />
+                      )}
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>{navItems}</CollapsibleContent>
+                  </Collapsible>
+                );
+              }
               return (
                 <>
-                  {section.title &&
-                    (section.collapsible ? (
-                      <Action
-                        className="m-section-disclosure"
-                        data-current-group={!sectionOpen && section.items.some(item => item.id === current)}
-                        aria-expanded={sectionOpen}
-                        title={section.title}
-                        onClick={() => toggleSection(section, index)}
-                      >
-                        <span>{section.title}</span>
-                        {sectionOpen ? (
-                          <ChevronDown size={14} aria-hidden="true" />
-                        ) : (
-                          <ChevronRight size={14} aria-hidden="true" />
-                        )}
-                      </Action>
-                    ) : (
-                      <div className="nav-section">{section.title}</div>
-                    ))}
-                  {(compact || sectionOpen) &&
-                    section.items.map((item) => (
-                      <Fragment key={item.id}>
-                        {railTip(
-                          item.label,
-                          <Action
-                            aria-label={compact ? item.label : undefined}
-                            title={item.title}
-                            onPointerEnter={(e) => {
-                              if (item.title || compact) return;
-                              const text=e.currentTarget.querySelector<HTMLElement>(".nav-label > span:last-child");
-                              e.currentTarget.title=text && text.scrollWidth>text.clientWidth ? item.label : "";
-                            }}
-                            aria-description={item.description}
-                            data-view={item.dataView}
-                            aria-current={
-                              current === item.id ? "page" : undefined
-                            }
-                            className={
-                              current === item.id ? "nav-btn active" : "nav-btn"
-                            }
-                            onClick={() => onNavigate(item.id)}
-                          >
-                            <span className="nav-btn-inner">
-                              <span className="nav-label">
-                                <span className="nav-ico" aria-hidden="true">
-                                  {item.icon}
-                                </span>
-                                <span>{item.label}</span>
-                              </span>
-                              {item.count != null && (
-                                <span
-                                  className={`nav-count ${item.countTone ?? ""}`}
-                                >
-                                  {item.count}
-                                </span>
-                              )}
-                            </span>
-                          </Action>,
-                        )}
-                      </Fragment>
-                    ))}
+                  {section.title && <div className="nav-section">{section.title}</div>}
+                  {navItems}
                 </>
               );
             })()}

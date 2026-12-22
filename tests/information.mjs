@@ -123,6 +123,21 @@ try {
       initial + 10,
     );
     assert.equal(await advanced.locator("th").count(), 2);
+    // Pinned column header and body cells stay in matching order.
+    assert.match(await advanced.locator("tbody td").nth(0).innerText(), /^\d+$|^—$/);
+    assert.match(await advanced.locator("tbody td").nth(1).innerText(), /annual/i);
+    // Unpinning restores original column order in both headers and body cells.
+    await columns.click();
+    await p.getByLabel("Pin column").selectOption("");
+    await p.getByRole("checkbox", { name: "Site" }).check();
+    await p.keyboard.press("Escape");
+    assert.deepEqual(
+      await advanced.locator("th").evaluateAll((ths) => ths.map((th) => th.getAttribute("aria-label"))),
+      ["Record", "Site", "Readings"],
+    );
+    assert.match(await advanced.locator("tbody td").nth(0).innerText(), /annual/i);
+    assert.match(await advanced.locator("tbody td").nth(1).innerText(), /East|West/);
+    assert.match(await advanced.locator("tbody td").nth(2).innerText(), /^\d+$|^—$/);
     assert.equal(
       await advanced.getByLabel("Filter Review records").inputValue(),
       "annual",

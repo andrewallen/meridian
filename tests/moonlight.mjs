@@ -396,6 +396,19 @@ try {
     await stations.getByText("Simulate station register availability").click();
     await stations.getByText("Error", { exact: true }).click();
     await button("Retry", stations).click();
+    await stations.getByRole("button", { name: /Protocol notes and revision diff/ }).click();
+    assert.match(await stations.locator(".m-diff-head").innerText(), /May 2026 → June 2026/);
+    const mpCsv = stations.getByRole("link", { name: /Download MP protocol CSV/ });
+    assert.match(await mpCsv.getAttribute("href") ?? "", /^blob:/);
+    assert.equal(await mpCsv.getAttribute("download"), "mp-protocol.csv");
+    await stations.getByRole("button", { name: "Changes only", exact: true }).click();
+    assert.match(await stations.locator(".m-diff").innerText(), /\+Target samples: 20 per month/);
+    await stations.getByRole("button", { name: "Unified", exact: true }).click();
+    await stations.getByRole("button", { name: "station register", exact: true }).click();
+    const stationDialog = page.getByRole("dialog", { name: "Station register" });
+    await stationDialog.waitFor();
+    await escape();
+    await stationDialog.waitFor({ state: "hidden" });
     await stations.getByRole("searchbox").fill("Lantern");
     await stations.getByText("LB", { exact: true }).last().waitFor();
     const summary = stations.getByRole("region", {
@@ -415,6 +428,7 @@ try {
       ),
       "false",
     );
+    await stations.getByText("No line differences").waitFor();
     const plan = page.locator("#configuration");
     await plan.getByRole("textbox").fill("North pier");
     await button("Save plan", plan).click();

@@ -217,6 +217,13 @@ try {
     () => document.activeElement.getAttribute("aria-label") === "Help",
   );
   await press("Control+k");
+  await search.fill("graph");
+  const topGraph = await page.getByRole("option").first().innerText();
+  assert.match(topGraph, /Additional ECharts|Relationship diagram/);
+  await search.fill("DocumentView");
+  await page.getByRole("option", { name: /Document/ }).first().waitFor();
+  await search.fill("ExternalLink");
+  await page.getByRole("option", { name: /Link and action menu/ }).first().waitFor();
   await search.fill("spakline");
   await page.getByRole("option", { name: /Line and area chart/ }).waitFor();
   await search.fill("spArkline");
@@ -275,6 +282,21 @@ try {
   assert.match(await source.innerText(), /SUR-6/);
   await press("Escape");
   await source.waitFor({state:"hidden"});
+  const linkEntry = page.locator("#component-Link-and-action-menu");
+  const csvLink = linkEntry.getByRole("link", { name: /Download sample CSV/ });
+  assert.match(await csvLink.getAttribute("href") ?? "", /^blob:/);
+  assert.equal(await csvLink.getAttribute("download"), "moonlight-return.csv");
+  await linkEntry.getByRole("button", { name: /Direct link and URL safety/ }).click();
+  const httpLink = linkEntry.getByRole("link", { name: "Opt-in HTTP archive (no icon)" });
+  assert.match(await httpLink.getAttribute("href") ?? "", /^http:\/\//);
+  assert.equal(await httpLink.locator("svg").count(), 0);
+  assert.equal(await linkEntry.getByRole("link", { name: /Rejected URL stays plain text/ }).count(), 0);
+  await linkEntry.getByText("Rejected URL stays plain text", { exact: true }).waitFor();
+  const concealCsv = linkEntry.getByRole("switch", { name: "Conceal download link" });
+  await concealCsv.click();
+  assert.equal(await linkEntry.getByRole("link", { name: /Download sample CSV/ }).count(), 0);
+  await concealCsv.click();
+  await csvLink.waitFor();
   await button("Feedback");
   await button("Retry");
   await page.getByText("12 readings loaded").waitFor();
@@ -387,9 +409,33 @@ try {
   await page.waitForFunction(el => el === document.activeElement, await action("Project completed").elementHandle());
   const docEntry = page.locator("#component-Document");
   await docEntry.getByText("Verify tide gauge calibration").waitFor();
+  // Safe in-document GFM footnote link does not clobber Studio hash routing.
+  const hashBeforeFootnote = await page.evaluate(() => location.hash);
+  await docEntry.locator('a[href^="#user-content-fn-"]').first().click();
+  assert.equal(await page.evaluate(() => location.hash), hashBeforeFootnote);
+  // Local resolveLink button opens the linked Survey log dialog.
+  await docEntry.getByRole("button", { name: "station logs", exact: true }).click();
+  const docSource = page.getByRole("dialog", { name: "Survey log" });
+  await docSource.waitFor();
+  await press("Escape");
+  await docSource.waitFor({ state: "hidden" });
+  // DiffView provenance labels, unified vs changes-only, unchanged and precomputed modes.
+  assert.match(await docEntry.locator(".m-diff-head").innerText(), /May 2026 → June 2026/);
+  assert.match(await docEntry.locator(".m-diff").innerText(), /Collection window: days 6-20/);
   await docEntry.getByRole("button", { name: "Changes only", exact: true }).click();
   assert.match(await docEntry.locator(".m-diff").innerText(), /\+Target samples: 20 per month/);
+  assert.doesNotMatch(await docEntry.locator(".m-diff").innerText(), /Collection window: days 6-20/);
   await docEntry.getByRole("button", { name: "Unified", exact: true }).click();
+  assert.match(await docEntry.locator(".m-diff").innerText(), /Collection window: days 6-20/);
+  await docEntry.getByRole("button", { name: "No changes", exact: true }).click();
+  await docEntry.getByText("No line differences").waitFor();
+  await docEntry.getByRole("button", { name: "Precomputed lines", exact: true }).click();
+  assert.match(await docEntry.locator(".m-diff-head").innerText(), /Precomputed patch · May 2026 → June 2026/);
+  assert.match(await docEntry.locator(".m-diff").innerText(), /\+Calibration check: monthly before deployment/);
+  await docEntry.getByRole("button", { name: "Protocol revision", exact: true }).click();
+  await docEntry.getByRole("button", { name: "Concealed", exact: true }).click();
+  assert.doesNotMatch(await docEntry.locator(".m-doc-concealed").innerText(), /Verify tide gauge calibration/);
+  await docEntry.getByRole("button", { name: "Field protocol", exact: true }).click();
   await button("Layout and navigation");
   const sample = page
     .locator("section")
@@ -398,7 +444,7 @@ try {
   await sample.locator(".sidebar").waitFor({ state: "hidden" });
   await sample.getByRole("button", { name: "Toggle navigation" }).click();
   await button("Find destination");
-  await page.locator("dialog input").fill("stations");
+  await page.locator("dialog input").fill("statons");
   await press("Enter");
   await sample
     .locator('nav [aria-current="page"]')

@@ -54,7 +54,7 @@ function allowedImports(pkg) {
   if (!Array.isArray(domain)) throw Error("meridian.domainDependencies must be an array of package names");
   // Domain packages require explicit consumer review. Engine and UI packages
   // belong to Meridian even when the consumer has a separate reason to use one.
-  const ui = /^(?:@(?:meridian|base-ui|radix-ui|mui|chakra-ui|emotion|headlessui|shadcn|tanstack\/react-table)(?:\/|$)|echarts|zrender|recharts|d3(?:-|$)|chart\.js|tailwindcss|tailwind-merge|clsx|class-variance-authority|styled-components)/;
+  const ui = /^(?:@(?:meridian|base-ui|radix-ui|mui|chakra-ui|emotion|headlessui|shadcn|tanstack\/react-table)(?:\/|$)|echarts|zrender|recharts|d3(?:-|$)|chart\.js|tailwindcss|tailwind-merge|clsx|class-variance-authority|styled-components|react-markdown|remark-gfm|rehype-)/;
   for (const name of domain) {
     if (!Object.hasOwn(runtime, name) || ui.test(name))
       report("Invalid domain dependency in package.json: " + name);

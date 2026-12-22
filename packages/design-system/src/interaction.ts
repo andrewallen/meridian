@@ -211,12 +211,10 @@ export function useScrollEdges() {
     const timers = new Map<HTMLElement, number>();
     let frame = 0;
     function update(el: HTMLElement) {
-      if (el.matches(".m-scroll")) {
-        const end = el.scrollWidth - el.clientWidth;
-        el.toggleAttribute("data-left-edge", el.scrollLeft > 1);
-        el.toggleAttribute("data-right-edge", end - el.scrollLeft > 1);
-        return;
-      }
+      // Horizontal overflow markers (`data-more-left` / `data-more-right`) are
+      // owned centrally by `horizontalEdges` in primitives.tsx; keep `.m-scroll`
+      // tracked here only for keyboard focus-reveal inside scrolling tables.
+      if (el.matches(".m-scroll")) return;
       const remaining = el.scrollHeight - el.clientHeight;
       if (remaining <= 1 || !el.clientHeight) {
         el.removeAttribute("data-fading");

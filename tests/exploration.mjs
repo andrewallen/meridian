@@ -67,6 +67,25 @@ try {
     assert.match(await additions.getByRole("table", { name: "Quarterly turnaround distribution" }).innerText(), /Median/);
     await button(additions, "View chart").click();
     await additions.locator(".m-echart svg").first().waitFor();
+    await button(additions, "Station network").click();
+    await additions.locator(".m-echart svg").first().waitFor();
+    if (width === 320) {
+      const clippedGraph = await additions.locator(".m-echart-plot").first().evaluate((host) => {
+        const bounds = host.getBoundingClientRect();
+        return [...host.querySelectorAll("svg text")]
+          .map((el) => ({ text: el.textContent, rect: el.getBoundingClientRect() }))
+          .filter(({ rect }) => rect.left < bounds.left - 2 || rect.right > bounds.right + 2)
+          .map(({ text }) => text);
+      });
+      assert.deepEqual(clippedGraph, [], "Station network labels clipped at 320px");
+    }
+    const networkSlider = additions.getByRole("slider").first();
+    await rest(page, networkSlider);
+    await networkSlider.press("Enter");
+    await pop.waitFor();
+    assert.match(await pop.innerText(), /Coastal transfer network/);
+    await escape();
+    await pop.waitFor({ state: "hidden" });
     await additions.getByRole("combobox", { name: "Availability" }).click();
     await page.getByRole("option", { name: "Addition via EChart" }).click();
     await additions

@@ -2,9 +2,14 @@
 
 ## 3.3.0 · 22 December 2026
 
-- Replace the custom Markdown parser inside `DocumentView` with `react-markdown` + `remark-gfm` (CommonMark + GFM tables, strikethrough, task lists, autolinks, footnotes) rendered directly into Meridian typography and Base Nova `Table` primitives with zero raw HTML injection and zero remote image requests.
-- Upgrade `DiffView` with `diff` (`jsdiff`) so consumers can compare `original` and `revised` texts directly (with unified and changes-only modes plus automatic `+added / −removed` counts) while keeping pre-computed `lines` compatibility.
-- Upgrade `CommandSearch` and `WorkspaceNavigation` with `fuse.js` via exported `searchEntries` (retaining Meridian's exact-ID → exact-label → word/alias → typo-tolerant fuzzy ranking contract).
+- Replace the custom Markdown parser inside `DocumentView` with `react-markdown` + `remark-gfm` (CommonMark + GFM tables, strikethrough, task lists, autolinks, footnotes with safe scoped in-document scrolling) rendered directly into Meridian typography and Base Nova `Table` primitives with zero raw HTML injection and zero remote image requests.
+- Upgrade `DiffView` with `diff` (`structuredPatch` in `jsdiff`) so consumers can compare `original` and `revised` texts directly (with typed row markers, visible `originalLabel → revisedLabel` provenance, unified and changes-only modes, and automatic `+added / −removed` counts) while keeping pre-computed `lines` compatibility.
+- Upgrade `CommandSearch` and `WorkspaceNavigation` with `fuse.js` via exported `searchEntries` (with exact-ID → exact-label → exact alias/word → prefix → typo-tolerant fuzzy ranking precedence).
+- Inherit `PrivacyScope` concealment automatically in `DocumentView`, `DiffView` (withholding `summary` too) and `ExternalLink`.
+- Fix `DataTable` column pin/unpin ordering by driving TanStack Table `columnOrder` state instead of mutating visible leaf columns in place, and remove the dead unexported `AnalyticalTable`.
+- Retire custom component implementations onto standard Base Nova / Base UI primitives and shared Meridian patterns: adopt Base UI `Field` in `FormField`, Base Nova `RadioGroup` in `RadioField`, Base Nova `Progress` in `ProportionalBar`, Base Nova `Collapsible` in `WorkspaceSidebar`, Base Nova `Button` in interactive `WaterfallChart` marks, `Disclosure` in `FlowFrame` and `ComparisonChart`, `RangeSlider` in `Modal` resizer, `ExternalLink` in `About`, `KeyValueList` in `EvidencePanel`, `Alert` in quiet `Notice`, and shared `EChartDataTable` across `Chart` and `EChart`. Consolidate duplicate scroll-edge detection (`horizontalEdges`) and remove dead legacy CSS.
+- Export `registerEChartMap` and add all remaining native Apache ECharts families (`gauge`, `pictorial-bar`, `tree`, `chord`, `lines`, `theme-river`, `map`, `effect-scatter`) to `echartsCatalog` and `analyticalInteractions`.
+- Upgrade Meridian Studio demonstrations across the Catalogue and Moonlight Pier survey: interactive GFM `DocumentView` & multi-scenario `DiffView`, per-station protocol notes and live revision diffs in Monitoring stations, working offline `blob:` CSV downloads and URL-safety showcase for `ExternalLink`, fuzzy embedded `CommandSearch`, responsive 320px + clickable `Station network` (`echartsGraph` + `EChart.onSelect`), and expanded search aliases and consumer-check rules (`react-markdown`/`remark-gfm`/`rehype-*`).
 
 ## 3.2.0 · 22 December 2026
 

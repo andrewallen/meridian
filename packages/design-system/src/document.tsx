@@ -1,9 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { createTwoFilesPatch, diffLines } from "diff";
+import { structuredPatch } from "diff";
 import { CheckSquare, Download, ExternalLink as ExternalIcon, Square } from "lucide-react";
 import { Button } from "./controls";
+import { useConcealed } from "./portal";
 import { ToggleChoice } from "./surfaces";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
@@ -52,6 +53,12 @@ function safeDownloadHref(href: string | null | undefined): string | undefined {
   return undefined;
 }
 
+function safeFragmentHref(href: string): string | undefined {
+  if (!href.startsWith("#") || href.length < 2) return undefined;
+  if (/[\s\u0000-\u001F\u007F]/.test(href)) return undefined;
+  return href;
+}
+
 export interface ExternalLinkProps {
   /** Destination URL. External links require https: (or http: with allowHttp); downloads require a same-origin path or blob: URL. */
   href?: string | null;
@@ -61,7 +68,7 @@ export interface ExternalLinkProps {
   allowHttp?: boolean;
   /** Show a trailing external-link or download icon. Defaults to true. */
   icon?: boolean;
-  /** Conceal the link target and render plain concealed text without an anchor in the DOM. */
+  /** Conceal the link target and render plain concealed text without an anchor in the DOM. Inherits PrivacyScope when omitted. */
   concealed?: boolean;
   children: ReactNode;
 }
@@ -75,9 +82,10 @@ export function ExternalLink({
   download,
   allowHttp = false,
   icon = true,
-  concealed = false,
+  concealed: concealedProp,
   children,
 }: ExternalLinkProps) {
+  const concealed = useConcealed(concealedProp);
   if (concealed) return <span className="m-ext-link-plain">Concealed</span>;
   const isDownload = download !== undefined && download !== false;
   const safe = isDownload ? safeDownloadHref(href) : safeExternalHref(href, allowHttp);
@@ -123,7 +131,7 @@ export interface DocumentViewProps {
   resolveLink?: (href: string) => DocumentLinkTarget | null | undefined;
   /** Called when the reader activates a resolved local source link. */
   onReveal?: (path: string) => void;
-  /** Explicitly conceal the document body without rendering its text in the DOM. */
+  /** Conceal the document body without rendering its text in the DOM. Inherits PrivacyScope when omitted. */
   concealed?: boolean;
 }
 
@@ -151,17 +159,20 @@ export function DocumentView({
   label,
   resolveLink = defaultResolveLink,
   onReveal,
-  concealed = false,
+  concealed: concealedProp,
 }: DocumentViewProps) {
+  const concealed = useConcealed(concealedProp);
+  const articleRef = useRef<HTMLElement>(null);
+
   const components = useMemo<Components>(
     () => ({
       // Shift Markdown headings down one level so page <h1> remains unique.
-      h1: ({ children }) => <h2>{children}</h2>,
-      h2: ({ children }) => <h3>{children}</h3>,
-      h3: ({ children }) => <h4>{children}</h4>,
-      h4: ({ children }) => <h5>{children}</h5>,
-      h5: ({ children }) => <h6>{children}</h6>,
-      h6: ({ children }) => <h6>{children}</h6>,
+      h1: ({ children, id }) => <h2 id={id}>{children}</h2>,
+      h2: ({ children, id }) => <h3 id={id}>{children}</h3>,
+      h3: ({ children, id }) => <h4 id={id}>{children}</h4>,
+      h4: ({ children, id }) => <h5 id={id}>{children}</h5>,
+      h5: ({ children, id }) => <h6 id={id}>{children}</h6>,
+      h6: ({ children, id }) => <h6 id={id}>{children}</h6>,
       pre: ({ children }) => (
         <pre className="m-doc-code" tabIndex={0}>
           {children}
@@ -188,11 +199,41 @@ export function DocumentView({
       td: ({ children, style }) => (
         <TableCell data-align={cellAlign(style)}>{children}</TableCell>
       ),
-      a: ({ href, children }) => {
-        const target = href ? resolveLink(href.trim()) : null;
+      a: ({ href, children, id, "aria-label": ariaLabel, "aria-describedby": ariaDescribedBy }) => {
+        const trimmed = href?.trim() ?? "";
+        // Preserve in-document fragment anchors (including GFM footnotes and backlinks)
+        // without mutating window.location.hash in hash-routed applications.
+        const fragment = safeFragmentHref(trimmed);
+        if (fragment) {
+          const targetId = decodeURIComponent(fragment.slice(1));
+          return (
+            <a
+              id={id}
+              className="m-doc-anchor"
+              href={fragment}
+              aria-label={ariaLabel}
+              aria-describedby={ariaDescribedBy}
+              onClick={(event) => {
+                event.preventDefault();
+                const root = articleRef.current;
+                if (!root) return;
+                const found = Array.from(root.querySelectorAll<HTMLElement>("[id]")).find(
+                  (el) => el.id === targetId,
+                );
+                if (!found) return;
+                found.scrollIntoView({ block: "nearest" });
+                if (!found.hasAttribute("tabindex")) found.setAttribute("tabindex", "-1");
+                found.focus({ preventScroll: true });
+              }}
+            >
+              {children}
+            </a>
+          );
+        }
+        const target = trimmed ? resolveLink(trimmed) : null;
         if (target?.kind === "external") {
           return (
-            <ExternalLink href={target.href} allowHttp={target.allowHttp}>
+            <ExternalLink href={target.href} allowHttp={target.allowHttp} concealed={false}>
               {children}
             </ExternalLink>
           );
@@ -212,7 +253,7 @@ export function DocumentView({
         return <>{children}</>;
       },
       // Never load external images in offline/strict-CSP documents.
-      img: ({ alt }) => (alt ? <span>{alt}</span> : null),
+      img: ({ alt }) => (alt ? <span className="m-doc-img-alt">{alt}</span> : null),
       // Render GFM task-list checkboxes as accessible read-only icons.
       input: ({ type, checked }) => {
         if (type !== "checkbox") return null;
@@ -236,14 +277,14 @@ export function DocumentView({
 
   if (concealed) {
     return (
-      <div className="m-doc m-doc-concealed" aria-label={label}>
+      <div className="m-doc m-doc-concealed" role="region" aria-label={label}>
         <p>Document concealed.</p>
       </div>
     );
   }
 
   return (
-    <article className="m-doc" aria-label={label}>
+    <article ref={articleRef} className="m-doc" aria-label={label}>
       <Markdown
         remarkPlugins={gfmPlugins}
         skipHtml
@@ -273,9 +314,14 @@ export interface DiffViewProps {
   label?: string;
   /** Optional concise heading or line-count summary above the diff. */
   summary?: ReactNode;
-  /** Explicitly conceal diff lines without rendering them in the DOM. */
+  /** Conceal diff lines and summary without rendering them in the DOM. Inherits PrivacyScope when omitted. */
   concealed?: boolean;
 }
+
+type DiffRow = {
+  kind: "add" | "del" | "hdr" | "ctx";
+  text: string;
+};
 
 function computeDiff(
   original: string,
@@ -283,26 +329,8 @@ function computeDiff(
   originalLabel: string,
   revisedLabel: string,
   mode: "unified" | "changes",
-): { lines: string[]; added: number; removed: number } {
-  const parts = diffLines(original, revised);
-  let added = 0;
-  let removed = 0;
-  for (const part of parts) {
-    const count = part.count ?? 0;
-    if (part.added) added += count;
-    else if (part.removed) removed += count;
-  }
-  if (mode === "changes") {
-    const lines: string[] = [];
-    for (const part of parts) {
-      if (!part.added && !part.removed) continue;
-      const prefix = part.added ? "+" : "-";
-      const split = part.value.replace(/\r?\n$/, "").split(/\r?\n/);
-      for (const line of split) lines.push(prefix + line);
-    }
-    return { lines, added, removed };
-  }
-  const patch = createTwoFilesPatch(
+): { rows: DiffRow[]; added: number; removed: number } {
+  const patch = structuredPatch(
     originalLabel,
     revisedLabel,
     original,
@@ -311,11 +339,46 @@ function computeDiff(
     "",
     { context: 3 },
   );
-  const raw = patch.split(/\r?\n/);
-  // Strip leading file header/index lines down to the first @@ hunk.
-  const firstHunk = raw.findIndex((line) => line.startsWith("@@"));
-  const lines = firstHunk >= 0 ? raw.slice(firstHunk).filter((l, i, arr) => i < arr.length - 1 || l !== "") : [];
-  return { lines, added, removed };
+  let added = 0;
+  let removed = 0;
+  const rows: DiffRow[] = [];
+
+  for (const hunk of patch.hunks) {
+    if (mode === "unified") {
+      rows.push({
+        kind: "hdr",
+        text: `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`,
+      });
+    }
+    for (const line of hunk.lines) {
+      if (line.startsWith("+")) {
+        added += 1;
+        rows.push({ kind: "add", text: line });
+      } else if (line.startsWith("-")) {
+        removed += 1;
+        rows.push({ kind: "del", text: line });
+      } else if (mode === "unified") {
+        rows.push({ kind: "ctx", text: line });
+      }
+    }
+  }
+  return { rows, added, removed };
+}
+
+function parseSuppliedLines(lines: readonly string[]): DiffRow[] {
+  let seenHunk = false;
+  return lines.map((line) => {
+    if (line.startsWith("@@")) {
+      seenHunk = true;
+      return { kind: "hdr", text: line };
+    }
+    if (!seenHunk && (line.startsWith("+++") || line.startsWith("---"))) {
+      return { kind: "ctx", text: line };
+    }
+    if (line.startsWith("+")) return { kind: "add", text: line };
+    if (line.startsWith("-")) return { kind: "del", text: line };
+    return { kind: "ctx", text: line };
+  });
 }
 
 /**
@@ -326,40 +389,64 @@ export function DiffView({
   lines: suppliedLines,
   original,
   revised,
-  originalLabel = "Original",
-  revisedLabel = "Revised",
+  originalLabel,
+  revisedLabel,
   mode: initialMode = "unified",
   label = "Document differences",
   summary,
-  concealed = false,
+  concealed: concealedProp,
 }: DiffViewProps) {
+  const concealed = useConcealed(concealedProp);
   const [mode, setMode] = useState<"unified" | "changes">(initialMode);
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
   const canCompare = suppliedLines === undefined && original !== undefined && revised !== undefined;
 
   const computed = useMemo(() => {
     if (concealed || !canCompare) return null;
-    return computeDiff(original, revised, originalLabel, revisedLabel, mode);
+    return computeDiff(
+      original,
+      revised,
+      originalLabel ?? "Original",
+      revisedLabel ?? "Revised",
+      mode,
+    );
   }, [concealed, canCompare, original, revised, originalLabel, revisedLabel, mode]);
 
-  const displayLines = suppliedLines ?? computed?.lines ?? [];
-  const autoSummary =
-    summary ??
-    (computed
-      ? computed.added === 0 && computed.removed === 0
-        ? "No line differences"
-        : `+${computed.added} added · −${computed.removed} removed`
-      : undefined);
+  const displayRows = useMemo<DiffRow[]>(() => {
+    if (concealed) return [];
+    if (suppliedLines !== undefined) return parseSuppliedLines(suppliedLines);
+    return computed?.rows ?? [];
+  }, [concealed, suppliedLines, computed]);
 
   if (concealed) {
     return (
       <div className="m-diff-wrap">
-        {summary && <div className="m-diff-summary">{summary}</div>}
         <div className="m-diff m-doc-concealed" role="region" aria-label={label}>
           Differences concealed.
         </div>
       </div>
     );
   }
+
+  const comparisonLabels =
+    canCompare && (originalLabel || revisedLabel)
+      ? `${originalLabel ?? "Original"} → ${revisedLabel ?? "Revised"}`
+      : undefined;
+
+  const counts = computed
+    ? computed.added === 0 && computed.removed === 0
+      ? "No line differences"
+      : `+${computed.added} added · −${computed.removed} removed`
+    : undefined;
+
+  const autoSummary =
+    summary ??
+    (comparisonLabels && counts
+      ? `${comparisonLabels} · ${counts}`
+      : counts ?? comparisonLabels);
 
   return (
     <div className="m-diff-wrap">
@@ -382,26 +469,16 @@ export function DiffView({
         </div>
       )}
       <div className="m-diff" tabIndex={0} role="region" aria-label={label}>
-        {displayLines.length === 0 ? (
+        {displayRows.length === 0 ? (
           <div className="m-diff-line" data-diff="ctx">
             No differences.
           </div>
         ) : (
-          displayLines.map((line, i) => {
-            const kind =
-              line.startsWith("+") && !line.startsWith("+++")
-                ? "add"
-                : line.startsWith("-") && !line.startsWith("---")
-                  ? "del"
-                  : line.startsWith("@@")
-                    ? "hdr"
-                    : "ctx";
-            return (
-              <div key={i} className="m-diff-line" data-diff={kind}>
-                {line || " "}
-              </div>
-            );
-          })
+          displayRows.map((row, i) => (
+            <div key={i} className="m-diff-line" data-diff={row.kind}>
+              {row.text || " "}
+            </div>
+          ))
         )}
       </div>
     </div>

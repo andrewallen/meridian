@@ -1,7 +1,42 @@
 import { SlidersHorizontal } from "lucide-react";
 import { ChartActions, Action, ChartViewToggle } from "./primitives";
 import { Button } from "./ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { BooleanField, PopoverPanel } from "./surfaces";
+
+export function EChartDataTable({
+  label,
+  headers,
+  rows,
+}: {
+  label: string;
+  headers: readonly string[];
+  rows: readonly (readonly string[])[];
+}) {
+  return (
+    <div className="m-echart-table" tabIndex={0} role="group" aria-label={label + " table"}>
+      <Table aria-label={label}>
+        <TableHeader>
+          <TableRow>
+            {headers.map((h) => (
+              <TableHead key={h} scope="col">{h}</TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row, i) => (
+            <TableRow key={i}>
+              <TableHead scope="row">{row[0]}</TableHead>
+              {row.slice(1).map((cell, j) => (
+                <TableCell key={j}>{cell}</TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
 
 export function ChartTools({
   chart,

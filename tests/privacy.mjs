@@ -270,6 +270,28 @@ try {
       await local.getByText("Hidden", { exact: true }).first().waitFor();
       await button("Show sample figures", local).waitFor();
       await button("Hide figures").waitFor();
+
+      // Shared PrivacyScope automatically conceals DocumentView, DiffView and ExternalLink.
+      await load("timeline");
+      const docEntry = page.locator("#component-Document");
+      await docEntry.getByText("Verify tide gauge calibration").waitFor();
+      await page.keyboard.press("Shift+M");
+      await button("Show figures").waitFor();
+      assert.doesNotMatch(await docEntry.innerText(), /Verify tide gauge calibration|Target samples: 20/);
+      assert.equal(await docEntry.locator(".m-diff-line").count(), 0);
+      await button("Show figures").click();
+      await docEntry.getByText("Verify tide gauge calibration").waitFor();
+
+      await load("example");
+      const stations = page.locator("#stations");
+      await stations.getByRole("button", { name: /Protocol notes and revision diff/ }).click();
+      await stations.getByRole("link", { name: /Download MP protocol CSV/ }).waitFor();
+      await page.keyboard.press("Shift+M");
+      await button("Show figures").waitFor();
+      assert.doesNotMatch(await stations.innerText(), /Target samples: 20 per month/);
+      assert.equal(await stations.locator('a[href^="blob:"]').count(), 0);
+      await button("Show figures").click();
+      await stations.getByRole("link", { name: /Download MP protocol CSV/ }).waitFor();
     }
     assert.deepEqual(errors, []);
     await context.close();

@@ -8,6 +8,7 @@ import {
 } from "./ui/collapsible";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { Status } from "./patterns";
+import { KeyValueList } from "./workspace-shell";
 
 type EvidenceAction = { label: string; open: () => void };
 export type Evidence = {
@@ -58,25 +59,19 @@ export function EvidencePanel({ evidence: e }: { evidence: Evidence }) {
         )}
       </CollapsibleTrigger>
       <CollapsibleContent className="m-evidence-body">
-        <dl>
-          {[
-            ["Source", e.source],
-            ["Access", e.access],
-            ["Verification", e.verification],
-            ["Freshness", e.freshness],
-            ["Observation", e.observed || "Date unknown"],
-            ["Method", e.method],
-            ["Limitations", limitations],
-          ].map(
-            ([name, value]) =>
-              value && (
-                <div key={name}>
-                  <dt>{name}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ),
-          )}
-        </dl>
+        <KeyValueList
+          rows={(
+            [
+              ["Source", e.source],
+              ["Access", e.access],
+              ["Verification", e.verification],
+              ["Freshness", e.freshness],
+              ["Observation", e.observed || "Date unknown"],
+              ["Method", e.method],
+              ["Limitations", limitations],
+            ] as [string, string][]
+          ).filter(([, value]) => Boolean(value))}
+        />
         {available && e.actions && e.actions.length > 0 && (
           <div className="m-evidence-actions">
             {e.actions.map((action) => (

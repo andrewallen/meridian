@@ -17,6 +17,7 @@ import {
   echartsRadar,
   echartsScatter,
   formatNumber,
+  useRecords,
   type AnalyticalInteractionId,
   type EChartCatalogEntry,
   type EChartTheme,
@@ -484,10 +485,10 @@ function catalogRecord(entry: EChartCatalogEntry): RecordItem {
 }
 
 const stationNodes = [
-  { id: "pier", name: "Moonlight Pier", x: 60, y: 80, series: 1, detail: "Primary pier station" },
-  { id: "bay", name: "Lantern Bay", x: 60, y: 210, series: 2, detail: "Sheltered bay station" },
-  { id: "west", name: "West Beach", x: 240, y: 210, series: 3, detail: "Open shoreline station" },
-  { id: "lab", name: "Coastal Lab", x: 420, y: 145, series: 4, detail: "Central analysis lab" },
+  { id: "pier", name: "Moonlight Pier", short: "Moonlight\nPier", x: 76, y: 78, nx: 72, ny: 54, series: 1, detail: "Primary pier station" },
+  { id: "bay", name: "Lantern Bay", short: "Lantern\nBay", x: 76, y: 206, nx: 212, ny: 54, series: 2, detail: "Sheltered bay station" },
+  { id: "west", name: "West Beach", short: "West\nBeach", x: 256, y: 206, nx: 72, ny: 216, series: 3, detail: "Open shoreline station" },
+  { id: "lab", name: "Coastal Lab", short: "Coastal\nLab", x: 432, y: 142, nx: 212, ny: 216, series: 4, detail: "Central analysis lab" },
 ] as const;
 
 const stationLinks = [
@@ -499,6 +500,7 @@ const stationLinks = [
 ] as const;
 
 function StationNetworkChart({ concealed }: { concealed?: boolean }) {
+  const { show } = useRecords();
   const table = useMemo(
     () => ({
       headers: ["From", "To", "Transfer"],
@@ -535,8 +537,40 @@ function StationNetworkChart({ concealed }: { concealed?: boolean }) {
       height={280}
       table={table}
       readings={readings}
-      note="Built with EChart and tree-shakeable echartsGraph parts for deterministic directed and cyclic networks."
-      option={(theme: EChartTheme) => ({
+      onSelect={(id) => {
+        const node = stationNodes.find((n) => n.id === id);
+        if (!node) return;
+        const outbound = stationLinks.filter((l) => l.source === node.id);
+        show(
+          {
+            id: "network-" + node.id,
+            title: node.name,
+            context: "Coastal transfer network · EChart onSelect",
+            value: node.detail,
+            source: "Station network · 2026",
+            details: (
+              <p>
+                {outbound.length
+                  ? "Outbound transfers: " +
+                    outbound
+                      .map(
+                        (l) =>
+                          (stationNodes.find((n) => n.id === l.target)?.name ?? l.target) +
+                          " (" +
+                          l.label +
+                          ")",
+                      )
+                      .join(", ") +
+                    "."
+                  : "Receives monthly sample returns from all three coastal monitoring stations."}
+              </p>
+            ),
+          },
+          "dialog",
+        );
+      }}
+      note="Built with EChart and tree-shakeable echartsGraph parts. Click a node or press Enter to inspect its transfers."
+      option={(theme: EChartTheme, { narrow }) => ({
         tooltip: {
           ...theme.tooltip,
           trigger: "item",
@@ -562,8 +596,12 @@ function StationNetworkChart({ concealed }: { concealed?: boolean }) {
             type: "graph",
             layout: "none",
             roam: false,
+            left: narrow ? 56 : 74,
+            right: narrow ? 56 : 74,
+            top: narrow ? 32 : 30,
+            bottom: narrow ? 32 : 30,
             symbol: "roundRect",
-            symbolSize: [122, 34],
+            symbolSize: narrow ? [96, 42] : [122, 34],
             edgeSymbol: ["none", "arrow"],
             edgeSymbolSize: [4, 8],
             label: {
@@ -572,6 +610,7 @@ function StationNetworkChart({ concealed }: { concealed?: boolean }) {
               fontFamily: theme.font,
               fontSize: 12,
               fontWeight: 500,
+              lineHeight: 15,
             },
             lineStyle: {
               color: theme.muted,
@@ -580,9 +619,9 @@ function StationNetworkChart({ concealed }: { concealed?: boolean }) {
             },
             data: stationNodes.map((node) => ({
               id: node.id,
-              name: node.name,
-              x: node.x,
-              y: node.y,
+              name: narrow ? node.short : node.name,
+              x: narrow ? node.nx : node.x,
+              y: narrow ? node.ny : node.y,
               itemStyle: {
                 color: theme.paper,
                 borderColor: theme.series[(node.series - 1) % 7],
@@ -599,6 +638,8 @@ function StationNetworkChart({ concealed }: { concealed?: boolean }) {
     />
   );
 }
+
+const liveAdditions = new Set(["radar", "boxplot", "graph"]);
 
 export function EChartsAdditions({ masked }: { masked: boolean }) {
   const [specimen, setSpecimen] = useState("Radar profile");
@@ -699,13 +740,28 @@ export function EChartsAdditions({ masked }: { masked: boolean }) {
             },
             {
               label: "Availability",
-              value: (entry) => (entry.status === "built-in" ? "Built-in" : "Addition"),
+              value: (entry) =>
+                entry.status === "built-in"
+                  ? "Built-in"
+                  : liveAdditions.has(entry.id)
+                    ? "Live addition"
+                    : "Addition (reference)",
               format: (_, entry) => (
                 <Status
                   quiet={entry.status === "built-in"}
-                  tone={entry.status === "built-in" ? "ok" : "info"}
+                  tone={
+                    entry.status === "built-in"
+                      ? "ok"
+                      : liveAdditions.has(entry.id)
+                        ? "info"
+                        : "neutral"
+                  }
                 >
-                  {entry.status === "built-in" ? "Built-in" : "Addition"}
+                  {entry.status === "built-in"
+                    ? "Built-in"
+                    : liveAdditions.has(entry.id)
+                      ? "Live addition"
+                      : "Addition"}
                 </Status>
               ),
             },
