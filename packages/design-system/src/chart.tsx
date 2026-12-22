@@ -400,7 +400,9 @@ function Plot({ spec, label, size, amount, axis, selected, onSelect, root, setRo
       textStyle: { fontFamily: tokens.font },
       ...draw(spec, { t: tokens, narrow, readings, root, selected, amount, axis, selectable: !!onSelect,
         part: (id) => latest.current.find((r) => r.id === id),
-        motion: { animation: !quiet, animationDurationUpdate: opening },
+        // A drawer transition can resize a treemap twice. An in-flight
+        // drill can otherwise put the first width back after the final resize.
+        motion: { animation: !quiet && !narrow, animationDurationUpdate: opening },
       }),
     }, spec.kind === "movement" ? { notMerge: true } : { replaceMerge: ["series"] });
     if (parts) {

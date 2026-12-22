@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { AxeBuilder } from "@axe-core/playwright";
 import { openBrowser } from "./browser.mjs";
 
-// The household page and the engine behind it: reconciled figures, pointer and
+// The funding page and chart engine cover reconciled figures, pointer and
 // keyboard reading, drilling, cross-filtering, masking, themes and narrow width.
 const url = new URL("../dist/index.html#finance", import.meta.url).href;
 const browser = await openBrowser();
@@ -258,7 +258,20 @@ async function themed() {
   await page.getByRole("button", { name: /light/i }).first().click();
   await drawn(parts, "Core endowment");
   await page.setViewportSize({ width: 390, height: 844 });
+  // The sidebar becomes a drawer in a separate layout pass. A stale drill
+  // animation used to revert the chart to the temporary, much narrower plot.
+  await page.waitForFunction(el => {
+    const svg = el.querySelector("svg");
+    return svg && el.clientWidth > 300 && el.clientWidth < 390 && svg.clientWidth === el.clientWidth;
+  }, await slider.elementHandle());
   await drawn(parts, "Core endowment");
+  const labels = await slider.locator("svg text").allTextContents();
+  for (const text of ["Research fellowship", "£128k", "£86k"])
+    assert.ok(labels.includes(text), text + " after the sidebar becomes a drawer: " + labels.join(", "));
+  await page.setViewportSize({ width: 320, height: 740 });
+  await drawn(parts, "Core endowment");
+  await slider.press("Backspace");
+  await drawn(parts, "Endowment");
   assert.deepEqual(errors, []);
   await page.close();
 }
@@ -266,7 +279,7 @@ try {
   const runs = await Promise.allSettled([reconciled(), explored(), masked(1440, "dark"), masked(390, "light"), masked(320, "dark"), themed()]);
   const failed = runs.filter((run) => run.status === "rejected").map((run) => run.reason);
   if (failed.length) throw new AggregateError(failed, failed.map((e) => e.stack).join("\n\n"));
-  console.log("Household figures reconcile; charts read, drill, filter, zoom, mask and follow the theme");
+  console.log("Observatory funding reconciles. Chart reading, drill, filters, zoom, masking, theme and resize passed.");
 } finally {
   await browser.close();
 }
