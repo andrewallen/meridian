@@ -929,3 +929,127 @@
   background: color-mix(in srgb, var(--accent) 9%, var(--paper));
 }
 .frame tr[data-linked] > :first-child { box-shadow: inset 3px 0 var(--accent); }
+
+/* Governed external links, structured Markdown documents and snapshot diffs. */
+.frame .m-ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+.frame .m-ext-link:hover { opacity: 0.85; }
+.frame .m-ext-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.frame .m-ext-link-plain { color: var(--muted); }
+
+.frame .m-doc {
+  display: grid;
+  gap: 12px;
+  color: var(--ink);
+  font-size: var(--m-body-size, 1rem);
+  line-height: 1.55;
+  min-width: 0;
+}
+.frame .m-doc > :is(p, ul, ol, blockquote) {
+  max-width: 65ch;
+  margin: 0;
+}
+.frame .m-doc :is(strong, b, th) { font-weight: 600; }
+.frame .m-doc > :is(h2, h3, h4, h5, h6) {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-weight: 600;
+  max-width: 65ch;
+}
+.frame .m-doc > h2 { font-size: var(--m-section-size, 1.125rem); line-height: 1.35; }
+.frame .m-doc > h3 { font-size: var(--m-body-size, 1rem); line-height: 1.4; }
+.frame .m-doc > :is(h4, h5, h6) { font-size: var(--m-ui-size, 0.875rem); line-height: 1.4; color: var(--muted); }
+.frame .m-doc > :is(ul, ol) { padding-inline-start: 1.35rem; display: grid; gap: 4px; }
+.frame .m-doc > blockquote {
+  border-inline-start: 2px solid var(--line);
+  padding-inline-start: 14px;
+  color: var(--muted);
+  display: grid;
+  gap: 6px;
+}
+.frame .m-doc > hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.frame .m-doc code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--m-ui-size, 0.875rem);
+  background: var(--hover);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.frame .m-doc-code {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--base);
+  overflow-x: auto;
+  font-size: var(--m-meta-size, 0.8125rem);
+  line-height: 1.5;
+}
+.frame .m-doc-code code { background: none; padding: 0; font-size: inherit; }
+.frame .m-doc-table {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.frame .m-doc-table :is(th, td)[data-align="right"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.frame .m-doc-table :is(th, td)[data-align="center"] { text-align: center; }
+.frame .m-doc-source {
+  display: inline-flex;
+  min-height: 0;
+  height: auto;
+  padding: 0 2px;
+  vertical-align: baseline;
+}
+.frame .m-doc-concealed {
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: var(--m-ui-size, 0.875rem);
+}
+
+.frame .m-diff-wrap { display: grid; gap: 8px; min-width: 0; }
+.frame .m-diff-summary {
+  color: var(--muted);
+  font-size: var(--m-meta-size, 0.8125rem);
+}
+.frame .m-diff {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  overflow: auto;
+  max-height: 32rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--m-compact-size, 0.75rem);
+  line-height: 1.55;
+}
+.frame .m-diff-line {
+  padding: 1px 12px;
+  white-space: pre;
+  color: var(--ink);
+}
+.frame .m-diff-line[data-diff="add"] {
+  background: color-mix(in srgb, var(--ok) 12%, var(--paper));
+}
+.frame .m-diff-line[data-diff="del"] {
+  background: color-mix(in srgb, var(--red) 12%, var(--paper));
+}
+.frame .m-diff-line[data-diff="hdr"] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  color: var(--muted);
+  font-weight: 600;
+}

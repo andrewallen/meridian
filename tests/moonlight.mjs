@@ -32,6 +32,7 @@ const coverage = {
     "Disclosure",
     "Analytical interactions",
     "Additional ECharts",
+    "Document",
   ],
   "#history": ["Timeline"],
   "#configuration": [

@@ -74,10 +74,10 @@ for (const file of program
 const policy = {
   "index.ts": {
     Standard:
-      "About Actions AllocationBar ApplicationFrame BooleanField BrandMark BreadcrumbTrail Button Chart ChartGroup CollapsibleSection CommandSearch ComparisonChart DataTable EChart EntityLink Feedback FormField GroupedList HelpTip IconButton IntervalBar KeyValueList LinkedViews Matrix MetricBand Notice PageNav Panel PopoverPanel PrivacyScope ProportionalBar ProtectedField RadioField RangeSlider RecordPreview RecordWorkspace RelationshipDiagram SankeyDiagram ScatterPlot SearchInput SearchTrigger SegmentedTabs SelectMenu Status TargetBar Timeline notify ToggleChoice Trend WaterfallChart WorkspaceGrid WorkspaceSettings WorkspaceSidebar WorkspaceToolbar",
+      "About Actions AllocationBar ApplicationFrame BooleanField BrandMark BreadcrumbTrail Button Chart ChartGroup CollapsibleSection CommandSearch ComparisonChart DataTable DiffView DocumentView EChart EntityLink ExternalLink Feedback FormField GroupedList HelpTip IconButton IntervalBar KeyValueList LinkedViews Matrix MetricBand Notice PageNav Panel PopoverPanel PrivacyScope ProportionalBar ProtectedField RadioField RangeSlider RecordPreview RecordWorkspace RelationshipDiagram SankeyDiagram ScatterPlot SearchInput SearchTrigger SegmentedTabs SelectMenu Status TargetBar Timeline notify ToggleChoice Trend WaterfallChart WorkspaceGrid WorkspaceSettings WorkspaceSidebar WorkspaceToolbar",
     Composed: "DetailSummary Modal WorkspaceNavigation WorkspacePage",
     Support:
-      "analyticalInteractions echartsBoxplot echartsCatalog echartsRadar echartsScatter formatDate formatNumber useAppearance usePrivacy useRecords useWorkspaceHelp",
+      "analyticalInteractions echartsAxisPointer echartsBar echartsBoxplot echartsBrush echartsCalendar echartsCandlestick echartsCatalog echartsChord echartsDataset echartsDataZoom echartsEffectScatter echartsFunnel echartsGauge echartsGraph echartsHeatmap echartsLegend echartsLine echartsMarks echartsParallel echartsPictorialBar echartsPie echartsPolar echartsRadar echartsSankey echartsScatter echartsSingleAxis echartsSunburst echartsThemeRiver echartsTitle echartsTree echartsTreemap echartsVisualMap formatDate formatNumber useAppearance usePrivacy useRecords useWorkspaceHelp",
   },
 };
 const lines = [

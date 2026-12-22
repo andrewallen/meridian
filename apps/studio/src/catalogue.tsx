@@ -36,7 +36,10 @@ import {
   Chart,
   ChartGroup,
   DataTable,
+  DiffView,
+  DocumentView,
   EntityLink,
+  ExternalLink,
   Feedback,
   FormField,
   GroupedList,
@@ -201,7 +204,13 @@ function StationLink({ log }: { log: RecordItem }) {
     ]} />
   </div>
     <CollapsibleSection summary="Direct link">
-      <EntityLink label="Survey log" sub="Source reference" icon={<FileText />} onOpen={() => show(source, "dialog")} />
+      <div className="m-showcase-grid">
+        <EntityLink label="Survey log" sub="Source reference" icon={<FileText />} onOpen={() => show(source, "dialog")} />
+        <div className="m-showcase-row">
+          <ExternalLink href="https://example.org/coastal-protocol">Collection handbook</ExternalLink>
+          <ExternalLink href="/example-return.csv" download="moonlight-return.csv">Download sample CSV</ExternalLink>
+        </div>
+      </div>
     </CollapsibleSection>
   </>;
 }
@@ -1137,6 +1146,45 @@ const entries = (
       />,
     ],
     ["Timeline", "history chronology harbour works milestones", <History masked={masked} />, true],
+    [
+      "Document",
+      "markdown prose report diff comparison source link",
+      <div className="m-showcase-grid">
+        <DocumentView
+          label="Fictional field protocol"
+          concealed={false}
+          markdown={[
+            "## Moonlight Pier field notes",
+            "Record readings on the **high-tide window** and keep [station logs](station-log.csv) alongside the [coastal handbook](https://example.org/coastal-protocol).",
+            "",
+            "| Station | Cadence | Target |",
+            "| --- | --- | ---: |",
+            "| Moonlight Pier | Monthly | " + (masked ? "Masked" : "20") + " |",
+            "| Lantern Bay | Monthly | " + (masked ? "Masked" : "15") + " |",
+          ].join("\n")}
+          resolveLink={(href) =>
+            href.endsWith(".csv")
+              ? { kind: "source", path: href }
+              : href.startsWith("https://")
+                ? { kind: "external", href }
+                : null
+          }
+          onReveal={(path) => notify("Source requested", { detail: path, tone: "info" })}
+        />
+        <DiffView
+          label="Protocol revision diff"
+          concealed={masked}
+          summary="Comparing May 2026 → June 2026 (+1 / −1 line)"
+          lines={[
+            "@@ -1,3 +1,3 @@",
+            " Station: Moonlight Pier",
+            "-Target samples: 18 per month",
+            "+Target samples: 20 per month",
+          ]}
+        />
+      </div>,
+      true,
+    ],
   ],
   Charts: [
     [

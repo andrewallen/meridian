@@ -7,7 +7,10 @@ import {
   BreadcrumbTrail,
   Button,
   CollapsibleSection,
+  DiffView,
+  DocumentView,
   EntityLink,
+  ExternalLink,
   Feedback,
   FormField,
   GroupedList,
@@ -310,6 +313,28 @@ export function Stations({ masked }: { masked: boolean }) {
                   ],
                 ]}
               />
+              <CollapsibleSection summary="Protocol notes and revision diff">
+                <div className="m-showcase-grid">
+                  <DocumentView
+                    label={site.name + " protocol"}
+                    markdown={[
+                      "### " + site.name + " · " + site.code,
+                      site.method + " Consult the [coastal handbook](https://example.org/coastal-protocol) before changing calibration intervals.",
+                    ].join("\n")}
+                  />
+                  <ExternalLink href="https://example.org/coastal-protocol">Open coastal handbook</ExternalLink>
+                  <DiffView
+                    label={site.name + " protocol diff"}
+                    concealed={masked}
+                    summary="Revision 2026-05 → 2026-06"
+                    lines={[
+                      "@@ -1,2 +1,2 @@",
+                      "-Calibration check: quarterly",
+                      "+Calibration check: monthly before deployment",
+                    ]}
+                  />
+                </div>
+              </CollapsibleSection>
             </section>
           </>
         )}

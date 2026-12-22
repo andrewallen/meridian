@@ -10,7 +10,7 @@ For offline use, download `Meridian-Studio.html` from the [latest release](https
 
 ## Review in Studio
 
-Use the [walkthrough](REVIEW.md) to compare all 47 entries with the integrated Moonlight Pier Coastal Observatory review and its Observatory funding chapter. Expand the scenario controls within a chart or try **Prepare a handover** for the form controls.
+Use the [walkthrough](REVIEW.md) to compare all 48 entries with the integrated Moonlight Pier Coastal Observatory review and its Observatory funding chapter. Expand the scenario controls within a chart or try **Prepare a handover** for the form controls.
 
 Start in the **component catalogue**. Search for an analytical interaction (Compare, Trace, Explain, Explore, Investigate), a component, or an ECharts addition and try it in isolation. Switch to the **Example** view (`#example`) to explore the integrated fictional Moonlight Pier Coastal Observatory annual review, including its reconciled **Observatory funding** chapter (`#finance`). Switch themes and resize the browser to review the layout.
 
@@ -24,7 +24,7 @@ Search for **sparkline** to try compact, line, area and interactive presentation
 
 ## Build an independent application
 
-Meridian 3.1.0 includes the same `WorkspacePage` and `WorkspaceSettings` used in Studio’s [Moonlight Pier example](https://andrewallen.github.io/meridian/#example). Download `Meridian-Source-3.1.0.tar.gz` and `SHA256SUMS` from the [3.1.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v3.1.0) and verify the archive before extracting it.
+Meridian 3.2.0 includes the same `WorkspacePage` and `WorkspaceSettings` used in Studio’s [Moonlight Pier example](https://andrewallen.github.io/meridian/#example), alongside governed `ExternalLink`, `DocumentView`, `DiffView`, and the full set of tree-shakeable native Apache ECharts part bundles. Download `Meridian-Source-3.2.0.tar.gz` and `SHA256SUMS` from the [3.2.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v3.2.0) and verify the archive before extracting it.
 
 Start with the [portable starter](PORTABLE.md#start-a-page). Extract the reviewed source into `meridian/` in a new project, run `node meridian/tools/start.mjs`, then `npm install` and `npm run build`. The starter installs Meridian as a local package. It provides the shell, shared Settings and an editable page with summary, trend and register. Use the [interaction guide](PORTABLE.md#choose-an-interaction) to adapt it to the question. Keep application work outside this repository.
 

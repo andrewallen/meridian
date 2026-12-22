@@ -109,6 +109,7 @@ const files = [
   "src/engine.tsx",
   "src/table-model.ts",
   "src/patterns.tsx",
+  "src/document.tsx",
   "src/theme.css",
   "src/workspace.tsx",
   "src/workspace.css",

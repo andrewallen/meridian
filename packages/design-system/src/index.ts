@@ -19,6 +19,15 @@ export {
   ProtectedField,
   Status,
 } from "./patterns";
+export {
+  ExternalLink,
+  DocumentView,
+  DiffView,
+  type ExternalLinkProps,
+  type DocumentLinkTarget,
+  type DocumentViewProps,
+  type DiffViewProps,
+} from "./document";
 export { Button, CommandSearch } from "./controls";
 export {
   BooleanField,
@@ -65,9 +74,37 @@ export {
   type EChartPart,
 } from "./echart";
 export {
-  echartsRadar,
+  echartsAxisPointer,
+  echartsBar,
   echartsBoxplot,
+  echartsBrush,
+  echartsCalendar,
+  echartsCandlestick,
+  echartsChord,
+  echartsDataset,
+  echartsDataZoom,
+  echartsEffectScatter,
+  echartsFunnel,
+  echartsGauge,
+  echartsGraph,
+  echartsHeatmap,
+  echartsLegend,
+  echartsLine,
+  echartsMarks,
+  echartsParallel,
+  echartsPictorialBar,
+  echartsPie,
+  echartsPolar,
+  echartsRadar,
+  echartsSankey,
   echartsScatter,
+  echartsSingleAxis,
+  echartsSunburst,
+  echartsThemeRiver,
+  echartsTitle,
+  echartsTree,
+  echartsTreemap,
+  echartsVisualMap,
 } from "./echart-parts";
 export {
   analyticalInteractions,

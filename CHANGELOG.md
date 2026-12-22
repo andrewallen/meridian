@@ -1,5 +1,12 @@
 # Meridian changes
 
+## 3.2.0 · 22 December 2026
+
+- Export the full set of tree-shakeable native Apache ECharts part bundles in `echart-parts.ts` (`echartsLine`, `echartsBar`, `echartsScatter`, `echartsEffectScatter`, `echartsPie`, `echartsRadar`, `echartsBoxplot`, `echartsCandlestick`, `echartsFunnel`, `echartsGauge`, `echartsGraph`, `echartsSankey`, `echartsTree`, `echartsTreemap`, `echartsSunburst`, `echartsHeatmap`, `echartsParallel`, `echartsPolar`, `echartsCalendar`, `echartsThemeRiver`, `echartsPictorialBar`, `echartsChord`, plus standard component bundles `echartsDataZoom`, `echartsMarks`, `echartsVisualMap`, `echartsLegend`, `echartsTitle`, `echartsDataset`, `echartsAxisPointer`, `echartsBrush`, `echartsSingleAxis`). Unused exports are tree-shaken to zero bytes while custom/graphic renderers remain excluded.
+- Add `ExternalLink` for governed external URLs (`https:` by default, `noopener noreferrer`, opt-in `allowHttp`) and same-origin or `blob:` file downloads without authoring raw anchor elements in consumer code.
+- Add `DocumentView` (offline pure-React Markdown renderer in Meridian typography and `Table` primitives, zero `dangerouslySetInnerHTML`, consumer-controlled `resolveLink` and `onReveal` callbacks) and `DiffView` (accessible line-level unified diff presentation).
+- Add a live `echartsGraph` coastal station network specimen to Studio’s Additional ECharts entry, plus Document & ExternalLink specimens across Studio’s catalogue and Moonlight Pier survey.
+
 ## 3.1.0 · 22 December 2026
 
 - Add `WorkspacePage` and `WorkspaceSettings` to the public API. Studio and the independent starter share the page layout and settings. Pages can omit the scope, summary or actions.

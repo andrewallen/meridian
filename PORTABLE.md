@@ -1,15 +1,15 @@
 # Meridian · Portable design specification
 
-This is the application contract for the matching Meridian 3.1.0 source snapshot. Use the [design contract](DESIGN.md) for behaviour, the [inventory](COVERAGE.md) for available props and the [Studio walkthrough](REVIEW.md) for working examples. Identify builds by checksum as well as version.
+This is the application contract for the matching Meridian 3.2.0 source snapshot. Use the [design contract](DESIGN.md) for behaviour, the [inventory](COVERAGE.md) for available props and the [Studio walkthrough](REVIEW.md) for working examples. Identify builds by checksum as well as version.
 
 ## Start a page
 
-For a new React 19 and TypeScript application use a new directory with Node 22.13+ or 24+ and npm. Obtain Meridian-Source-3.1.0.tar.gz and the matching SHA256SUMS from an approved source. Compare the archive's SHA-256 with the trusted entry **before extraction**. The following commands assume the archive is in the current directory.
+For a new React 19 and TypeScript application use a new directory with Node 22.13+ or 24+ and npm. Obtain Meridian-Source-3.2.0.tar.gz and the matching SHA256SUMS from an approved source. Compare the archive's SHA-256 with the trusted entry **before extraction**. The following commands assume the archive is in the current directory.
 
 ```sh
-shasum -a 256 Meridian-Source-3.1.0.tar.gz
+shasum -a 256 Meridian-Source-3.2.0.tar.gz
 mkdir meridian
-tar -xzf Meridian-Source-3.1.0.tar.gz -C meridian
+tar -xzf Meridian-Source-3.2.0.tar.gz -C meridian
 node meridian/tools/start.mjs
 npm install
 npm run build
@@ -82,9 +82,9 @@ Coarse pointers raise `--control` to at least 40px and in-page icon/labelled act
 | Task | Component | Notes |
 |---|---|---|
 | Application frame & navigation |  `ApplicationFrame`, `RecordWorkspace`, `WorkspacePage`, `WorkspaceSettings`, `WorkspaceNavigation`, `WorkspaceSidebar`, `WorkspaceToolbar`, `BrandMark`, `SearchTrigger` | `RecordWorkspace` adds record previews, inspector docking, and focus return. Use `useWorkspaceHelp()` to toggle page help from descendants. |
-| Actions & search | `Button`, `IconButton`, `Actions`, `CommandSearch`, `EntityLink`, `BreadcrumbTrail`, `PageNav` | `Button` accepts `emphasis` (`primary`, `secondary`, `text`, `icon`, `destructive`). `CommandSearch` runs in a native top-layer `<dialog>`. |
+| Actions & search | `Button`, `IconButton`, `Actions`, `CommandSearch`, `EntityLink`, `ExternalLink`, `BreadcrumbTrail`, `PageNav` | `Button` accepts `emphasis` (`primary`, `secondary`, `text`, `icon`, `destructive`). `ExternalLink` governs safe external URLs (`https:` by default) and same-origin/blob downloads. `CommandSearch` runs in a native top-layer `<dialog>`. |
 | Inputs & filters | `FormField`, `BooleanField`, `RadioField`, `SelectMenu`, `ToggleChoice`, `RangeSlider`, `SearchInput`, `SegmentedTabs` | `FormField` supports `multiline`, `hint`, and `error`. `SelectMenu` supports optional semantic swatches. |
-| Information & status | `Panel`, `WorkspaceGrid`, `MetricBand`, `KeyValueList`, `GroupedList`, `Timeline`, `Status`, `CollapsibleSection`, `About` | `About` takes `version`, `meridian`, `environment`, optional `contract` and optional `project` (only `https:` links become anchors). |
+| Information & status | `Panel`, `WorkspaceGrid`, `MetricBand`, `KeyValueList`, `GroupedList`, `Timeline`, `DocumentView`, `DiffView`, `Status`, `CollapsibleSection`, `About` | `DocumentView` renders offline Markdown strictly as React elements in Meridian typography and tables (`resolveLink`, `onReveal`). `DiffView` renders accessible unified diffs. `About` takes `version`, `meridian`, `environment`, optional `contract` and optional `project` (only `https:` links become anchors). |
 | Tables | `DataTable` | Simple or `advanced` mode with search, multi-sort, grouping, pinning, column resize and `onFilteredKeys`. |
 | Overlays & feedback | `Modal`, `PopoverPanel`, `RecordPreview`, `DetailSummary`, `HelpTip`, `Notice`, `Feedback`, `notify` | `Modal` uses native `<dialog>` with optional `side`, `docked`, `wide`, `allowBackground` and `initialWidth`. `notify()` targets the `ApplicationFrame` toaster. |
 
@@ -97,7 +97,7 @@ Compose native Apache ECharts series with Meridian tokens, coordinated tooltips,
 | `Trend` | Ordered time series (`default`, `analytical`, `interactive`, `compact`), missing-value gaps, optional reference line, `pointPreview` and `keys` for `LinkedViews`. |
 | `ComparisonChart` | Signed or additive (`grouped`, `stacked`, `percentage`) period comparisons with optional target reference and `pointPreview`. |
 | `Chart` | Explorable ECharts view covering six questions via `kind`: `history` (stacked area with events & zoom), `projection` (fan range), `movement` (waterfall), `flow` (Sankey), `composition` (drillable treemap), and `calendar` (daily heatmap). |
-| `EChart` | Governed Apache ECharts extension surface for additional native ECharts chart types (radar, boxplot, pie, polar, funnel, graph, sunburst, candlestick, etc.). Pass `label`, `option(theme, { narrow, dark })`, `table`, `readings` and tree-shakeable `parts` (`echartsRadar`, `echartsBoxplot`, `echartsScatter`, with additional part bundles supplied centrally by Meridian). Automatically applies live theme tokens, dark-mode and reduced-motion enforcement, single-tooltip coordination, keyboard reading, `View data` table and full removal while `concealed`. Consult `analyticalInteractions` (`Compare`, `Trace`, `Explain`, `Explore`, `Investigate`) and `echartsCatalog`. |
+| `EChart` | Governed Apache ECharts extension surface for all standard native ECharts chart types (graph, radar, boxplot, pie, polar, funnel, sunburst, candlestick, gauge, tree, treemap, heatmap, parallel, calendar, chord, etc.). Pass `label`, `option(theme, { narrow, dark })`, `table`, `readings` and tree-shakeable `parts` (`echartsGraph`, `echartsRadar`, `echartsBoxplot`, `echartsPie`, `echartsPolar`, `echartsFunnel`, `echartsCandlestick`, `echartsSunburst`, `echartsParallel`, and all standard native ECharts bundles exported from `@meridian/design-system`). Automatically applies live theme tokens, dark-mode and reduced-motion enforcement, single-tooltip coordination, keyboard reading, `View data` table and full removal while `concealed`. Consult `analyticalInteractions` (`Compare`, `Trace`, `Explain`, `Explore`, `Investigate`) and `echartsCatalog`. |
 | `WaterfallChart` | Opening-to-closing bridge with signed steps, subtotals, provisional steps and `pointPreview`. |
 | `SankeyDiagram` | Named nodes and quantified flows with `pointPreview`. Use arrow keys to read nodes and forward links, Home or End to jump, and Enter or Space to inspect. |
 | `ScatterPlot` | Labelled x/y observations with optional bubble size, target guides, `missingNote` and `pointPreview`. |

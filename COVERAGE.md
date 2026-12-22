@@ -6,7 +6,7 @@ Standard entries require a live catalogue binding. Composed entries run in recor
 
 The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.
 
-## index.ts · 70 runtime exports
+## index.ts · 101 runtime exports
 
 | Export | Role | Catalogue | Moonlight Pier | No direct binding |
 |---|---|---|---|---|
@@ -26,12 +26,43 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `ComparisonChart` | Standard | aLabel, arrangement, bColor, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aLabel, arrangement, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aColor, concealed, height, onSelect |
 | `DataTable` | Standard | advanced, columnControls, columns, concealed, filters, key, label, linkKey, onClearFilters, onFilteredKeys, onInspect, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | advanced, columnControls, columns, compactOrder, concealed, featureOptions, filters, key, label, linkKey, onClearFilters, onFilteredKeys, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | — |
 | `DetailSummary` | Composed | — | — | context, source, status, value |
+| `DiffView` | Standard | concealed, label, lines, summary | concealed, label, lines, summary | — |
+| `DocumentView` | Standard | concealed, label, markdown, onReveal, resolveLink | label, markdown | — |
 | `EChart` | Standard | concealed, height, label, legend, note, option, parts, readings, table | concealed, height, label, legend, note, option, parts, readings, table | onSelect, signature, wide |
+| `echartsAxisPointer` | Support | — | — | — |
+| `echartsBar` | Support | — | — | — |
 | `echartsBoxplot` | Support | — | — | — |
+| `echartsBrush` | Support | — | — | — |
+| `echartsCalendar` | Support | — | — | — |
+| `echartsCandlestick` | Support | — | — | — |
 | `echartsCatalog` | Support | — | — | — |
+| `echartsChord` | Support | — | — | — |
+| `echartsDataset` | Support | — | — | — |
+| `echartsDataZoom` | Support | — | — | — |
+| `echartsEffectScatter` | Support | — | — | — |
+| `echartsFunnel` | Support | — | — | — |
+| `echartsGauge` | Support | — | — | — |
+| `echartsGraph` | Support | — | — | — |
+| `echartsHeatmap` | Support | — | — | — |
+| `echartsLegend` | Support | — | — | — |
+| `echartsLine` | Support | — | — | — |
+| `echartsMarks` | Support | — | — | — |
+| `echartsParallel` | Support | — | — | — |
+| `echartsPictorialBar` | Support | — | — | — |
+| `echartsPie` | Support | — | — | — |
+| `echartsPolar` | Support | — | — | — |
 | `echartsRadar` | Support | — | — | — |
+| `echartsSankey` | Support | — | — | — |
 | `echartsScatter` | Support | — | — | — |
+| `echartsSingleAxis` | Support | — | — | — |
+| `echartsSunburst` | Support | — | — | — |
+| `echartsThemeRiver` | Support | — | — | — |
+| `echartsTitle` | Support | — | — | — |
+| `echartsTree` | Support | — | — | — |
+| `echartsTreemap` | Support | — | — | — |
+| `echartsVisualMap` | Support | — | — | — |
 | `EntityLink` | Standard | icon, label, onOpen, preview, sub | label, preview, sub | — |
+| `ExternalLink` | Standard | download, href | href | allowHttp, concealed, icon |
 | `Feedback` | Standard | kind, retry | kind, retry | — |
 | `formatDate` | Support | call | — | — |
 | `formatNumber` | Support | call | call | — |

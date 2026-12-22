@@ -13,6 +13,7 @@ import {
   analyticalInteractions,
   echartsBoxplot,
   echartsCatalog,
+  echartsGraph,
   echartsRadar,
   echartsScatter,
   formatNumber,
@@ -482,6 +483,123 @@ function catalogRecord(entry: EChartCatalogEntry): RecordItem {
   };
 }
 
+const stationNodes = [
+  { id: "pier", name: "Moonlight Pier", x: 60, y: 80, series: 1, detail: "Primary pier station" },
+  { id: "bay", name: "Lantern Bay", x: 60, y: 210, series: 2, detail: "Sheltered bay station" },
+  { id: "west", name: "West Beach", x: 240, y: 210, series: 3, detail: "Open shoreline station" },
+  { id: "lab", name: "Coastal Lab", x: 420, y: 145, series: 4, detail: "Central analysis lab" },
+] as const;
+
+const stationLinks = [
+  { source: "pier", target: "lab", label: "21 samples / mo" },
+  { source: "bay", target: "lab", label: "14 samples / mo" },
+  { source: "west", target: "lab", label: "9 samples / mo" },
+  { source: "pier", target: "bay", label: "Cross-check" },
+  { source: "bay", target: "pier", label: "Calibration share" },
+] as const;
+
+function StationNetworkChart({ concealed }: { concealed?: boolean }) {
+  const table = useMemo(
+    () => ({
+      headers: ["From", "To", "Transfer"],
+      rows: stationLinks.map((link) => [
+        stationNodes.find((n) => n.id === link.source)?.name ?? link.source,
+        stationNodes.find((n) => n.id === link.target)?.name ?? link.target,
+        link.label,
+      ]),
+    }),
+    [],
+  );
+  const readings = useMemo(
+    () =>
+      stationNodes.map((node, i) => ({
+        id: node.id,
+        title: node.name,
+        seriesIndex: 0,
+        dataIndex: i,
+        lines: [
+          ["Role", node.detail],
+          [
+            "Outbound links",
+            formatNumber(stationLinks.filter((l) => l.source === node.id).length),
+          ],
+        ] as [string, string][],
+      })),
+    [],
+  );
+  return (
+    <EChart
+      label="Coastal station transfer network"
+      concealed={concealed}
+      parts={echartsGraph}
+      height={280}
+      table={table}
+      readings={readings}
+      note="Built with EChart and tree-shakeable echartsGraph parts for deterministic directed and cyclic networks."
+      option={(theme: EChartTheme) => ({
+        tooltip: {
+          ...theme.tooltip,
+          trigger: "item",
+          formatter: (p: { dataType?: string; dataIndex?: number }) => {
+            if (p.dataType === "edge") {
+              const link = stationLinks[p.dataIndex ?? 0];
+              if (!link) return "";
+              return theme.card({
+                title:
+                  (stationNodes.find((n) => n.id === link.source)?.name ?? link.source) +
+                  " → " +
+                  (stationNodes.find((n) => n.id === link.target)?.name ?? link.target),
+                lines: [["Transfer", link.label]],
+              });
+            }
+            const item = readings[p.dataIndex ?? 0];
+            return item ? theme.card(item) : "";
+          },
+        },
+        series: [
+          {
+            id: "station-network",
+            type: "graph",
+            layout: "none",
+            roam: false,
+            symbol: "roundRect",
+            symbolSize: [122, 34],
+            edgeSymbol: ["none", "arrow"],
+            edgeSymbolSize: [4, 8],
+            label: {
+              show: true,
+              color: theme.ink,
+              fontFamily: theme.font,
+              fontSize: 12,
+              fontWeight: 500,
+            },
+            lineStyle: {
+              color: theme.muted,
+              width: 1.5,
+              curveness: 0.14,
+            },
+            data: stationNodes.map((node) => ({
+              id: node.id,
+              name: node.name,
+              x: node.x,
+              y: node.y,
+              itemStyle: {
+                color: theme.paper,
+                borderColor: theme.series[(node.series - 1) % 7],
+                borderWidth: 2,
+              },
+            })),
+            links: stationLinks.map((link) => ({
+              source: link.source,
+              target: link.target,
+            })),
+          },
+        ],
+      })}
+    />
+  );
+}
+
 export function EChartsAdditions({ masked }: { masked: boolean }) {
   const [specimen, setSpecimen] = useState("Radar profile");
   const [interaction, setInteraction] = useState("All");
@@ -512,7 +630,7 @@ export function EChartsAdditions({ masked }: { masked: boolean }) {
           <ToggleChoice
             className="m-gallery-options"
             label="EChart addition example"
-            options={["Radar profile", "Turnaround boxplot"]}
+            options={["Radar profile", "Turnaround boxplot", "Station network"]}
             value={specimen}
             onChange={setSpecimen}
           />
@@ -520,14 +638,18 @@ export function EChartsAdditions({ masked }: { masked: boolean }) {
       >
         {specimen === "Radar profile" ? (
           <StationProfileChart />
-        ) : (
+        ) : specimen === "Turnaround boxplot" ? (
           <TurnaroundBoxplotChart />
+        ) : (
+          <StationNetworkChart />
         )}
         {!masked && (
           <p>
             {specimen === "Radar profile"
               ? "Compare Moonlight Pier and Lantern Bay across five bounded operational indicators. Press Tab and arrow keys to read each station, or toggle View data for exact scores."
-              : "Compare quarterly lab turnaround quartiles against the three-day target without introducing a separate Boxplot component."}
+              : specimen === "Turnaround boxplot"
+                ? "Compare quarterly lab turnaround quartiles against the three-day target without introducing a separate Boxplot component."
+                : "Trace directed and cyclic transfers between monitoring stations and the central lab using native ECharts GraphChart."}
           </p>
         )}
       </ChartGroup>

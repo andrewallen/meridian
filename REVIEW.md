@@ -4,7 +4,7 @@ Review the Studio build matching your source snapshot. Open [Meridian Studio liv
 
 ## Scope
 
-The six catalogue groups cover 47 entries. The repository’s survey map pairs every entry with a working section or the shared shell, including the integrated Observatory funding chapter for Explorable chart. The catalogue isolates choices and frames charts by analytical interaction (**Compare**, **Trace**, **Explain**, **Explore**, **Investigate**). The observatory review applies them in one connected coastal narrative.
+The six catalogue groups cover 48 entries. The repository’s survey map pairs every entry with a working section or the shared shell, including the integrated Observatory funding chapter for Explorable chart. The catalogue isolates choices and frames charts by analytical interaction (**Compare**, **Trace**, **Explain**, **Explore**, **Investigate**). The observatory review applies them in one connected coastal narrative.
 
 [The generated inventory](COVERAGE.md) covers the single public API. Check it for the current export count, classifications and directly exercised options.
 
@@ -23,7 +23,7 @@ A new runtime export needs classification. A standard entry needs a catalogue bi
 | Information · Metric, Status and Progress | Survey summary and Data quality | Compare readings, trend and status. Expand metric states and switch between partial and missing. A missing reading should never appear as zero. |
 | Table | Sample register | Try 120 site checks, empty records and the separate inspect column in the catalogue. In the survey, filter, sort, group, page and open a sample. Confirm that a scrolled-away row dismisses its attached preview. |
 | List, Key-value list and Protected value | Monitoring stations | Open a station and reveal the demonstration PIN. Check automatic concealment and the countdown. |
-| Timeline | Fieldwork | Inspect a dated event, then switch to 2027 for the empty state. |
+| Timeline and Document | Fieldwork and Monitoring stations | Inspect a dated event, then switch to 2027 for the empty state. Read structured Markdown reports (`DocumentView`), follow governed links (`ExternalLink`) and review line-level snapshot diffs (`DiffView`). |
 | Charts · Analytical interactions and Additional ECharts | Survey summary and Monitoring stations · Station condition profile | Switch across Compare, Trace, Explain, Explore and Investigate in the catalogue, jump to the matching Moonlight Pier section, toggle Radar and Boxplot `EChart` additions, filter the Apache ECharts reference table, inspect an addition record and hide figures with Shift+M. |
 | Line and area chart, Bar chart, Allocation bar and Range bar | Monthly samples and Sample analysis | Compare the period picker and empty series in the catalogue. In the survey try monthly materials, seasonal targets, differences, alternative data conditions and collection windows. Compare a point with a clipped interval. |
 | Linked views | Monthly samples, Sample analysis, Monthly returns and Sample register | Point at a month in one chart or row and find it in the others. October should read as missing, not zero. Sort the table and shorten the period. The same month should stay marked. Open a record to keep its month marked. On a touch screen, close the record and compare the values. Hide figures and confirm that the charts drop their marks. |
