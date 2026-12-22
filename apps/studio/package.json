@@ -1,6 +1,6 @@
 {
   "name": "@meridian/studio",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "build": "npm run styles -w @meridian/design-system && tsc -p tsconfig.json && vite build && node ../../tests/notices.mjs --studio"
   },
   "dependencies": {
-    "@meridian/design-system": "3.3.0",
+    "@meridian/design-system": "3.4.0",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
