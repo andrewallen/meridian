@@ -941,7 +941,10 @@
   text-underline-offset: 3px;
   border-radius: 4px;
 }
-.frame .m-ext-link:hover { opacity: 0.85; }
+.frame .m-ext-link:hover {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
 .frame .m-ext-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

@@ -17,9 +17,30 @@ function safeExternalHref(href: string | null | undefined, allowHttp: boolean): 
 }
 
 function safeDownloadHref(href: string | null | undefined): string | undefined {
-  if (!href) return undefined;
-  if (/^\/(?!\/)[^\s]*$/.test(href)) return href;
-  if (/^blob:/i.test(href)) return href;
+  if (!href || /[\s\\]/.test(href) || /[\u0000-\u001F\u007F]/.test(href)) return undefined;
+  const loc = typeof window !== "undefined" ? window.location : undefined;
+  if (/^blob:/i.test(href)) {
+    try {
+      const url = new URL(href);
+      if (url.protocol !== "blob:") return undefined;
+      if (loc && loc.origin && url.origin !== loc.origin) return undefined;
+      return url.href;
+    } catch {
+      return undefined;
+    }
+  }
+  if (/^\/(?!\/)/.test(href)) {
+    if (loc && (loc.protocol === "http:" || loc.protocol === "https:")) {
+      try {
+        const resolved = new URL(href, loc.href);
+        if (resolved.origin !== loc.origin) return undefined;
+        return resolved.pathname + resolved.search + resolved.hash;
+      } catch {
+        return undefined;
+      }
+    }
+    return href;
+  }
   return undefined;
 }
 
@@ -59,6 +80,7 @@ export function ExternalLink({
         className="m-ext-link"
         href={safe}
         download={download === true ? "" : download}
+        referrerPolicy="no-referrer"
       >
         {children}
         {icon && <Download size={14} aria-hidden="true" />}
@@ -265,7 +287,7 @@ function defaultResolveLink(href: string): DocumentLinkTarget | null {
 }
 
 const inlinePattern =
-  /(`[^`]+`|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|\*[^*\n]+\*|_[^_\n]+_|\[([^\]]+)\]\(([^)]+)\))/g;
+  /(`[^`]+`|\*\*[^*\n]+\*\*|(?<![A-Za-z0-9])__[^_\n]+__(?![A-Za-z0-9])|~~[^~\n]+~~|\*[^*\n]+\*|(?<![A-Za-z0-9])_[^_\n]+_(?![A-Za-z0-9])|\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\))/g;
 
 function renderInline(
   text: string,

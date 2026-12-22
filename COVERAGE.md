@@ -6,7 +6,7 @@ Standard entries require a live catalogue binding. Composed entries run in recor
 
 The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.
 
-## index.ts · 101 runtime exports
+## index.ts · 108 runtime exports
 
 | Export | Role | Catalogue | Moonlight Pier | No direct binding |
 |---|---|---|---|---|
@@ -42,11 +42,15 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `echartsEffectScatter` | Support | — | — | — |
 | `echartsFunnel` | Support | — | — | — |
 | `echartsGauge` | Support | — | — | — |
+| `echartsGeo` | Support | — | — | — |
 | `echartsGraph` | Support | — | — | — |
 | `echartsHeatmap` | Support | — | — | — |
 | `echartsLegend` | Support | — | — | — |
 | `echartsLine` | Support | — | — | — |
+| `echartsLines` | Support | — | — | — |
+| `echartsMap` | Support | — | — | — |
 | `echartsMarks` | Support | — | — | — |
+| `echartsMatrix` | Support | — | — | — |
 | `echartsParallel` | Support | — | — | — |
 | `echartsPictorialBar` | Support | — | — | — |
 | `echartsPie` | Support | — | — | — |
@@ -57,7 +61,10 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `echartsSingleAxis` | Support | — | — | — |
 | `echartsSunburst` | Support | — | — | — |
 | `echartsThemeRiver` | Support | — | — | — |
+| `echartsThumbnail` | Support | — | — | — |
+| `echartsTimeline` | Support | — | — | — |
 | `echartsTitle` | Support | — | — | — |
+| `echartsToolbox` | Support | — | — | — |
 | `echartsTree` | Support | — | — | — |
 | `echartsTreemap` | Support | — | — | — |
 | `echartsVisualMap` | Support | — | — | — |
