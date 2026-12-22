@@ -1,11 +1,11 @@
 import { openBrowser } from "./browser.mjs";
 import assert from "node:assert/strict";
 const browser = await openBrowser();
-// Scrolling dismisses a reading, so let the page come to rest before reading.
+// Scrolling dismisses a reading, so centre the target and let layout settle before reading.
 const rest = async (page, target) => {
-  await target.scrollIntoViewIfNeeded();
+  await target.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(150);
 };
 try {
   for (const width of [1440, 320]) {
@@ -285,6 +285,7 @@ try {
     } else {
       // Linked views echo a reading. Only one chart is ever read directly.
       const direct = ".m-chart-tip:not([data-linked-reading])";
+      await page.locator("#samples .m-engine > [aria-hidden] svg").first().waitFor();
       const slider = page.locator("#samples").getByRole("slider");
       await rest(page, slider);
       await slider.press("ArrowLeft");
