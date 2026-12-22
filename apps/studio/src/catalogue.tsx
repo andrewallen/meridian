@@ -1157,6 +1157,9 @@ const entries = (
             "## Moonlight Pier field notes",
             "Record readings on the **high-tide window** and keep [station logs](station-log.csv) alongside the [coastal handbook](https://example.org/coastal-protocol).",
             "",
+            "- [x] Verify tide gauge calibration",
+            "- [ ] Upload signed June station sheet (~~May draft~~)",
+            "",
             "| Station | Cadence | Target |",
             "| --- | --- | ---: |",
             "| Moonlight Pier | Monthly | " + (masked ? "Masked" : "20") + " |",
@@ -1174,13 +1177,18 @@ const entries = (
         <DiffView
           label="Protocol revision diff"
           concealed={masked}
-          summary="Comparing May 2026 → June 2026 (+1 / −1 line)"
-          lines={[
-            "@@ -1,3 +1,3 @@",
-            " Station: Moonlight Pier",
-            "-Target samples: 18 per month",
-            "+Target samples: 20 per month",
-          ]}
+          originalLabel="May 2026"
+          revisedLabel="June 2026"
+          original={[
+            "Station: Moonlight Pier",
+            "Target samples: 18 per month",
+            "Calibration check: quarterly",
+          ].join("\n")}
+          revised={[
+            "Station: Moonlight Pier",
+            "Target samples: 20 per month",
+            "Calibration check: monthly before deployment",
+          ].join("\n")}
         />
       </div>,
       true,

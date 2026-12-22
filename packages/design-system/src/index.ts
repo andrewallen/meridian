@@ -28,7 +28,7 @@ export {
   type DocumentViewProps,
   type DiffViewProps,
 } from "./document";
-export { Button, CommandSearch } from "./controls";
+export { Button, CommandSearch, searchEntries, type CmdEntry } from "./controls";
 export {
   BooleanField,
   BreadcrumbTrail,

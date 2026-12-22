@@ -6,7 +6,7 @@ Standard entries require a live catalogue binding. Composed entries run in recor
 
 The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.
 
-## index.ts · 108 runtime exports
+## index.ts · 109 runtime exports
 
 | Export | Role | Catalogue | Moonlight Pier | No direct binding |
 |---|---|---|---|---|
@@ -22,11 +22,11 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `Chart` | Standard | concealed, height, key, … | days, formatAxis, formatVal, kind, label, onSelect, selected, series, year, … | — |
 | `ChartGroup` | Standard | heading | heading | — |
 | `CollapsibleSection` | Standard | count, defaultOpen, onOpenChange, open, quiet, subtitle, summary | onOpenChange, open, summary | className |
-| `CommandSearch` | Standard | close, empty, items, label, placeholder, q, setQ | — | — |
+| `CommandSearch` | Standard | close, empty, items, label, placeholder, q, setQ | — | filter, limit |
 | `ComparisonChart` | Standard | aLabel, arrangement, bColor, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aLabel, arrangement, bLabel, data, formatVal, initialKey, key, pointPreview, reference | aColor, concealed, height, onSelect |
 | `DataTable` | Standard | advanced, columnControls, columns, concealed, filters, key, label, linkKey, onClearFilters, onFilteredKeys, onInspect, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | advanced, columnControls, columns, compactOrder, concealed, featureOptions, filters, key, label, linkKey, onClearFilters, onFilteredKeys, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | — |
 | `DetailSummary` | Composed | — | — | context, source, status, value |
-| `DiffView` | Standard | concealed, label, lines, summary | concealed, label, lines, summary | — |
+| `DiffView` | Standard | concealed, label, original, originalLabel, revised, revisedLabel | concealed, label, lines, summary | mode |
 | `DocumentView` | Standard | concealed, label, markdown, onReveal, resolveLink | label, markdown | — |
 | `EChart` | Standard | concealed, height, label, legend, note, option, parts, readings, table | concealed, height, label, legend, note, option, parts, readings, table | onSelect, signature, wide |
 | `echartsAxisPointer` | Support | — | — | — |
@@ -98,6 +98,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `RelationshipDiagram` | Standard | hubSub, hubTitle, hubVal, nodes, onSelect, selectedId | concealed, hubSub, hubTitle, hubVal, nodes, onSelect, selectedId | — |
 | `SankeyDiagram` | Standard | columns, links, nodes, pointPreview, tableLabel, unit | columns, links, nodes, pointPreview, tableLabel, unit | concealed, formatVal, height, onSelectLink, onSelectNode, selectedLinkId, selectedNodeId |
 | `ScatterPlot` | Standard | formatY, label, missingNote, pointPreview, points, sizeLabel, xLabel, xTarget, yLabel, yTarget | formatY, label, missingNote, pointPreview, points, sizeLabel, xLabel, xTarget, yLabel, yTarget | concealed, formatSize, formatX |
+| `searchEntries` | Support | — | — | — |
 | `SearchInput` | Standard | label, onChange, placeholder, value | label, onChange, placeholder, value | className, id |
 | `SearchTrigger` | Standard | label, onClick | — | aria-keyshortcuts, shortcut, title |
 | `SegmentedTabs` | Standard | active, groupId, onChange, panelId, tabs | active, groupId, onChange, panelId, tabs | — |
@@ -130,6 +131,7 @@ Top-level literal unions with multiple named or numeric choices. These are accep
 | `Button` | `emphasis` | destructive, icon, primary, secondary, text |
 | `Chart` | `kind` | calendar, composition, flow, history, movement, projection |
 | `ComparisonChart` | `arrangement` | grouped, percentage, stacked |
+| `DiffView` | `mode` | changes, unified |
 | `Feedback` | `kind` | empty, error, loading |
 | `HelpTip` | `align` | center, end, start |
 | `HelpTip` | `side` | bottom, left, right, top |

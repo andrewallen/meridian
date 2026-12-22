@@ -217,6 +217,8 @@ try {
     () => document.activeElement.getAttribute("aria-label") === "Help",
   );
   await press("Control+k");
+  await search.fill("spakline");
+  await page.getByRole("option", { name: /Line and area chart/ }).waitFor();
   await search.fill("spArkline");
   await page.getByRole("option", { name: /Line and area chart/ }).waitFor();
   await press("Enter");
@@ -383,6 +385,11 @@ try {
   await page.getByRole("complementary", { name: "Project completed" }).waitFor();
   await press("Escape");
   await page.waitForFunction(el => el === document.activeElement, await action("Project completed").elementHandle());
+  const docEntry = page.locator("#component-Document");
+  await docEntry.getByText("Verify tide gauge calibration").waitFor();
+  await docEntry.getByRole("button", { name: "Changes only", exact: true }).click();
+  assert.match(await docEntry.locator(".m-diff").innerText(), /\+Target samples: 20 per month/);
+  await docEntry.getByRole("button", { name: "Unified", exact: true }).click();
   await button("Layout and navigation");
   const sample = page
     .locator("section")

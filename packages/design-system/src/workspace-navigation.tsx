@@ -35,7 +35,7 @@ function Tool({ title, ...props }: React.ComponentProps<typeof Action>) {
   );
 }
 import { Modal } from "./components";
-import { CommandSearch, type CmdEntry } from "./controls";
+import { CommandSearch, searchEntries, type CmdEntry } from "./controls";
 import { PageHelpContent, type PageHelpSheetProps } from "./page-help";
 import {
   PrivacyToggle,
@@ -296,19 +296,9 @@ export function WorkspaceNavigation<Id extends string>({
       ? "Expand sidebar"
       : "Collapse sidebar";
   const appearance = dark ? "Light mode" : "Dark mode";
-  const words = query.trim().toLowerCase().split(/\s+/);
   const [recent, setRecent] = useState<string[]>([]);
   const matches =
-    overlay === "search"
-      ? commands.filter((c) =>
-          words.every((word) =>
-            [c.label, c.tag, c.aliases, c.sub]
-              .join(" ")
-              .toLowerCase()
-              .includes(word),
-          ),
-        )
-      : [];
+    overlay === "search" ? searchEntries(commands, query) : [];
   // Keep only identifiers for this session. Resolve against current commands.
   const results = query.trim()
     ? matches

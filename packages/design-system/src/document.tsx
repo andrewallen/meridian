@@ -1,6 +1,10 @@
-import { Fragment, type ReactNode } from "react";
-import { Download, ExternalLink as ExternalIcon } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import Markdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { createTwoFilesPatch, diffLines } from "diff";
+import { CheckSquare, Download, ExternalLink as ExternalIcon, Square } from "lucide-react";
 import { Button } from "./controls";
+import { ToggleChoice } from "./surfaces";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
 function safeExternalHref(href: string | null | undefined, allowHttp: boolean): string | undefined {
@@ -123,245 +127,24 @@ export interface DocumentViewProps {
   concealed?: boolean;
 }
 
-type Align = "left" | "center" | "right" | undefined;
-type Block =
-  | { type: "heading"; level: number; text: string }
-  | { type: "paragraph"; text: string }
-  | { type: "code"; lang: string; text: string }
-  | { type: "blockquote"; lines: string[] }
-  | { type: "list"; ordered: boolean; items: string[] }
-  | { type: "table"; headers: string[]; align: Align[]; rows: string[][] }
-  | { type: "hr" };
-
-function splitTableRow(line: string): string[] {
-  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
-  const cells: string[] = [];
-  let cur = "";
-  let escaped = false;
-  for (let i = 0; i < trimmed.length; i++) {
-    const ch = trimmed[i];
-    if (escaped) {
-      cur += ch;
-      escaped = false;
-    } else if (ch === "\\") {
-      escaped = true;
-    } else if (ch === "|") {
-      cells.push(cur.trim());
-      cur = "";
-    } else {
-      cur += ch;
-    }
-  }
-  cells.push(cur.trim());
-  return cells;
-}
-
-function parseTableAlign(line: string): Align[] | null {
-  if (!line.includes("|")) return null;
-  const cells = splitTableRow(line);
-  if (!cells.length) return null;
-  const result: Align[] = [];
-  for (const cell of cells) {
-    if (!/^:?-{2,}:?$/.test(cell)) return null;
-    const left = cell.startsWith(":");
-    const right = cell.endsWith(":");
-    result.push(left && right ? "center" : right ? "right" : left ? "left" : undefined);
-  }
-  return result;
-}
-
-function parseMarkdown(input: string): Block[] {
-  const lines = input.replace(/\r\n?/g, "\n").split("\n");
-  const blocks: Block[] = [];
-  let i = 0;
-
-  while (i < lines.length) {
-    const line = lines[i];
-    if (!line.trim()) {
-      i++;
-      continue;
-    }
-
-    const fence = line.match(/^(`{3,}|~{3,})\s*([^\s`~]*)\s*$/);
-    if (fence) {
-      const marker = fence[1][0];
-      const len = fence[1].length;
-      const lang = fence[2] || "";
-      const codeLines: string[] = [];
-      i++;
-      while (i < lines.length) {
-        if (new RegExp(`^${marker}{${len},}\\s*$`).test(lines[i])) {
-          i++;
-          break;
-        }
-        codeLines.push(lines[i]);
-        i++;
-      }
-      blocks.push({ type: "code", lang, text: codeLines.join("\n") });
-      continue;
-    }
-
-    if (/^\s*(?:[-*_]\s*){3,}$/.test(line)) {
-      blocks.push({ type: "hr" });
-      i++;
-      continue;
-    }
-
-    const heading = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
-    if (heading) {
-      blocks.push({ type: "heading", level: heading[1].length, text: heading[2] });
-      i++;
-      continue;
-    }
-
-    if (line.includes("|") && i + 1 < lines.length) {
-      const align = parseTableAlign(lines[i + 1]);
-      if (align) {
-        const headers = splitTableRow(line);
-        const rows: string[][] = [];
-        i += 2;
-        while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
-          rows.push(splitTableRow(lines[i]));
-          i++;
-        }
-        blocks.push({ type: "table", headers, align, rows });
-        continue;
-      }
-    }
-
-    if (/^\s*>\s?/.test(line)) {
-      const quoteLines: string[] = [];
-      while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
-        quoteLines.push(lines[i].replace(/^\s*>\s?/, ""));
-        i++;
-      }
-      blocks.push({ type: "blockquote", lines: quoteLines });
-      continue;
-    }
-
-    const ul = line.match(/^\s*[-*+]\s+(.*)$/);
-    const ol = line.match(/^\s*\d+\.\s+(.*)$/);
-    if (ul || ol) {
-      const ordered = Boolean(ol);
-      const pattern = ordered ? /^\s*\d+\.\s+(.*)$/ : /^\s*[-*+]\s+(.*)$/;
-      const items: string[] = [];
-      while (i < lines.length) {
-        const match = lines[i].match(pattern);
-        if (match) {
-          items.push(match[1]);
-          i++;
-        } else if (lines[i].startsWith("  ") && items.length) {
-          items[items.length - 1] += " " + lines[i].trim();
-          i++;
-        } else {
-          break;
-        }
-      }
-      blocks.push({ type: "list", ordered, items });
-      continue;
-    }
-
-    const paraLines: string[] = [];
-    while (
-      i < lines.length &&
-      lines[i].trim() &&
-      !/^(`{3,}|~{3,})/.test(lines[i]) &&
-      !/^#{1,6}\s+/.test(lines[i]) &&
-      !/^\s*(?:[-*_]\s*){3,}$/.test(lines[i]) &&
-      !/^\s*>\s?/.test(lines[i]) &&
-      !/^\s*[-*+]\s+/.test(lines[i]) &&
-      !/^\s*\d+\.\s+/.test(lines[i]) &&
-      !(lines[i].includes("|") && i + 1 < lines.length && parseTableAlign(lines[i + 1]))
-    ) {
-      paraLines.push(lines[i].trim());
-      i++;
-    }
-    if (paraLines.length) {
-      blocks.push({ type: "paragraph", text: paraLines.join(" ") });
-    } else {
-      i++;
-    }
-  }
-  return blocks;
-}
-
 function defaultResolveLink(href: string): DocumentLinkTarget | null {
   const safe = safeExternalHref(href, false);
   return safe ? { kind: "external", href: safe } : null;
 }
 
-const inlinePattern =
-  /(`[^`]+`|\*\*[^*\n]+\*\*|(?<![A-Za-z0-9])__[^_\n]+__(?![A-Za-z0-9])|~~[^~\n]+~~|\*[^*\n]+\*|(?<![A-Za-z0-9])_[^_\n]+_(?![A-Za-z0-9])|\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\))/g;
-
-function renderInline(
-  text: string,
-  resolveLink: (href: string) => DocumentLinkTarget | null | undefined,
-  onReveal?: (path: string) => void,
-  prefix = "i",
-): ReactNode[] {
-  const out: ReactNode[] = [];
-  let last = 0;
-  let seq = 0;
-  for (const match of text.matchAll(inlinePattern)) {
-    const start = match.index ?? 0;
-    if (start > last) out.push(text.slice(last, start));
-    const token = match[0];
-    const key = prefix + "-" + seq++;
-    if (token.startsWith("`")) {
-      out.push(<code key={key}>{token.slice(1, -1)}</code>);
-    } else if (token.startsWith("**") || token.startsWith("__")) {
-      out.push(
-        <strong key={key}>
-          {renderInline(token.slice(2, -2), resolveLink, onReveal, key)}
-        </strong>,
-      );
-    } else if (token.startsWith("~~")) {
-      out.push(
-        <del key={key}>
-          {renderInline(token.slice(2, -2), resolveLink, onReveal, key)}
-        </del>,
-      );
-    } else if (token.startsWith("*") || token.startsWith("_")) {
-      out.push(
-        <em key={key}>
-          {renderInline(token.slice(1, -1), resolveLink, onReveal, key)}
-        </em>,
-      );
-    } else if (match[2] !== undefined && match[3] !== undefined) {
-      const label = match[2];
-      const rawHref = match[3].trim();
-      const target = resolveLink(rawHref);
-      if (target?.kind === "external") {
-        out.push(
-          <ExternalLink key={key} href={target.href} allowHttp={target.allowHttp}>
-            {label}
-          </ExternalLink>,
-        );
-      } else if (target?.kind === "source" && onReveal) {
-        out.push(
-          <Button
-            key={key}
-            emphasis="text"
-            className="m-doc-source"
-            data-md-path={target.path}
-            onClick={() => onReveal(target.path)}
-          >
-            {label}
-          </Button>,
-        );
-      } else {
-        out.push(<Fragment key={key}>{label}</Fragment>);
-      }
-    }
-    last = start + token.length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
+function cellAlign(style: React.CSSProperties | undefined): "left" | "center" | "right" | undefined {
+  const align = style?.textAlign;
+  if (align === "left" || align === "center" || align === "right") return align;
+  return undefined;
 }
 
+const gfmPlugins = [remarkGfm];
+const passthroughUrl = (url: string) => url;
+
 /**
- * Governed offline Markdown viewer rendered strictly as React elements in
- * Meridian typography and Meridian Table primitives (zero raw HTML injection).
+ * Governed offline Markdown viewer powered by react-markdown and remark-gfm,
+ * rendered strictly as React elements in Meridian typography and Meridian
+ * Table primitives (zero raw HTML injection, zero remote images).
  */
 export function DocumentView({
   markdown,
@@ -370,6 +153,87 @@ export function DocumentView({
   onReveal,
   concealed = false,
 }: DocumentViewProps) {
+  const components = useMemo<Components>(
+    () => ({
+      // Shift Markdown headings down one level so page <h1> remains unique.
+      h1: ({ children }) => <h2>{children}</h2>,
+      h2: ({ children }) => <h3>{children}</h3>,
+      h3: ({ children }) => <h4>{children}</h4>,
+      h4: ({ children }) => <h5>{children}</h5>,
+      h5: ({ children }) => <h6>{children}</h6>,
+      h6: ({ children }) => <h6>{children}</h6>,
+      pre: ({ children }) => (
+        <pre className="m-doc-code" tabIndex={0}>
+          {children}
+        </pre>
+      ),
+      table: ({ children }) => (
+        <div
+          className="m-doc-table"
+          tabIndex={0}
+          role="region"
+          aria-label={label ? label + " table" : "Document table"}
+        >
+          <Table>{children}</Table>
+        </div>
+      ),
+      thead: ({ children }) => <TableHeader>{children}</TableHeader>,
+      tbody: ({ children }) => <TableBody>{children}</TableBody>,
+      tr: ({ children }) => <TableRow>{children}</TableRow>,
+      th: ({ children, style }) => (
+        <TableHead scope="col" data-align={cellAlign(style)}>
+          {children}
+        </TableHead>
+      ),
+      td: ({ children, style }) => (
+        <TableCell data-align={cellAlign(style)}>{children}</TableCell>
+      ),
+      a: ({ href, children }) => {
+        const target = href ? resolveLink(href.trim()) : null;
+        if (target?.kind === "external") {
+          return (
+            <ExternalLink href={target.href} allowHttp={target.allowHttp}>
+              {children}
+            </ExternalLink>
+          );
+        }
+        if (target?.kind === "source" && onReveal) {
+          return (
+            <Button
+              emphasis="text"
+              className="m-doc-source"
+              data-md-path={target.path}
+              onClick={() => onReveal(target.path)}
+            >
+              {children}
+            </Button>
+          );
+        }
+        return <>{children}</>;
+      },
+      // Never load external images in offline/strict-CSP documents.
+      img: ({ alt }) => (alt ? <span>{alt}</span> : null),
+      // Render GFM task-list checkboxes as accessible read-only icons.
+      input: ({ type, checked }) => {
+        if (type !== "checkbox") return null;
+        return (
+          <span
+            className="m-doc-task"
+            role="img"
+            aria-label={checked ? "Completed" : "Not completed"}
+          >
+            {checked ? (
+              <CheckSquare size={15} aria-hidden="true" />
+            ) : (
+              <Square size={15} aria-hidden="true" />
+            )}
+          </span>
+        );
+      },
+    }),
+    [label, resolveLink, onReveal],
+  );
+
   if (concealed) {
     return (
       <div className="m-doc m-doc-concealed" aria-label={label}>
@@ -377,88 +241,34 @@ export function DocumentView({
       </div>
     );
   }
-  const blocks = parseMarkdown(markdown || "");
+
   return (
     <article className="m-doc" aria-label={label}>
-      {blocks.map((block, index) => {
-        const key = "b-" + index;
-        if (block.type === "hr") return <hr key={key} />;
-        if (block.type === "code") {
-          return (
-            <pre key={key} className="m-doc-code" tabIndex={0}>
-              <code data-lang={block.lang || undefined}>{block.text}</code>
-            </pre>
-          );
-        }
-        if (block.type === "heading") {
-          const content = renderInline(block.text, resolveLink, onReveal, key);
-          const level = Math.min(6, Math.max(2, block.level + 1));
-          if (level === 2) return <h2 key={key}>{content}</h2>;
-          if (level === 3) return <h3 key={key}>{content}</h3>;
-          if (level === 4) return <h4 key={key}>{content}</h4>;
-          if (level === 5) return <h5 key={key}>{content}</h5>;
-          return <h6 key={key}>{content}</h6>;
-        }
-        if (block.type === "blockquote") {
-          return (
-            <blockquote key={key}>
-              {block.lines.map((line, idx) => (
-                <p key={idx}>{renderInline(line, resolveLink, onReveal, key + "-" + idx)}</p>
-              ))}
-            </blockquote>
-          );
-        }
-        if (block.type === "list") {
-          const Tag = block.ordered ? "ol" : "ul";
-          return (
-            <Tag key={key}>
-              {block.items.map((item, idx) => (
-                <li key={idx}>{renderInline(item, resolveLink, onReveal, key + "-" + idx)}</li>
-              ))}
-            </Tag>
-          );
-        }
-        if (block.type === "table") {
-          return (
-            <div key={key} className="m-doc-table" tabIndex={0} role="region" aria-label={label ? label + " table" : "Document table"}>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {block.headers.map((h, col) => (
-                      <TableHead
-                        key={col}
-                        scope="col"
-                        data-align={block.align[col]}
-                      >
-                        {renderInline(h, resolveLink, onReveal, key + "-h" + col)}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {block.rows.map((row, r) => (
-                    <TableRow key={r}>
-                      {block.headers.map((_, col) => (
-                        <TableCell key={col} data-align={block.align[col]}>
-                          {renderInline(row[col] ?? "", resolveLink, onReveal, key + "-r" + r + "-" + col)}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          );
-        }
-        return <p key={key}>{renderInline(block.text, resolveLink, onReveal, key)}</p>;
-      })}
+      <Markdown
+        remarkPlugins={gfmPlugins}
+        skipHtml
+        urlTransform={passthroughUrl}
+        components={components}
+      >
+        {markdown || ""}
+      </Markdown>
     </article>
   );
 }
 
 export interface DiffViewProps {
-  /** Unified diff lines (+ added, - removed, @@ hunk header, or context). */
-  lines: readonly string[];
+  /** Pre-computed unified diff lines (+ added, - removed, @@ hunk header, or context). */
+  lines?: readonly string[];
+  /** Original document text to compare client-side via jsdiff when `lines` is omitted. */
+  original?: string;
+  /** Revised document text to compare client-side via jsdiff when `lines` is omitted. */
+  revised?: string;
+  /** Optional label for the original document header when comparing `original` vs `revised`. */
+  originalLabel?: string;
+  /** Optional label for the revised document header when comparing `original` vs `revised`. */
+  revisedLabel?: string;
+  /** Initial display mode when comparing `original` vs `revised`. Defaults to `"unified"`. */
+  mode?: "unified" | "changes";
   /** Accessible label for the scrollable diff region. */
   label?: string;
   /** Optional concise heading or line-count summary above the diff. */
@@ -467,16 +277,79 @@ export interface DiffViewProps {
   concealed?: boolean;
 }
 
+function computeDiff(
+  original: string,
+  revised: string,
+  originalLabel: string,
+  revisedLabel: string,
+  mode: "unified" | "changes",
+): { lines: string[]; added: number; removed: number } {
+  const parts = diffLines(original, revised);
+  let added = 0;
+  let removed = 0;
+  for (const part of parts) {
+    const count = part.count ?? 0;
+    if (part.added) added += count;
+    else if (part.removed) removed += count;
+  }
+  if (mode === "changes") {
+    const lines: string[] = [];
+    for (const part of parts) {
+      if (!part.added && !part.removed) continue;
+      const prefix = part.added ? "+" : "-";
+      const split = part.value.replace(/\r?\n$/, "").split(/\r?\n/);
+      for (const line of split) lines.push(prefix + line);
+    }
+    return { lines, added, removed };
+  }
+  const patch = createTwoFilesPatch(
+    originalLabel,
+    revisedLabel,
+    original,
+    revised,
+    "",
+    "",
+    { context: 3 },
+  );
+  const raw = patch.split(/\r?\n/);
+  // Strip leading file header/index lines down to the first @@ hunk.
+  const firstHunk = raw.findIndex((line) => line.startsWith("@@"));
+  const lines = firstHunk >= 0 ? raw.slice(firstHunk).filter((l, i, arr) => i < arr.length - 1 || l !== "") : [];
+  return { lines, added, removed };
+}
+
 /**
- * Governed line-level document comparison view with high-contrast semantic
- * row treatments and explicit prefix markers.
+ * Governed line-level document comparison view powered by jsdiff with
+ * high-contrast semantic row treatments and explicit prefix markers.
  */
 export function DiffView({
-  lines,
+  lines: suppliedLines,
+  original,
+  revised,
+  originalLabel = "Original",
+  revisedLabel = "Revised",
+  mode: initialMode = "unified",
   label = "Document differences",
   summary,
   concealed = false,
 }: DiffViewProps) {
+  const [mode, setMode] = useState<"unified" | "changes">(initialMode);
+  const canCompare = suppliedLines === undefined && original !== undefined && revised !== undefined;
+
+  const computed = useMemo(() => {
+    if (concealed || !canCompare) return null;
+    return computeDiff(original, revised, originalLabel, revisedLabel, mode);
+  }, [concealed, canCompare, original, revised, originalLabel, revisedLabel, mode]);
+
+  const displayLines = suppliedLines ?? computed?.lines ?? [];
+  const autoSummary =
+    summary ??
+    (computed
+      ? computed.added === 0 && computed.removed === 0
+        ? "No line differences"
+        : `+${computed.added} added · −${computed.removed} removed`
+      : undefined);
+
   if (concealed) {
     return (
       <div className="m-diff-wrap">
@@ -487,25 +360,49 @@ export function DiffView({
       </div>
     );
   }
+
   return (
     <div className="m-diff-wrap">
-      {summary && <div className="m-diff-summary">{summary}</div>}
+      {(autoSummary || canCompare) && (
+        <div className="m-diff-head">
+          {autoSummary && <div className="m-diff-summary">{autoSummary}</div>}
+          {canCompare && (
+            <ToggleChoice
+              label="Diff display mode"
+              value={mode}
+              onChange={(next) => {
+                if (next === "unified" || next === "changes") setMode(next);
+              }}
+              options={[
+                { value: "unified", label: "Unified" },
+                { value: "changes", label: "Changes only" },
+              ]}
+            />
+          )}
+        </div>
+      )}
       <div className="m-diff" tabIndex={0} role="region" aria-label={label}>
-        {lines.map((line, i) => {
-          const kind =
-            line.startsWith("+") && !line.startsWith("+++")
-              ? "add"
-              : line.startsWith("-") && !line.startsWith("---")
-                ? "del"
-                : line.startsWith("@@")
-                  ? "hdr"
-                  : "ctx";
-          return (
-            <div key={i} className="m-diff-line" data-diff={kind}>
-              {line || " "}
-            </div>
-          );
-        })}
+        {displayLines.length === 0 ? (
+          <div className="m-diff-line" data-diff="ctx">
+            No differences.
+          </div>
+        ) : (
+          displayLines.map((line, i) => {
+            const kind =
+              line.startsWith("+") && !line.startsWith("+++")
+                ? "add"
+                : line.startsWith("-") && !line.startsWith("---")
+                  ? "del"
+                  : line.startsWith("@@")
+                    ? "hdr"
+                    : "ctx";
+            return (
+              <div key={i} className="m-diff-line" data-diff={kind}>
+                {line || " "}
+              </div>
+            );
+          })
+        )}
       </div>
     </div>
   );

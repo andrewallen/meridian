@@ -1,5 +1,11 @@
 # Meridian changes
 
+## 3.3.0 · 22 December 2026
+
+- Replace the custom Markdown parser inside `DocumentView` with `react-markdown` + `remark-gfm` (CommonMark + GFM tables, strikethrough, task lists, autolinks, footnotes) rendered directly into Meridian typography and Base Nova `Table` primitives with zero raw HTML injection and zero remote image requests.
+- Upgrade `DiffView` with `diff` (`jsdiff`) so consumers can compare `original` and `revised` texts directly (with unified and changes-only modes plus automatic `+added / −removed` counts) while keeping pre-computed `lines` compatibility.
+- Upgrade `CommandSearch` and `WorkspaceNavigation` with `fuse.js` via exported `searchEntries` (retaining Meridian's exact-ID → exact-label → word/alias → typo-tolerant fuzzy ranking contract).
+
 ## 3.2.0 · 22 December 2026
 
 - Export the full set of tree-shakeable native Apache ECharts part bundles in `echart-parts.ts` (`echartsLine`, `echartsBar`, `echartsScatter`, `echartsEffectScatter`, `echartsPie`, `echartsRadar`, `echartsBoxplot`, `echartsCandlestick`, `echartsFunnel`, `echartsGauge`, `echartsGraph`, `echartsSankey`, `echartsTree`, `echartsTreemap`, `echartsSunburst`, `echartsHeatmap`, `echartsParallel`, `echartsPolar`, `echartsCalendar`, `echartsThemeRiver`, `echartsPictorialBar`, `echartsChord`, plus standard component bundles `echartsDataZoom`, `echartsMarks`, `echartsVisualMap`, `echartsLegend`, `echartsTitle`, `echartsDataset`, `echartsAxisPointer`, `echartsBrush`, `echartsSingleAxis`). Unused exports are tree-shaken to zero bytes while custom/graphic renderers remain excluded.

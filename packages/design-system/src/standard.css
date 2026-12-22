@@ -1017,6 +1017,13 @@
   padding: 0 2px;
   vertical-align: baseline;
 }
+.frame .m-doc-task {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 6px;
+  vertical-align: text-bottom;
+  color: var(--muted);
+}
 .frame .m-doc-concealed {
   padding: 16px;
   border: 1px dashed var(--line);
@@ -1026,6 +1033,13 @@
 }
 
 .frame .m-diff-wrap { display: grid; gap: 8px; min-width: 0; }
+.frame .m-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .frame .m-diff-summary {
   color: var(--muted);
   font-size: var(--m-meta-size, 0.8125rem);

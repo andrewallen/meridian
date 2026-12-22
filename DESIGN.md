@@ -174,7 +174,7 @@ All presentation capabilities originate in Meridian, including one-consumer requ
 
 ## 14 · Review and acceptance
 
-Test catalogue search, the integrated example, both themes, keyboard paths and reflow. Target a standalone Studio under 2 MiB with no external runtime requests. Verify consumer builds, disclosure, analytical reconciliation, empty and error states, offline use and accessibility separately before stable adoption.
+Test catalogue search, the integrated example, both themes, keyboard paths and reflow. Target a standalone Studio under 2.5 MiB (revised from 2 MiB in 3.3.0 after adopting `react-markdown`, `remark-gfm`, `diff` and `fuse.js` in place of custom code) with no external runtime requests. Verify consumer builds, disclosure, analytical reconciliation, empty and error states, offline use and accessibility separately before stable adoption.
 
 ## Information standard
 
