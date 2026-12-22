@@ -18,7 +18,7 @@ const files = {
       dev: "vite",
       "meridian:check": "node meridian/tools/consumer-check.mjs",
       check: "npm run meridian:check && tsc",
-      build: "npm run check && vite build",
+      build: "npm run check && vite build && node meridian/tools/notices.mjs",
     },
     dependencies: {
       "@meridian/design-system": "file:./meridian",
@@ -30,7 +30,7 @@ const files = {
   ".gitignore": "node_modules/\ndist/\n",
   "tsconfig.json": json({
     compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "Bundler",
-      strict: true, skipLibCheck: true, jsx: "react-jsx", noEmit: true },
+      strict: true, skipLibCheck: true, resolveJsonModule: true, jsx: "react-jsx", noEmit: true },
     include: ["src"],
   }),
   "vite.config.mjs": `import { viteSingleFile } from "vite-plugin-singlefile";

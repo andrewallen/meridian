@@ -52,6 +52,11 @@ try {
     await server.close();
   }
   run("node_modules/vite/bin/vite.js", "build", "--logLevel", "error");
+  assert.match(pkg.scripts.build, /node meridian\/tools\/notices\.mjs/);
+  run("meridian/tools/notices.mjs");
+  const html = readFileSync(join(root, "dist/index.html"), "utf8");
+  for (const notice of ["Meridian " + version, "shadcn/ui", "Tailwind CSS", "echarts " + manifest.versions.echarts])
+    assert.ok(html.includes(notice), "Missing application notice for " + notice);
   const built = pathToFileURL(join(root, "dist/index.html")).href;
   await checkParity(browser, built);
   await workingJourney(browser, built, false);

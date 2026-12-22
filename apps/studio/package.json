@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run styles -w @meridian/design-system && vite",
-    "build": "npm run styles -w @meridian/design-system && tsc -p tsconfig.json && vite build && node ../../tests/notices.mjs --studio"
+    "build": "npm run styles -w @meridian/design-system && tsc -p tsconfig.json && vite build && node ../../tools/notices.mjs --studio"
   },
   "dependencies": {
     "@meridian/design-system": "4.0.0",

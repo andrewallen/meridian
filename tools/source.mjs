@@ -13,6 +13,7 @@ const pkg = JSON.parse(
 );
 const { version, peerDependencies: dependencies } = pkg;
 const original = (file) =>
+  file === "LICENSE.tailwindcss" ? "node_modules/tailwindcss/LICENSE" :
   file.startsWith("src/") || ["components.json", "LICENSE.shadcn"].includes(file)
     ? design + file : file;
 const dir = "dist/meridian-" + version;
@@ -31,6 +32,7 @@ const files = [
   "tools/consumer-check.mjs",
   "tools/conformance.mjs",
   "tools/start.mjs",
+  "tools/notices.mjs",
   "starter/main.tsx",
   "starter/page.tsx",
   "starter/data.ts",
@@ -38,6 +40,7 @@ const files = [
   "src/workspace-settings.tsx",
   "components.json",
   "LICENSE.shadcn",
+  "LICENSE.tailwindcss",
   "src/tailwind.css",
   "src/foundation.css",
   "src/foundation.tsx",

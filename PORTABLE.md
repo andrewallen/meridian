@@ -44,7 +44,7 @@ Start by changing one label, one row and one action. Rebuild. The layout, focus,
 
 ## Application contract
 
-Import only `@meridian/design-system` and `@meridian/design-system/meridian.css` for presentation. Keep the supplied Vite configuration for React’s automatic JSX runtime and the single-file build. The portable package contains compiled foundation CSS. Consumer projects need no Tailwind configuration or Studio assets.
+Import only `@meridian/design-system` and `@meridian/design-system/meridian.css` for presentation. Keep the supplied Vite configuration for React’s automatic JSX runtime and the single-file build. The portable package contains compiled foundation CSS. The generated build runs `node meridian/tools/notices.mjs` after Vite to include attribution for Meridian and its foundation and runtime dependencies in the offline HTML. Review your own application dependencies separately. Consumer projects need no Tailwind configuration or Studio assets.
 
 Use `ApplicationFrame` with `useAppearance`, `RecordWorkspace` with `usePrivacy`, a shared `WorkspaceSettings` and one active `WorkspacePage`. Define destinations once. Supply the same stable IDs to the sidebar, optional pins, current page and search. Use `scope` on the workspace to invalidate inspection when the page, period or permissions change. The page’s own `scope` is a displayed label. Supply `context` for a period picker or status and `actions` for the next task.
 

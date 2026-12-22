@@ -98,9 +98,9 @@ async function checkComponents(page) {
   assert.ok(await button(cadence, "Weekly").evaluate(el => el.matches(":focus-visible") &&
     getComputedStyle(el).outlineWidth === "2px" && getComputedStyle(el).borderTopWidth === "0px"));
   await button(cadence, "Monthly").click();
-  const primary = page.locator("main button.primary").first();
   const notes = page.getByText("Include station notes", { exact: true });
-  const footer = page.locator("main .m-action-footer").first();
+  const footer = page.locator("#component-Button .m-action-footer").first();
+  const primary = footer.getByRole("button", { name: "Save", exact: true });
   const discard = footer.getByRole("button", { name: "Discard changes" });
   assert.ok(await primary.isDisabled());
   await notes.click();
