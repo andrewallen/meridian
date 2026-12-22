@@ -23,7 +23,11 @@ function safeDownloadHref(href: string | null | undefined): string | undefined {
     try {
       const url = new URL(href);
       if (url.protocol !== "blob:") return undefined;
-      if (loc && loc.origin && url.origin !== loc.origin) return undefined;
+      if (loc && (loc.protocol === "http:" || loc.protocol === "https:")) {
+        if (url.origin !== loc.origin) return undefined;
+      } else if (loc && loc.protocol === "file:") {
+        if (url.origin !== "null" && url.origin !== loc.origin) return undefined;
+      }
       return url.href;
     } catch {
       return undefined;
