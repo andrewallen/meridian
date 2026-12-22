@@ -37,25 +37,22 @@ import {
 import { Example } from "./example";
 import { Finance, financeSections } from "./finance";
 
-const surveyAnalysis = [
+const survey = [
   { id: "summary", label: "Survey summary", icon: <Gauge /> },
   { id: "samples", label: "Monthly samples", icon: <ChartSpline /> },
   { id: "analysis", label: "Sample analysis", icon: <ChartColumn /> },
   { id: "processing", label: "Laboratory review", icon: <FlaskConical /> },
-];
-const surveyNetwork = [
   { id: "returns", label: "Monthly returns", icon: <Table2 /> },
   { id: "register", label: "Sample register", icon: <ClipboardList /> },
   { id: "stations", label: "Monitoring stations", icon: <MapPin /> },
   { id: "history", label: "Fieldwork", icon: <CalendarDays /> },
+  { id: "configuration", label: "Survey configuration", icon: <SlidersHorizontal /> },
 ];
-const configuration = {
-  id: "configuration",
-  label: "Survey configuration",
-  icon: <SlidersHorizontal />,
-};
-const survey = [...surveyAnalysis, ...surveyNetwork, configuration];
 const finance = { id: "finance", label: "Observatory funding", icon: <PiggyBank /> };
+const examplePages = [
+  { id: "survey", label: "Coastal survey", icon: <Gauge /> },
+  finance,
+];
 const places = [...survey, finance];
 // Each view scrolls its own page.
 const pages: Record<string, string> = {
@@ -290,14 +287,10 @@ function Studio() {
   ];
   const sidebar = example
     ? {
-        label: "Observatory navigation",
-        current: section,
-        sections: [
-          { title: "Survey & analysis", items: surveyAnalysis },
-          { title: "Records & network", items: surveyNetwork },
-          { title: "Stewardship & operations", items: [finance, configuration] },
-        ],
-        onNavigate: jump,
+        label: "Observatory",
+        current: view === "finance" ? "finance" : "survey",
+        sections: [{ items: examplePages }],
+        onNavigate: (id: string) => (id === "finance" ? jump("finance") : jump("summary")),
       }
     : {
         label: "Components",
@@ -354,41 +347,45 @@ function Studio() {
         }
         sidebar={sidebar}
         indexContent={
-          !example ? (
-            <div className="m-nav-index">
-              <h3>On this page</h3>
-              {componentIndex
-                .filter(({ group }) => group === active)
-                .map(({ group, label }) => (
-                  <Button
-                    key={label}
-                    aria-label={"Go to " + label}
-                    aria-current={activeComponent === label ? "location" : undefined}
-                    onPointerEnter={(e) => {
-                      const el = e.currentTarget;
-                      el.title = el.scrollWidth > el.clientWidth ? label : "";
-                    }}
-                    onClick={() => catalogue(group, label)}
-                  >
-                    {label}
-                  </Button>
-                ))}
-            </div>
-          ) : view === "finance" ? (
-            <div className="m-nav-index">
-              <h3>On this page</h3>
-              {financeSections.map(({ id, label }) => (
-                <Button
-                  key={id}
-                  aria-label={"Go to " + label}
-                  aria-current={financeSection === id ? "location" : undefined}
-                  onClick={() => jumpFinance(id)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-          ) : undefined
+          <div className="m-nav-index">
+            <h3>On this page</h3>
+            {!example
+              ? componentIndex
+                  .filter(({ group }) => group === active)
+                  .map(({ group, label }) => (
+                    <Button
+                      key={label}
+                      aria-label={"Go to " + label}
+                      aria-current={activeComponent === label ? "location" : undefined}
+                      onPointerEnter={(e) => {
+                        const el = e.currentTarget;
+                        el.title = el.scrollWidth > el.clientWidth ? label : "";
+                      }}
+                      onClick={() => catalogue(group, label)}
+                    >
+                      {label}
+                    </Button>
+                  ))
+              : view === "finance"
+                ? financeSections.map(({ id, label }) => (
+                    <Button
+                      key={id}
+                      aria-current={financeSection === id ? "location" : undefined}
+                      onClick={() => jumpFinance(id)}
+                    >
+                      {label}
+                    </Button>
+                  ))
+                : survey.map(({ id, label }) => (
+                    <Button
+                      key={id}
+                      aria-current={section === id ? "location" : undefined}
+                      onClick={() => jump(id)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+          </div>
         }
         commands={commands}
         dark={settings.dark}

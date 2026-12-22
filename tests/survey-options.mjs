@@ -52,11 +52,11 @@ try {
         "Survey configuration",
         "Survey summary",
       ]) {
-        const item = page.locator(".m-nav-scroll nav").getByRole("button", { name, exact: true });
+        const item = page.locator(".m-nav-index").getByRole("button", { name, exact: true });
         await item.click();
         // Let the scroll handler run before reading the result.
         await page.waitForTimeout(150);
-        assert.equal(await item.getAttribute("aria-current"), "page", name);
+        assert.equal(await item.getAttribute("aria-current"), "location", name);
       }
     const plan = page.locator("#configuration");
     const station = page.locator("#stations");

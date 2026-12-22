@@ -1,15 +1,15 @@
 # Meridian · Portable design specification
 
-This is the application contract for the matching Meridian 3.4.0 source snapshot. Use the [design contract](DESIGN.md) for behaviour, the [inventory](COVERAGE.md) for available props and the [Studio walkthrough](REVIEW.md) for working examples. Identify builds by checksum as well as version.
+This is the application contract for the matching Meridian 3.4.1 source snapshot. Use the [design contract](DESIGN.md) for behaviour, the [inventory](COVERAGE.md) for available props and the [Studio walkthrough](REVIEW.md) for working examples. Identify builds by checksum as well as version.
 
 ## Start a page
 
-For a new React 19 and TypeScript application use a new directory with Node 22.13+ or 24+ and npm. Obtain Meridian-Source-3.4.0.tar.gz and the matching SHA256SUMS from an approved source. Compare the archive's SHA-256 with the trusted entry **before extraction**. The following commands assume the archive is in the current directory.
+For a new React 19 and TypeScript application use a new directory with Node 22.13+ or 24+ and npm. Obtain Meridian-Source-3.4.1.tar.gz and the matching SHA256SUMS from an approved source. Compare the archive's SHA-256 with the trusted entry **before extraction**. The following commands assume the archive is in the current directory.
 
 ```sh
-shasum -a 256 Meridian-Source-3.4.0.tar.gz
+shasum -a 256 Meridian-Source-3.4.1.tar.gz
 mkdir meridian
-tar -xzf Meridian-Source-3.4.0.tar.gz -C meridian
+tar -xzf Meridian-Source-3.4.1.tar.gz -C meridian
 node meridian/tools/start.mjs
 npm install
 npm run build

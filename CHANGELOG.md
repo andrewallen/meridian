@@ -1,5 +1,9 @@
 # Meridian changes
 
+## 3.4.1 · 22 December 2026
+
+- Unify Example’s left sidebar to match Catalogue’s exact two-tier model: headline pages (`Coastal survey`, `Observatory funding`) on top and **On this page** sections underneath in exact reading order (`Survey summary` through `Survey configuration` on Coastal survey; `Reserve history` through `Stewardship outlook` on Observatory funding), eliminating the mixed menu of in-page anchors and separate pages.
+
 ## 3.4.0 · 22 December 2026
 
 - Inherit `PrivacyScope` concealment automatically in `DocumentView`, `DiffView` (withholding `summary` too) and `ExternalLink`; refactor `DiffView` to single-pass `structuredPatch` with typed diff rows, visible `originalLabel → revisedLabel` provenance and `mode` sync; preserve safe scoped in-document GFM footnote scrolling without mutating hash routing.

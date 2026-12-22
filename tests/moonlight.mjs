@@ -89,8 +89,26 @@ try {
     // Offscreen navigation labels must never make the outer window scroll.
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), page.viewportSize().height);
     if (width === 1440) {
-      // Example's sidebar stays focused on Observatory sections without leaking Catalogue's index.
-      assert.equal(await page.locator(".m-nav-index").count(), 0);
+      // Example matches Catalogue's exact sidebar model: headline pages on top,
+      // and "On this page" sections in exact reading order underneath.
+      assert.deepEqual(
+        await page.locator(".m-nav-scroll nav button").allTextContents(),
+        ["Coastal survey", "Observatory funding"],
+      );
+      assert.deepEqual(
+        await page.locator(".m-nav-index button").allTextContents(),
+        [
+          "Survey summary",
+          "Monthly samples",
+          "Sample analysis",
+          "Laboratory review",
+          "Monthly returns",
+          "Sample register",
+          "Monitoring stations",
+          "Fieldwork",
+          "Survey configuration",
+        ],
+      );
       for (const section of Object.keys(coverage))
         await page.locator(section).first().waitFor();
       await survey.locator(".m-reveal").first().waitFor();

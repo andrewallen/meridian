@@ -188,12 +188,12 @@ async function explored() {
 
   // Left sidebar "On this page" jumps cleanly to funding sections and marks the active section.
   assert.equal(await page.locator(".m-nav-index button").count(), 6);
-  await page.locator(".m-nav-index").getByRole("button", { name: "Go to Stewardship outlook", exact: true }).click();
+  await page.locator(".m-nav-index").getByRole("button", { name: "Stewardship outlook", exact: true }).click();
   await page.locator('.m-nav-index button[aria-current="location"]').filter({ hasText: "Stewardship outlook" }).waitFor();
 
   // Return to the survey and back without losing either page.
   const go = (name) => page.locator(".sidebar").getByRole("button", { name, exact: true }).click();
-  await go("Sample analysis");
+  await go("Coastal survey");
   await page.locator("main.m-workspace-main #analysis").waitFor();
   assert.ok(await finance.isHidden());
   await go("Observatory funding");
