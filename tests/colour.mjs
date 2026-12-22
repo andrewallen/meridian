@@ -82,8 +82,8 @@ try {
         .click();
       await page.locator(".alloc-seg").first().waitFor();
       colours.push(
-        await style(".alloc-seg", "backgroundColor"),
-        await style(".alloc-seg:last-child", "backgroundColor"),
+        await style('.m-allocation .m-engine path[fill="var(--series-1)"]', "fill"),
+        await style('.m-allocation .m-engine path[fill="var(--series-3)"]', "fill"),
       );
       assert.equal(colours[2], colours[3]);
       assert.equal(colours[2], colours[5]);

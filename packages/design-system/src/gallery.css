@@ -112,6 +112,17 @@
 .m-survey-head h1 {
   margin: 4px 0 0;
 }
+.m-survey-lead {
+  max-width: 65ch;
+  margin: 12px 0 0;
+  text-wrap: pretty;
+}
+.m-story-strip {
+  margin-top: 16px;
+}
+.m-survey > div[data-section] > .m-panel + .m-panel {
+  margin-top: var(--m-group-gap);
+}
 .m-survey small,
 .m-survey p {
   color: var(--muted);

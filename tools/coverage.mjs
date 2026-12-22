@@ -8,7 +8,7 @@ const config = ts.getParsedCommandLineOfConfigFile(
   ts.sys,
 );
 const dir = "packages/design-system/src/";
-const entries = ["core.ts", "index.ts"];
+const entries = ["index.ts"];
 const program = ts.createProgram(
   [...config.fileNames, ...entries.map((file) => dir + file)],
   config.options,
@@ -42,6 +42,8 @@ for (const file of program
       const both =
         file.fileName.endsWith("main.tsx") ||
         file.fileName.endsWith("quality-metrics.tsx") ||
+        (file.fileName.endsWith("echarts-examples.tsx") &&
+          fn === "StationProfileChart") ||
         (file.fileName.endsWith("processing.tsx") &&
           [
             "useScenario",
@@ -54,6 +56,7 @@ for (const file of program
         both ||
         file.fileName.endsWith("workspace-examples.tsx") ||
         file.fileName.endsWith("catalogue.tsx") ||
+        file.fileName.endsWith("echarts-examples.tsx") ||
         fn === "Overlays";
       const seen = uses.get(symbol) ?? [new Set(), new Set()];
       const keys = jsx
@@ -69,27 +72,20 @@ for (const file of program
 }
 // New exports require an explicit decision about their place in Studio.
 const policy = {
-  "core.ts": {
+  "index.ts": {
     Standard:
-      "About Actions AllocationBar ApplicationFrame BooleanField BrandMark BreadcrumbTrail Button Chart ChartGroup CollapsibleSection CommandSearch ComparisonChart DataTable EntityLink Feedback FormField GroupedList HelpTip IconButton IntervalBar KeyValueList LinkedViews Matrix MetricBand Modal Notice PageNav Panel PopoverPanel PrivacyScope ProportionalBar ProtectedField RadioField RangeSlider RecordPreview RecordWorkspace RelationshipDiagram SankeyDiagram ScatterPlot SearchInput SearchTrigger SegmentedTabs SelectMenu Status TargetBar Timeline notify ToggleChoice Trend WaterfallChart WorkspaceGrid WorkspaceSidebar WorkspaceToolbar",
+      "About Actions AllocationBar ApplicationFrame BooleanField BrandMark BreadcrumbTrail Button Chart ChartGroup CollapsibleSection CommandSearch ComparisonChart DataTable EChart EntityLink Feedback FormField GroupedList HelpTip IconButton IntervalBar KeyValueList LinkedViews Matrix MetricBand Modal Notice PageNav Panel PopoverPanel PrivacyScope ProportionalBar ProtectedField RadioField RangeSlider RecordPreview RecordWorkspace RelationshipDiagram SankeyDiagram ScatterPlot SearchInput SearchTrigger SegmentedTabs SelectMenu Status TargetBar Timeline notify ToggleChoice Trend WaterfallChart WorkspaceGrid WorkspaceSidebar WorkspaceToolbar",
     Composed: "DetailSummary WorkspaceNavigation",
     Support:
-      "formatDate formatNumber useAppearance usePrivacy useRecords useWorkspaceHelp",
-    Compatibility: "ToastBanner",
-  },
-  "index.ts": {
-    Support:
-      "accent ButtonGroupSeparator ButtonGroupText buttonKeys ChartPanel createToastManager DetailPanel diagramTone DisplayValue FieldLabel formatDocument GroupedListItem HoverDetail initialFilter InspectorBody InspectorHeader moveTab PageHelpContent PageHelpSheet PageHelpTrigger PrivacyToggle rank rowKeys ScrollBar ScrollBox Shortcut StatusMarker statusTone toast ToastRegion ToneMarker TooltipProvider useToastManager WorkspaceMain WorkspaceSidebarFooter",
-    Compatibility:
-      "AccordionList ActionMenu ActionRow AnalyticalTable AppearanceFields AppearanceSettings ApplicationBar ButtonBar Change Choice Conformance DemoControls Divider DocumentBody DownloadLink EditorialLead EvidenceMargin EvidencePanel Explorer Facts FilterTabs FindingList FlowDiagram FlowMatrix FoundationInventory GoalAction Insight LedgerAction Objective OpsStatusStrip PagedList PageHeader PanelTable PipelineTrack PresetChips ProgressRing QuietBanner QuietDisclosure QuietLink ReadinessGrid Register RelationshipWheel RoutingMap RuntimeStatusCard ScorecardList ScrubAreaChart SelectField Shell SideSheet SourceReference Sparkline StageBrief StatStrip SubNavBar SummaryFilterGrid SwipePanel Table TextArea TextField TitleActions TrustBoundary WorkspaceComposition",
+      "analyticalInteractions echartsBoxplot echartsCatalog echartsRadar echartsScatter formatDate formatNumber useAppearance usePrivacy useRecords useWorkspaceHelp",
   },
 };
 const lines = [
   "# Studio API inventory",
   "",
-  "Generated with `npm run coverage`. Read alongside [the behaviour audit](REVIEW.md). Each runtime export appears once, with core taking priority. Types and stylesheets are excluded. Columns show directly supplied JSX attributes or calls. A dash can mean a wrapper renders the control internally. An ellipsis indicates a spread. Shared shell and chart factories count for both views. The Overlays fixture belongs to the catalogue.",
+  "Generated with `npm run coverage`. Read alongside [the behaviour audit](REVIEW.md). Types and stylesheets are excluded. Columns show directly supplied JSX attributes or calls. A dash can mean a wrapper renders the control internally. An ellipsis indicates a spread. Shared shell and chart factories count for both views. The Overlays fixture belongs to the catalogue.",
   "",
-  "Standard entries require a live catalogue binding. Composed entries run inside a standard example (DetailSummary in record previews and WorkspaceNavigation in RecordWorkspace). Support entries are utilities and internal building blocks. Compatibility entries remain available to existing consumers outside the current design vocabulary.",
+  "Standard entries require a live catalogue binding. Composed entries run inside a standard example (DetailSummary in record previews and WorkspaceNavigation in RecordWorkspace). Support entries are utilities and hooks.",
   "",
   "The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.",
 ];

@@ -11,19 +11,12 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Info,
   Search,
   X,
 } from "lucide-react";
 import { setPendingFocusOrigin, usePortalContainer } from "./portal";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "./ui/accordion";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./ui/alert";
 import {
   Breadcrumb,
@@ -32,12 +25,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "./ui/breadcrumb";
-import {
-  ButtonGroup,
-  ButtonGroupSeparator,
-  ButtonGroupText,
-} from "./ui/button-group";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,14 +35,12 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
 } from "./ui/input-group";
-import { Kbd, KbdGroup } from "./ui/kbd";
 import { Label } from "./ui/label";
 import {
   Pagination,
@@ -70,7 +55,6 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "./ui/popover";
-import { ScrollArea, ScrollBar } from "./ui/scroll-area";
 import {
   Select,
   SelectContent,
@@ -79,27 +63,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { Separator } from "./ui/separator";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "./ui/sheet";
 import { Slider } from "./ui/slider";
-import {
-  Toaster as BaseToaster,
-  toast,
-  createToastManager,
-  useToastManager,
-} from "./ui/toast";
+import { toast } from "./ui/toast";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
-import {
-  TooltipProvider,
-} from "./ui/tooltip";
 
 export type NoticeTone = "default" | "info" | "ok" | "review" | "critical";
 
@@ -157,28 +123,6 @@ export function Notice({
   );
 }
 
-export function ToastBanner({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <Alert role="status" className={cn("toast m-toast-banner", className)}>
-      <Info aria-hidden="true" />
-      <AlertDescription>{children}</AlertDescription>
-    </Alert>
-  );
-}
-
-export function ToastRegion(
-  props: React.ComponentProps<typeof BaseToaster>,
-) {
-  const container = usePortalContainer();
-  return <BaseToaster container={props.container ?? container} {...props} />;
-}
-
 const toastTypes = { info: "info", ok: "success", review: "warning", critical: "error" } as const;
 
 /**
@@ -201,24 +145,6 @@ export function notify(
 }
 
 export { HelpTip } from "./primitives";
-
-export function Shortcut({
-  keys,
-  className,
-}: {
-  keys: string | readonly string[];
-  className?: string;
-}) {
-  if (typeof keys === "string")
-    return <Kbd className={className}>{keys}</Kbd>;
-  return (
-    <KbdGroup className={className}>
-      {keys.map((key) => (
-        <Kbd key={key}>{key}</Kbd>
-      ))}
-    </KbdGroup>
-  );
-}
 
 export function BreadcrumbTrail({
   items,
@@ -336,29 +262,6 @@ export function ActionMenu({
 }
 
 export { Disclosure as CollapsibleSection };
-
-export function AccordionList({
-  items,
-  className,
-}: {
-  items: readonly {
-    id: string;
-    title: React.ReactNode;
-    content: React.ReactNode;
-  }[];
-  className?: string;
-}) {
-  return (
-    <Accordion className={cn("m-accordion", className)}>
-      {items.map((item) => (
-        <AccordionItem key={item.id} value={item.id}>
-          <AccordionTrigger>{item.title}</AccordionTrigger>
-          <AccordionContent>{item.content}</AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
-  );
-}
 
 export function PopoverPanel({
   triggerHint, anchor,
@@ -510,35 +413,6 @@ export function PopoverPanel({
         {children}
       </PopoverContent>
     </Popover>
-  );
-}
-
-export function HoverDetail({
-  trigger,
-  children,
-  align = "center",
-  side = "bottom",
-  className,
-}: {
-  trigger: React.ReactElement;
-  children: React.ReactNode;
-  align?: "start" | "center" | "end";
-  side?: "top" | "bottom" | "left" | "right";
-  className?: string;
-}) {
-  const container = usePortalContainer();
-  return (
-    <HoverCard>
-      <HoverCardTrigger render={trigger} />
-      <HoverCardContent
-        container={container}
-        align={align}
-        side={side}
-        className={cn("m-popup", className)}
-      >
-        {children}
-      </HoverCardContent>
-    </HoverCard>
   );
 }
 
@@ -931,59 +805,3 @@ export function PageNav({
     </Pagination>
   );
 }
-
-export function SideSheet({
-  open,
-  onOpenChange,
-  title,
-  description,
-  trigger,
-  side = "right",
-  footer,
-  children,
-  className,
-}: {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  trigger?: React.ReactElement;
-  side?: "top" | "right" | "bottom" | "left";
-  footer?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  const container = usePortalContainer();
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      {trigger && <SheetTrigger render={trigger} />}
-      <SheetContent container={container} side={side} className={className}>
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
-          {description && <SheetDescription>{description}</SheetDescription>}
-        </SheetHeader>
-        <div className="m-sheet-body">{children}</div>
-        {footer && <SheetFooter>{footer}</SheetFooter>}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-const Divider = Separator;
-const FieldLabel = Label;
-const ScrollBox = ScrollArea;
-const ButtonBar = ButtonGroup;
-
-export {
-  Divider,
-  FieldLabel,
-  ScrollBox,
-  ButtonBar,
-  toast,
-  createToastManager,
-  useToastManager,
-  TooltipProvider,
-  ButtonGroupSeparator,
-  ButtonGroupText,
-  ScrollBar,
-};

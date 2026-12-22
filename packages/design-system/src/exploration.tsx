@@ -3,7 +3,7 @@ import { chartReading, chartHover } from "./primitives";
 import { horizontalEdges } from "./primitives";
 import { useState, useRef, useMemo, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { ScatterChart } from "echarts/charts";
+import { CustomChart, ScatterChart } from "echarts/charts";
 import { engineAxis, engineBox, engineGuides, EngineMarks, EnginePlot, enginePoint } from "./engine";
 import { ChartTools } from "./chart-tools";
 import {
@@ -38,6 +38,15 @@ export type TargetBand = {
   label: string;
   tone?: "ok" | "review" | "critical" | "muted";
 };
+const targetParts = [CustomChart];
+const bandTone = (tone?: TargetBand["tone"]) =>
+  tone === "ok"
+    ? "var(--ok)"
+    : tone === "review"
+      ? "var(--amber)"
+      : tone === "critical"
+        ? "var(--red)"
+        : "var(--muted)";
 export function TargetBar({
   label,
   actual,
@@ -67,7 +76,7 @@ export function TargetBar({
   const [table, setTable] = useState(false);
   const [hidden, hide] = useState<string[]>([]);
   const origin = useRef<HTMLButtonElement>(null);
-  const anchor = useRef<HTMLSpanElement>(null);
+  const anchor = useRef<Element>(null);
   const control: TrendPoint["control"] = useRef(null);
   // The concealed form keeps the label and an empty track. Status, bands and
   // scale labels can all be derived from the hidden values.
@@ -81,7 +90,31 @@ export function TargetBar({
           </div>
         </div>
         <div role="img" aria-label={label + " · Hidden"}>
-          <span className="m-target-track" aria-hidden="true" />
+          <div className="m-target-track" aria-hidden="true">
+            <EnginePlot
+              key="concealed"
+              parts={targetParts}
+              draw={() => ({
+                option: {
+                  grid: engineBox(9, 9, 0, 0),
+                  xAxis: { type: "value", min: 0, max: 1, show: false },
+                  yAxis: { type: "value", min: 0, max: 44, show: false },
+                  series: [{
+                    id: "track", type: "custom", silent: true, data: [[0, 1]],
+                    renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
+                      const left = api.coord([0, 0])[0], right = api.coord([1, 0])[0];
+                      return {
+                        type: "rect",
+                        shape: { x: left, y: 10, width: Math.max(0, right - left), height: 24, r: 5 },
+                        style: { fill: "var(--m-selected)" },
+                      };
+                    },
+                  }],
+                },
+                measure: () => null,
+              })}
+            />
+          </div>
         </div>
         <div className="m-flow-note">Values are concealed.</div>
       </div>
@@ -100,9 +133,7 @@ export function TargetBar({
   const lo = Math.min(finite(min) ? min : 0, ...values);
   const hi = Math.max(finite(max) ? max : 0, ...values);
   const top = hi === lo ? lo + 1 : hi;
-  const position = (n: number) => (100 * (n - lo)) / (top - lo);
-  const zero = position(Math.max(lo, Math.min(0, top)));
-  const end = finite(actual) ? position(actual) : zero;
+  const zeroVal = Math.max(lo, Math.min(0, top));
   const rows = [
     ["Actual", display(actual, formatVal)],
     ["Target", display(target, formatVal)],
@@ -114,6 +145,76 @@ export function TargetBar({
   const name = [label, ...rows.map((row) => row.join(" ")), status]
     .filter(Boolean)
     .join(" · ");
+  const drawTrack = () => ({
+    option: {
+      grid: engineBox(9, 9, 0, 0),
+      xAxis: { type: "value", min: lo, max: top, show: false },
+      yAxis: { type: "value", min: 0, max: 44, show: false },
+      series: [{
+        id: "target", type: "custom", silent: true, clip: false,
+        data: [[lo, top, actual ?? zeroVal, target, showForecast && finite(forecast) ? forecast : zeroVal]],
+        renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
+          const px = (n: number) => api.coord([n, 0])[0];
+          const xLo = px(lo), xTop = px(top);
+          const children: object[] = [{
+            type: "rect",
+            shape: { x: xLo, y: 10, width: Math.max(0, xTop - xLo), height: 24, r: 5 },
+            style: { fill: "var(--m-selected)" },
+          }];
+          if (showBands) {
+            zones.forEach((b, i) => {
+              const bx = px(b.from), bw = Math.max(0, px(b.to) - bx);
+              children.push({
+                type: "rect",
+                shape: {
+                  x: bx, y: 10, width: bw, height: 24,
+                  r: [i === 0 ? 5 : 0, i === zones.length - 1 ? 5 : 0, i === zones.length - 1 ? 5 : 0, i === 0 ? 5 : 0],
+                },
+                style: { fill: bandTone(b.tone), fillOpacity: 0.18 },
+              });
+            });
+          }
+          if (finite(actual)) {
+            const z = px(zeroVal), a = px(actual);
+            children.push({
+              type: "rect",
+              shape: { x: Math.min(z, a), y: 17, width: Math.max(3, Math.abs(a - z)), height: 10, r: 3 },
+              style: { fill: "var(--series-1)" },
+            });
+          }
+          if (finite(target)) {
+            const tx = px(target);
+            children.push({
+              type: "rect",
+              shape: { x: tx - 1.5, y: 6, width: 3, height: 32, r: 2 },
+              style: { fill: "var(--ink)" },
+            });
+          }
+          if (showForecast && finite(forecast)) {
+            const fx = px(forecast), cy = 22, half = 7.5;
+            children.push({
+              type: "polygon",
+              shape: { points: [[fx, cy - half], [fx + half, cy], [fx, cy + half], [fx - half, cy]] },
+              style: { fill: "var(--paper)", stroke: "var(--ink)", lineWidth: 2 },
+            });
+          }
+          return { type: "group", children };
+        },
+      }],
+    },
+    measure: (engine: Parameters<typeof enginePoint>[0]) => {
+      const px = (n: number) => enginePoint(engine, n, 0)[0];
+      return {
+        lo: px(lo),
+        top: px(top),
+        zero: px(zeroVal),
+        actual: finite(actual) ? px(actual) : null,
+        target: finite(target) ? px(target) : null,
+        forecast: showForecast && finite(forecast) ? px(forecast) : null,
+        bands: showBands ? zones.map((b) => [px(b.from), px(b.to)] as [number, number]) : [],
+      };
+    },
+  });
   const track = (
     <span
       data-chart-tip={
@@ -126,56 +227,81 @@ export function TargetBar({
       className="m-target-track"
       aria-hidden="true"
     >
-      {showBands &&
-        zones.map((b, i) => (
-          <span
-            key={i}
-            data-chart-tip={
-              b.label + " · " + formatVal(b.from) + " – " + formatVal(b.to)
-            }
-            className="m-target-zone"
-            data-severity={b.tone}
-            style={{
-              left: position(b.from) + "%",
-              width: position(b.to) - position(b.from) + "%",
-            }}
-          />
-        ))}
-      {finite(actual) && (
-        <span
-          data-chart-tip={
-            label +
-            " · " +
-            display(actual, formatVal) +
-            " · Target " +
-            display(target, formatVal)
-          }
-          className="m-target-fill"
-          style={{
-            left: Math.min(zero, end) + "%",
-            width: Math.abs(end - zero) + "%",
-          }}
-        />
-      )}
-      {finite(target) && (
-        <span
-          data-chart-tip={"Target · " + display(target, formatVal)}
-          className="m-target-mark"
-          style={{ left: position(target) + "%" }}
-        />
-      )}
-      {showForecast && finite(forecast) && (
-        <span
-          data-chart-tip={"Forecast · " + display(forecast, formatVal)}
-          className="m-target-projection"
-          style={{ left: position(forecast) + "%" }}
-        />
-      )}
-      <span
-        className="m-target-anchor"
-        ref={anchor}
-        style={{ left: (finite(actual) ? end : 50) + "%" }}
-      />
+      <EnginePlot
+        key="visible"
+        parts={targetParts}
+        draw={drawTrack}
+        signature={[lo, top, actual, target, forecast, showBands, showForecast, zones]}
+      >
+        {(m) => m && (
+          <EngineMarks>
+            {showBands &&
+              zones.map((b, i) => m.bands[i] && (
+                <rect
+                  key={i}
+                  className="m-target-zone"
+                  data-severity={b.tone}
+                  data-chart-tip={
+                    b.label + " · " + formatVal(b.from) + " – " + formatVal(b.to)
+                  }
+                  x={m.bands[i][0]}
+                  y={10}
+                  width={Math.max(0, m.bands[i][1] - m.bands[i][0])}
+                  height={24}
+                  fill="transparent"
+                />
+              ))}
+            {m.actual !== null && (
+              <rect
+                className="m-target-fill"
+                data-chart-tip={
+                  label +
+                  " · " +
+                  display(actual, formatVal) +
+                  " · Target " +
+                  display(target, formatVal)
+                }
+                x={Math.min(m.zero, m.actual)}
+                y={14}
+                width={Math.max(8, Math.abs(m.actual - m.zero))}
+                height={16}
+                fill="transparent"
+              />
+            )}
+            {m.target !== null && (
+              <rect
+                className="m-target-mark"
+                data-chart-tip={"Target · " + display(target, formatVal)}
+                x={m.target - 6}
+                y={4}
+                width={12}
+                height={36}
+                fill="transparent"
+              />
+            )}
+            {m.forecast !== null && (
+              <rect
+                className="m-target-projection"
+                data-chart-tip={"Forecast · " + display(forecast, formatVal)}
+                x={m.forecast - 9}
+                y={13}
+                width={18}
+                height={18}
+                fill="transparent"
+              />
+            )}
+            <line
+              className="m-target-anchor"
+              ref={(node) => { anchor.current = node; }}
+              x1={m.actual ?? (m.lo + m.top) / 2}
+              x2={m.actual ?? (m.lo + m.top) / 2}
+              y1={10}
+              y2={34}
+              stroke="transparent"
+            />
+          </EngineMarks>
+        )}
+      </EnginePlot>
     </span>
   );
   return (

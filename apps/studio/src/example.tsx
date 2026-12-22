@@ -1,6 +1,8 @@
 import { QualityMetrics } from "./quality-metrics";
 import { Stations, Configuration } from "./survey";
+import { StationProfileChart } from "./echarts-examples";
 import {
+  ArrowRight,
   CircleHelp,
   Info,
   Maximize2,
@@ -35,7 +37,7 @@ import {
   Status,
   formatNumber,
   type Series,
-} from "@meridian/design-system/core";
+} from "@meridian/design-system";
 import {counts,months,samples,Processing,Materials,Coverage} from "./processing";
 const periods = ["Full year", "Last six months", "Last three months"];
 
@@ -143,7 +145,17 @@ export function Overlays({ masked }: { masked: boolean }) {
   );
 }
 
-export function Example({ onSection, masked }: { masked: boolean; onSection: (key: string) => void }) {
+export function Example({
+  onSection,
+  onJump,
+  requestedLabView,
+  masked,
+}: {
+  masked: boolean;
+  onSection: (key: string) => void;
+  onJump?: (id: string, labView?: string) => void;
+  requestedLabView?: { name: string; token: number };
+}) {
   const records = useRecords();
   const [tab, setTab] = useState("summary");
   const [period, setPeriod] = useState(periods[0]);
@@ -209,10 +221,16 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
       >
         <div id="summary" tabIndex={-1} className="m-survey-head">
           <div>
-            <small>Fictional coastal survey · 2026</small>
+            <small>Moonlight Pier Coastal Observatory · 2026 annual review</small>
             <h1>Moonlight Pier</h1>
           </div>
           <div className="m-showcase-row">
+            {onJump && (
+              <Button emphasis="text" onClick={() => onJump("finance")}>
+                Observatory funding
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            )}
             <SelectMenu
               label="Period"
               value={period}
@@ -227,6 +245,11 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
             />
           </div>
         </div>
+        <p className="m-survey-lead">
+          {masked
+            ? "Annual coastal monitoring review covering monthly sampling, laboratory processing, station coverage and observatory funding. Figures are currently concealed."
+            : `${recorded.length} of ${rows.length} monthly returns logged ${formatNumber(total)} water and sediment samples (${Math.round((100 * total) / (rows.length * 24))}% of the ${formatNumber(rows.length * 24)}-sample plan). ${start === 0 ? "April recorded a storm-closed zero, " : ""}October remains outstanding after the harbour storm, and December’s ${counts[11]} samples await final laboratory sign-off.`}
+        </p>
         <SegmentedTabs
           groupId="Survey information"
           panelId="survey-panel"
@@ -352,9 +375,30 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
               </CollapsibleSection>}
             </div>
           )}
+          {tab === "summary" && onJump && (
+            <div className="m-story-strip">
+              <Notice
+                quiet
+                tone="info"
+                title="Follow the 2026 review across five analytical views"
+                action={
+                  <Button emphasis="text" onClick={() => onJump("finance")}>
+                    Explore funding & outlook
+                  </Button>
+                }
+              >
+                Explore monthly trends below, compare materials and station profiles, explain the laboratory reconciliation, investigate linked returns, or trace how the Trust funded fieldwork and October storm repairs.
+              </Notice>
+            </div>
+          )}
         </div>
         <div data-section id="samples" tabIndex={-1}>
           <ChartGroup heading="Monthly samples">
+            {!masked && (
+              <p>
+                Explore the monthly collection cadence across the selected period. Point at or step through any month to echo it across the comparison bars and return registers below.
+              </p>
+            )}
             <Trend
               key={period}
               variant="analytical"
@@ -376,14 +420,24 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
         </div>
         <div data-section id="analysis" tabIndex={-1}>
           <Panel title="Sample analysis">
+            {!masked && (
+              <p>
+                Compare 2026 monthly collections against 2025, examine water and sediment mixes, and check collection windows within each month.
+              </p>
+            )}
             <Analysis key={period} start={start} masked={masked} />
           </Panel>
         </div>
         <div data-section id="processing" tabIndex={-1}>
-          <Processing key={period} start={start} masked={masked} />
+          <Processing key={period} start={start} masked={masked} requestedView={requestedLabView} />
         </div>
         <div data-section id="returns" tabIndex={-1}>
           <Panel title="Monthly returns">
+            {!masked && (
+              <p>
+                Investigate individual monthly submissions. Select any month to open a summary preview, full dialogue or docked inspector while keeping that month highlighted in the charts above.
+              </p>
+            )}
             <DataTable
               key={period}
               advanced
@@ -487,6 +541,16 @@ export function Example({ onSection, masked }: { masked: boolean; onSection: (ke
           <Stations masked={masked} />
           <Panel title="Monitoring coverage">
             <Coverage key={period} start={start} masked={masked} />
+          </Panel>
+          <Panel title="Station condition profile">
+            <ChartGroup heading="Moonlight Pier vs Lantern Bay · 2026 annual profile">
+              {!masked && (
+                <p>
+                  Illustrative 2026 annual scores (0–100) comparing the two East coast stations across return completeness, tidal access, water clarity, lab speed and sample yield. Annual scores stay fixed across period filters.
+                </p>
+              )}
+              <StationProfileChart />
+            </ChartGroup>
           </Panel>
         </div>
         <div data-section id="history" tabIndex={-1}>

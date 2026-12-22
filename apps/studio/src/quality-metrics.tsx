@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MetricBand, ToggleChoice } from "@meridian/design-system/core";
+import { MetricBand, ToggleChoice } from "@meridian/design-system";
 
 export function QualityMetrics() {
   const [scenario, change] = useState("Verified");

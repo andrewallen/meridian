@@ -14,7 +14,7 @@ import {
   ToggleChoice,
   WaterfallChart,
   useRecords,
-} from "@meridian/design-system/core";
+} from "@meridian/design-system";
 
 export const months =
   "January February March April May June July August September October November December".split(
@@ -603,12 +603,23 @@ export function LabChart({
 export function Processing({
   start,
   masked,
+  requestedView,
 }: {
   start: number;
   masked: boolean;
+  requestedView?: { name: string; token: number };
 }) {
   const views = ["Performance", "Reconciliation", "Flow", "Turnaround"];
   const [view, set] = useState(views[0]);
+  const [appliedToken, setAppliedToken] = useState(0);
+  if (
+    requestedView &&
+    requestedView.token !== appliedToken &&
+    views.includes(requestedView.name)
+  ) {
+    setAppliedToken(requestedView.token);
+    set(requestedView.name);
+  }
   const records = useRecords();
   return (
     <Panel title="Laboratory review">

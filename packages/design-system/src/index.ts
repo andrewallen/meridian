@@ -1,25 +1,76 @@
 import "./foundation.css";
-export * from "./components";
-export * from "./patterns";
-export * from "./explore";
-export * from "./register";
-export * from "./search";
-export * from "./workspace";
-export * from "./workspace-shell";
-export * from "./appearance";
-export * from "./visuals";
-export * from "./controls";
-export * from "./diagrams";
-export * from "./sankey";
-export * from "./waterfall";
-export * from "./flow-plumbing";
-export * from "./markdown";
-export * from "./analytical";
-export * from "./information";
-export * from "./surfaces";
-export * from "./system-ops";
-export * from "./page-help";
-
-export { FoundationInventory } from "./foundation";
-export * from "./exploration";
-export * from "./chart";
+export { ApplicationFrame, PrivacyScope, useAppearance, usePrivacy } from "./appearance";
+export {
+  BrandMark,
+  KeyValueList,
+  SearchTrigger,
+  WorkspaceGrid,
+  WorkspaceSidebar,
+  WorkspaceToolbar,
+} from "./workspace-shell";
+export { ChartGroup, DetailSummary, IconButton, Modal, Panel, Trend, type Series } from "./components";
+export {
+  About,
+  Actions,
+  EntityLink,
+  GroupedList,
+  ProtectedField,
+  Status,
+} from "./patterns";
+export { Button, CommandSearch } from "./controls";
+export {
+  BooleanField,
+  BreadcrumbTrail,
+  CollapsibleSection,
+  FormField,
+  HelpTip,
+  Notice,
+  PageNav,
+  PopoverPanel,
+  RadioField,
+  RangeSlider,
+  SearchInput,
+  SelectMenu,
+  notify,
+  ToggleChoice,
+} from "./surfaces";
+export { ComparisonChart, Feedback, MetricBand } from "./workspace";
+export { DataTable, type DataColumn, type DataTableProps } from "./analytical";
+export {
+  AllocationBar,
+  IntervalBar,
+  ProportionalBar,
+  SegmentedTabs,
+} from "./visuals";
+export { LinkedViews } from "./linking";
+export { Timeline } from "./information";
+export { RelationshipDiagram } from "./diagrams";
+export { formatNumber, formatDate } from "./format";
+export { WorkspaceNavigation, useWorkspaceHelp } from "./workspace-navigation";
+export { RecordWorkspace, RecordPreview, useRecords, type RecordItem } from "./records";
+export { WaterfallChart, type WaterfallReading, type WaterfallStep } from "./waterfall";
+export { SankeyDiagram, type SankeyNode, type SankeyLink } from "./sankey";
+export { Matrix, type MatrixCell } from "./flow-plumbing";
+export { TargetBar, type TargetBand, ScatterPlot, type ScatterPoint } from "./exploration";
+export { Chart, type ChartProps, type ChartSpec, type ChartPart, type ChartFlowNode, type ChartEvent } from "./chart";
+export {
+  EChart,
+  type EChartProps,
+  type EChartTheme,
+  type EChartReading,
+  type EChartLegendItem,
+  type EChartTable,
+  type EChartPart,
+} from "./echart";
+export {
+  echartsRadar,
+  echartsBoxplot,
+  echartsScatter,
+} from "./echart-parts";
+export {
+  analyticalInteractions,
+  echartsCatalog,
+  type AnalyticalInteraction,
+  type AnalyticalInteractionId,
+  type EChartCatalogEntry,
+} from "./echart-catalog";

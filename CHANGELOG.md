@@ -1,5 +1,13 @@
 # Meridian changes
 
+## 3.0.0 · 22 December 2026
+
+- **Single public API (`@meridian/design-system`):** Retire the 1.0 compatibility surface (97 legacy exports outside the core catalogue) and collapse `index.ts` and `core.ts` into one clean 68-export API. (`@meridian/design-system/core` remains aliased to `./src/index.ts` for convenience.)
+- **100% Apache ECharts visualisations:** Migrate `TargetBar`, `AllocationBar`, `IntervalBar`, `RelationshipDiagram` and `Matrix` (with `View data` table toggle) onto Apache ECharts, and retire the legacy hand-authored SVG diagrams and old chart primitives (`FlowDiagram`, `RelationshipWheel`, `RoutingMap`, `FlowMatrix`, `ProgressRing`).
+- **Governed ECharts additions & analytical interactions:** Add `EChart`, tree-shakeable part helpers (`echartsRadar`, `echartsBoxplot`, `echartsScatter`), `analyticalInteractions` (`Compare`, `Trace`, `Explain`, `Explore`, `Investigate`) and `echartsCatalog`, sharing one internal ECharts host/theme helper (`echart-host.ts`) with `Chart`.
+- **Leaner codebase & single Workspace stylesheet:** Remove retired legacy modules (`explore.tsx`, `markdown.ts`, `register.tsx`, `search.ts`, `system-ops.tsx`), 9 unused `src/ui/*` Base Nova templates (`accordion`, `button-group`, `dialog`, `hover-card`, `kbd`, `progress`, `scroll-area`, `separator`, `sheet`), retired Portfolio stylesheets (`base.css`, `data.css`, `portfolio-layout.css`), and ~2,000 lines of unused workspace/ops CSS. `@meridian/design-system/meridian.css` is now the single consumer stylesheet.
+- **Integrated Studio narrative:** Unify Studio's Example site into **Moonlight Pier Coastal Observatory** (2026 annual review), connecting the survey, linked returns, station condition profile (`EChart` radar), and reconciled **Observatory funding** stewardship chapter (`#finance`) alongside interactive **Analytical interactions** and **Additional ECharts** catalogue entries.
+
 ## 2.4.0 · 21 December 2026
 
 - Add `Chart`, drawn by Apache ECharts 6.1.0. It covers a stacked history with events and zoom, a waterfall, a money flow, a treemap that opens block by block, a calendar of daily amounts and a projection with a range. Each has keyboard reading, a table of the same figures and no drawing while concealed.

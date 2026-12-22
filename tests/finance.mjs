@@ -23,7 +23,7 @@ async function open(options) {
   const kind = (name) => finance.locator(`.m-echart[data-kind=${name}]`);
   const plot = (name) => kind(name).getByRole("slider").first();
   const read = (name) => plot(name).getAttribute("aria-valuetext");
-  const section = (name) => finance.locator("section").filter({ has: page.locator(`.m-echart[data-kind=${name}]`) });
+  const section = (name) => finance.locator("section:not(:has(section))").filter({ has: page.locator(`.m-echart[data-kind=${name}]`) });
   const table = async (name) => {
     await section(name).getByRole("button", { name: "View data" }).click();
     const rows = await kind(name).locator("tbody tr").evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent)));
@@ -56,10 +56,10 @@ async function reconciled() {
   assert.equal(movement.slice(0, -1).reduce((sum, r) => sum + amount(r[1]), 0), wealth);
   assert.equal(amount(movement.at(-1)[1]), wealth);
   assert.equal(parts.reduce((sum, r) => sum + amount(r[1]), 0), wealth);
-  const into = flow.filter((r) => r[1] === "Money in"), out = flow.filter((r) => r[0] === "Money in");
+  const into = flow.filter((r) => r[1] === "Annual funding"), out = flow.filter((r) => r[0] === "Annual funding");
   const total = (rows) => rows.reduce((sum, r) => sum + amount(r[2]), 0);
   assert.equal(total(into), total(out));
-  const everyday = out.filter((r) => ["Groceries", "Travel", "Eating out", "Everything else"].includes(r[1]));
+  const everyday = out.filter((r) => ["Field consumables", "Boat & travel", "External assays", "Site maintenance"].includes(r[1]));
   // A missing day is named, never counted as zero.
   assert.equal(calendar.length, 365);
   assert.deepEqual(calendar.filter((r) => r[1] === "No record").map((r) => r[0]), ["12 Oct 2026", "13 Oct 2026", "14 Oct 2026"]);
@@ -133,41 +133,41 @@ async function explored() {
 
   // The drawing must match the reading, so check the labels it shows.
   const blocks = (first) => drawn(kind("composition"), first);
-  await blocks("Pensions");
+  await blocks("Endowment");
   // Open a block by keyboard, then by pointer, and return by key and trail.
   const parts = plot("composition"), trail = kind("composition").getByRole("navigation");
   await parts.focus();
   await page.keyboard.press("Home");
   await page.keyboard.press("Enter");
-  assert.match(await trail.innerText(), /All[\s\S]*Pensions/);
-  assert.match(await read("composition"), /^Workplace pension, Amount £128,000/);
-  await blocks("Workplace pension");
+  assert.match(await trail.innerText(), /All[\s\S]*Endowment/);
+  assert.match(await read("composition"), /^Core endowment, Amount £128,000/);
+  await blocks("Core endowment");
   assert.ok(await parts.evaluate((el) => el === document.activeElement));
   await page.keyboard.press("Enter");
-  assert.match(await read("composition"), /^World shares/);
-  await blocks("World shares");
+  assert.match(await read("composition"), /^Global index/);
+  await blocks("Global index");
   await page.keyboard.press("Backspace");
-  assert.match(await read("composition"), /^Workplace pension/);
+  assert.match(await read("composition"), /^Core endowment/);
   await trail.getByRole("button", { name: "All" }).click();
-  await kind("composition").locator("svg text").filter({ hasText: "Shares and funds" }).click();
-  assert.match(await read("composition"), /^Global fund/);
-  await blocks("Global fund");
+  await kind("composition").locator("svg text").filter({ hasText: "Equipment fund" }).click();
+  assert.match(await read("composition"), /^Water analysers/);
+  await blocks("Water analysers");
 
   // Choosing a flow filters the calendar. Income has no days to show.
   const flow = plot("flow");
   await flow.focus();
   await page.keyboard.press("Home");
   await page.keyboard.press("Enter");
-  assert.equal(await plot("calendar").getAttribute("aria-label"), "Everyday spending by day");
-  while (!(await read("flow")).startsWith("Groceries")) await page.keyboard.press("ArrowRight");
+  assert.equal(await plot("calendar").getAttribute("aria-label"), "Field operations spending by day");
+  while (!(await read("flow")).startsWith("Field consumables")) await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
-  assert.equal(await plot("calendar").getAttribute("aria-label"), "Groceries by day");
-  await finance.getByRole("button", { name: "Show everyday spending" }).click();
-  assert.equal(await plot("calendar").getAttribute("aria-label"), "Everyday spending by day");
+  assert.equal(await plot("calendar").getAttribute("aria-label"), "Field consumables by day");
+  await finance.getByRole("button", { name: "Show all field operations" }).click();
+  assert.equal(await plot("calendar").getAttribute("aria-label"), "Field operations spending by day");
 
   // The scenario moves the answer.
-  const saving = finance.getByRole("slider", { name: "Monthly saving in pounds" });
-  const status = finance.getByRole("status");
+  const saving = finance.getByRole("slider", { name: "Monthly reserve transfer in pounds" });
+  const status = finance.locator('p[role="status"]');
   const answer = await status.innerText();
   await saving.focus();
   await page.keyboard.press("End");
@@ -175,12 +175,17 @@ async function explored() {
   await page.keyboard.press("Home");
   assert.match(await status.innerText(), /£1m/);
 
+  // Inspect a reconciled fund ledger row.
+  await finance.getByRole("button", { name: "Endowment", exact: true }).click();
+  await page.getByRole("dialog", { name: "Endowment" }).waitFor();
+  await page.keyboard.press("Escape");
+
   // Return to the survey and back without losing either page.
   const go = (name) => page.locator(".sidebar").getByRole("button", { name, exact: true }).click();
   await go("Sample analysis");
   await page.locator("main.m-survey #analysis").waitFor();
   assert.ok(await finance.isHidden());
-  await go("Personal finance");
+  await go("Observatory funding");
   await finance.locator(".m-echart svg").first().waitFor();
   assert.equal(new URL(page.url()).hash, "#finance");
   assert.match(await status.innerText(), /£1m/);
@@ -211,7 +216,7 @@ async function masked(width, colorScheme) {
   assert.equal(await finance.locator(".m-echart :is(svg, table, [role=slider], ol, ul, .m-echart-tip, .m-echart-note)").count(), 0);
   assert.equal(await finance.locator(".m-echart-hidden").count(), 6);
   const html = await finance.innerHTML();
-  assert.doesNotMatch(html, /£|\d,\d{3}|Bought the flat|Groceries \d/);
+  assert.doesNotMatch(html, /£|\d,\d{3}|Acquired pier freehold|Field consumables \d/);
   await axe(width + " masked " + colorScheme);
   await page.getByRole("button", { name: "Show figures", exact: true }).click();
   await finance.locator(".m-echart svg").nth(5).waitFor();
@@ -233,16 +238,16 @@ async function themed() {
   await page.waitForTimeout(100);
   await page.keyboard.press("Home");
   await page.keyboard.press("Enter");
-  await drawn(parts, "Workplace pension");
+  await drawn(parts, "Core endowment");
   await page.keyboard.press("Backspace");
-  await drawn(parts, "Pensions");
+  await drawn(parts, "Endowment");
   for (const key of ["Home", "Enter", "Backspace", "Home", "Enter"]) await page.keyboard.press(key);
-  await drawn(parts, "Workplace pension");
+  await drawn(parts, "Core endowment");
   // Redraw while a block is open.
   await page.getByRole("button", { name: /light/i }).first().click();
-  await drawn(parts, "Workplace pension");
+  await drawn(parts, "Core endowment");
   await page.setViewportSize({ width: 390, height: 844 });
-  await drawn(parts, "Workplace pension");
+  await drawn(parts, "Core endowment");
   assert.deepEqual(errors, []);
   await page.close();
 }

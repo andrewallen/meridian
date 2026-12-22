@@ -17,7 +17,7 @@ import {
   ToggleChoice,
   WorkspaceGrid,
   useWorkspaceHelp,
-} from "@meridian/design-system/core";
+} from "@meridian/design-system";
 
 const initial = {
   note: "Return the temperature logger after the final visit.",

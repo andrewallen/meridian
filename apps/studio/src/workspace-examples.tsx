@@ -11,7 +11,7 @@ import {
   useRecords,
   useWorkspaceHelp,
   type RecordItem,
-} from "@meridian/design-system/core";
+} from "@meridian/design-system";
 
 export function WorkspaceGuide() {
   const help = useWorkspaceHelp();

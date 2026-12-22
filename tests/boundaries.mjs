@@ -118,15 +118,10 @@ try {
     '[data-slot = "button"] {}',
     /Unreviewed .*override/,
   );
-  verify(
-    src + "base.css",
-    "[data-slot=progress-track] {}".repeat(2),
-    /Unreviewed .*override/,
-  );
   verify(src + "theme.css", "[data-slot=new] {}", /Unreviewed .*override/);
   verify(
     src + "theme.css",
-    "[data-slot=button] {}".repeat(6),
+    "[data-slot=button] {}".repeat(5),
     /Unreviewed .*override/,
   );
   mkdirSync(join(cwd, "tools"));

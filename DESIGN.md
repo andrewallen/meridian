@@ -136,7 +136,9 @@ One entity has one identity and multiple routes. Use descriptive contextual link
 
 ## 08 · Charts and comparisons
 
-Choose the chart for the question. Lines show history, ranked bars compare categories, allocation shows composition and a reconciled waterfall explains movement. Distinguish goals, limits, ranges and qualitative guardrails. Label periods, units, assumptions and comparison bases. Direction of change and desirability are independent. Preserve negative values and gaps. Distinguish missing, zero, partial, projected and masked values. Provide exact accessible data subject to privacy. Reports separate findings, interpretation, method and evidence.
+Choose the chart by the analytical interaction — **Compare**, **Trace**, **Explain**, **Explore** or **Investigate** — rather than multiplying wrapper components for every chart type. Apache ECharts draws every catalogue chart and diagram in Meridian. Use `EChart` to adopt additional Apache ECharts options (such as radar, boxplot, polar, funnel, graph, sunburst or candlestick) while inheriting Meridian's tokens, single-tooltip coordination, keyboard reading, exact-value table and privacy concealment. Consult `analyticalInteractions` and `echartsCatalog` for the canonical mapping from analytical questions to built-in Meridian charts and ECharts additions.
+
+Lines show history, ranked bars compare categories, allocation shows composition and a reconciled waterfall explains movement. Distinguish goals, limits, ranges and qualitative guardrails. Label periods, units, assumptions and comparison bases. Direction of change and desirability are independent. Preserve negative values and gaps. Distinguish missing, zero, partial, projected and masked values. Provide exact accessible data subject to privacy. Reports separate findings, interpretation, method and evidence.
 
 ### Choosing a comparison
 

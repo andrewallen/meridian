@@ -1,9 +1,6 @@
-import * as React from "react";
-import { ArrowRight, ArrowUpRight, CircleHelp } from "lucide-react";
-import { Modal } from "./components";
-import { QuietDisclosure } from "./system-ops";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { Disclosure } from "./primitives";
 import { Button } from "./ui/button";
-import { cn } from "./ui/cn";
 
 export interface PageHelpTabContext {
   label: string;
@@ -43,41 +40,6 @@ export interface PageHelpRelatedLink {
   onSelect: () => void;
 }
 
-export interface PageHelpTriggerProps {
-  onClick: () => void;
-  label?: string;
-  expanded?: boolean;
-  opensDialog?: boolean;
-  className?: string;
-}
-
-/**
- * Consistent, unobtrusive control placed in a workspace PageHeader to open
- * the contextual guidance side panel without competing with primary actions.
- */
-export function PageHelpTrigger({
-  onClick,
-  label = "How to use this page",
-  expanded = false,
-  opensDialog = true,
-  className,
-}: PageHelpTriggerProps) {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="xs"
-      aria-haspopup={opensDialog ? "dialog" : undefined}
-      aria-expanded={expanded}
-      onClick={onClick}
-      className={cn("m-help-trigger", className)}
-    >
-      <CircleHelp className="m-help-trigger-icon" aria-hidden="true" />
-      <span>{label}</span>
-    </Button>
-  );
-}
-
 export interface PageHelpSheetProps {
   open: boolean;
   onClose: () => void;
@@ -106,33 +68,6 @@ export interface PageHelpSheetProps {
   distinctions?: readonly PageHelpDistinction[];
   distinctionsHeading?: string;
   relatedPages?: readonly PageHelpRelatedLink[];
-}
-
-/**
- * Reusable contextual guidance side panel built on Meridian's accessible Modal.
- * Preserves underlying page state, supports Escape/backdrop dismissal and focus
- * restoration, adapts to narrow screens and light/dark themes.
- */
-export function PageHelpSheet({
-  open,
-  onClose,
-  title,
-  initialWidth = 460,
-  ...content
-}: PageHelpSheetProps) {
-  if (!open) return null;
-
-  return (
-    <Modal
-      side
-      resizable={false}
-      initialWidth={initialWidth}
-      title={title}
-      close={onClose}
-    >
-      <PageHelpContent title={title} {...content} />
-    </Modal>
-  );
 }
 
 export function PageHelpContent({
@@ -281,8 +216,9 @@ export function PageHelpContent({
       {(sections.length > 0 || distinctions.length > 0) && (
         <div className="m-help-disclosures">
           {sections.length > 0 && (
-            <QuietDisclosure
-              title="Sections on this page"
+            <Disclosure
+              quiet
+              summary="Sections on this page"
               count={sections.length}
               subtitle="What each tab covers"
             >
@@ -321,12 +257,13 @@ export function PageHelpContent({
                   </li>
                 ))}
               </ul>
-            </QuietDisclosure>
+            </Disclosure>
           )}
 
           {distinctions.length > 0 && (
-            <QuietDisclosure
-              title={distinctionsHeading}
+            <Disclosure
+              quiet
+              summary={distinctionsHeading}
               count={distinctions.length}
               subtitle="How to read the information"
             >
@@ -338,7 +275,7 @@ export function PageHelpContent({
                   </div>
                 ))}
               </dl>
-            </QuietDisclosure>
+            </Disclosure>
           )}
         </div>
       )}

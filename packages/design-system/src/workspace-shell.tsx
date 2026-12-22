@@ -1,6 +1,5 @@
 import {
   Fragment,
-  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -10,7 +9,7 @@ import {
   type Ref,
 } from "react";
 import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, LayoutGrid, PanelLeft, Search } from "lucide-react";
-import { Action, statusTone } from "./primitives";
+import { Action } from "./primitives";
 import { BreadcrumbTrail, HelpTip } from "./surfaces";
 
 export function BrandMark({
@@ -300,47 +299,6 @@ export function WorkspaceSidebar<Id extends string>({
   );
 }
 
-export type WorkspaceSidebarFooterProps = {
-  status?: {
-    label: ReactNode;
-    tone: WorkspaceTone;
-    detail?: ReactNode;
-    title?: string;
-    onClick: () => void;
-  };
-  meta?: ReactNode;
-  actions?: ReactNode;
-};
-export function WorkspaceSidebarFooter({
-  status,
-  meta,
-  actions,
-}: WorkspaceSidebarFooterProps) {
-  return (
-    <div className="sidebar-foot">
-      {status && (
-        <Action
-          className="build-status"
-          onClick={status.onClick}
-          title={status.title}
-        >
-          <span>
-            <span
-              data-severity={statusTone(status.tone)}
-              className={`dot ${status.tone}`}
-              aria-hidden="true"
-            />
-            {status.label}
-          </span>
-          {status.detail != null && <small>{status.detail}</small>}
-        </Action>
-      )}
-      {meta != null && <div className="foot-meta">{meta}</div>}
-      {actions != null && <div className="foot-row">{actions}</div>}
-    </div>
-  );
-}
-
 export type SearchTriggerProps = {
   onClick: () => void;
   label?: string;
@@ -522,26 +480,6 @@ export function KeyValueList({ rows, className }: KeyValueListProps) {
   );
 }
 
-export function InspectorBody({ children }: { children: ReactNode }) {
-  return <div className="drawer-body">{children}</div>;
-}
-
-export type SourceReferenceProps = { label?: ReactNode; children: ReactNode };
-export function SourceReference({
-  label = "Source file",
-  children,
-}: SourceReferenceProps) {
-  const id = useId();
-  return (
-    <div role="group" aria-labelledby={id}>
-      <div id={id} className="m-source-label">
-        {label}
-      </div>
-      <div className="source-box">{children}</div>
-    </div>
-  );
-}
-
 export type WorkspaceGridProps = {
   columns?: 2 | 4;
   variant?: "default" | "equal" | "overview-pair";
@@ -560,78 +498,6 @@ export function WorkspaceGrid({
   return (
     <div className={columns === 4 ? "grid-4" : layouts[variant]}>
       {children}
-    </div>
-  );
-}
-
-export type WorkspaceMainProps = {
-  id?: string;
-  tabIndex?: number;
-  children: ReactNode;
-};
-export function WorkspaceMain({ children, id, tabIndex }: WorkspaceMainProps) {
-  return (
-    <div className="main-area" id={id} tabIndex={tabIndex}>
-      {children}
-    </div>
-  );
-}
-
-export function WorkspaceComposition({
-  variant = "single",
-  main,
-  aside,
-  className,
-}: {
-  variant?: "single" | "lead-aside" | "analysis" | "reading" | "comparison";
-  main: ReactNode;
-  aside?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      data-aside={aside != null}
-      className={`m-comp m-comp-${variant}${className ? " " + className : ""}`}
-    >
-      <div className="m-comp-main">{main}</div>
-      {aside != null && <div className="m-comp-aside">{aside}</div>}
-    </div>
-  );
-}
-
-export function InspectorHeader({
-  kind,
-  title,
-  id,
-  status,
-  value,
-  meta,
-  actions,
-}: {
-  kind?: string;
-  title: string;
-  id?: string;
-  status?: ReactNode;
-  value?: ReactNode;
-  meta?: ReactNode;
-  actions?: ReactNode;
-}) {
-  return (
-    <div className="m-inspector-head">
-      {(kind || id) && (
-        <div className="m-inspector-kicker">
-          {[kind, id].filter(Boolean).join(" · ")}
-        </div>
-      )}
-      <h2>{title}</h2>
-      {value != null && <div className="m-inspector-value">{value}</div>}
-      {(status != null || meta != null) && (
-        <div className="m-inspector-meta">
-          {status}
-          {meta}
-        </div>
-      )}
-      {actions}
     </div>
   );
 }

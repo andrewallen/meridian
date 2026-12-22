@@ -29,9 +29,9 @@
 .m-echart-legend i[data-series="6"], .m-echart-legend[data-colour="6"] { --mark: var(--series-6); }
 .m-echart-legend i[data-series="7"], .m-echart-legend[data-colour="7"] { --mark: var(--series-7); }
 .m-echart-legend i { background: var(--mark, var(--series-1)); }
-.m-echart-legend i[data-line] { width: 18px; height: 0; border-radius: 0; vertical-align: middle; background: none; border-top: 2px solid var(--series-1); }
+.m-echart-legend i[data-line] { width: 18px; height: 0; border-radius: 0; vertical-align: middle; background: none; border-top: 2px solid var(--mark, var(--series-1)); }
 .m-echart-legend i[data-line=dashed] { border-top-style: dashed; }
-.m-echart-legend i[data-line=range] { height: 10px; border: 0; background: color-mix(in srgb, var(--series-1) 16%, var(--paper)); }
+.m-echart-legend i[data-line=range] { height: 10px; border: 0; background: color-mix(in srgb, var(--mark, var(--series-1)) 16%, var(--paper)); }
 .m-echart-legend i[data-level=none] { background: none; border: 1px dashed var(--muted); }
 .m-echart-legend i[data-level="0"] { background: var(--hover); box-shadow: inset 0 0 0 1px var(--line); }
 .m-echart-legend i[data-level="1"] { background: color-mix(in srgb, var(--mark) 25%, var(--paper)); }
@@ -45,3 +45,9 @@
 .m-echart-events li::marker { font-weight: 600; }
 .m-echart-events span { color: var(--muted); white-space: nowrap; }
 .frame .m-echart .m-echart-note { margin: 10px 0 0; line-height: 1.5; color: var(--muted); font-size: var(--m-meta-size); }
+.m-echart-keyread {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; padding: 6px 10px;
+  border-radius: 6px; background: #111; color: #fff; font-size: var(--m-meta-size);
+  font-variant-numeric: tabular-nums;
+}
+.m-echart-keyread strong { font-weight: 600; }

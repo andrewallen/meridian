@@ -5,7 +5,7 @@ import { SVGRenderer } from "echarts/renderers";
 
 export type Box = { x: number; y: number; width: number; height: number };
 export type Size = { width: number; height: number };
-export type Drawing<T> = {
+type Drawing<T> = {
   option: EChartsCoreOption;
   /** Read where the marks landed, for the layer above. */
   measure: (engine: EChartsType) => T;

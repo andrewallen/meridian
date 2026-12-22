@@ -100,7 +100,11 @@ try {
     }
     {
       const { host, choose } = await open("Matrix", "Coverage", "stations");
+      const matrixScope = survey
+        ? host.locator("section").filter({ has: page.locator('[data-chart="matrix"]') })
+        : host;
       await choose("Incomplete reports");
+      await click(matrixScope, "View data");
       const matrix = host.locator(".m-flow-matrix");
       assert.match(await matrix.innerText(), /Unknown/);
       assert.match(await matrix.innerText(), /None/);
@@ -108,6 +112,8 @@ try {
       assert.doesNotMatch(await matrix.innerText(), /Returns/);
       await choose("Return rates");
       assert.match(await matrix.innerText(), /100%/);
+      await click(matrixScope, "View chart");
+      await host.locator(".m-matrix-plot .m-engine svg").waitFor();
     }
     assert.deepEqual(errors, []);
     await page.close();

@@ -15,6 +15,8 @@ import {
   LayoutPanelLeft,
   CalendarDays,
   ChartLine,
+  ChartSpline,
+  LayoutGrid,
   Table2,
   Maximize2,
   PanelRightOpen,
@@ -67,11 +69,11 @@ export function HelpTip({
 
 export function ChartViewToggle({ table, chart, onToggle }: {
   table: boolean;
-  chart: "line" | "bar" | "scatter" | "target" | "waterfall" | "sankey" | "treemap" | "calendar";
+  chart: "line" | "bar" | "scatter" | "target" | "waterfall" | "sankey" | "treemap" | "calendar" | "matrix" | "custom";
   onToggle: () => void;
 }) {
   const label = table ? "View chart" : "View data";
-  const Icon = !table ? Table2 : {bar:ChartColumn,line:ChartLine,scatter:ChartScatter,target:ChartNoAxesCombined,waterfall:ChartColumnDecreasing,sankey:ChartNetwork,treemap:LayoutPanelLeft,calendar:CalendarDays}[chart];
+  const Icon = !table ? Table2 : {bar:ChartColumn,line:ChartLine,scatter:ChartScatter,target:ChartNoAxesCombined,waterfall:ChartColumnDecreasing,sankey:ChartNetwork,treemap:LayoutPanelLeft,calendar:CalendarDays,matrix:LayoutGrid,custom:ChartSpline}[chart];
   return (
     <HelpTip label={label} delay={400}>
       <Button type="button" variant="ghost" className="icon" aria-label={label} onClick={onToggle}>

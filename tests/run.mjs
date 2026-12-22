@@ -41,8 +41,6 @@ const steps = [
   ["unfold", node("tests/unfold.mjs"), true],
   ["chart-series", node("tests/chart-series.mjs"), true],
   ["colour", node("tests/colour.mjs"), true],
-  ["consumer", node("tests/consumer.mjs"), true],
-  ["consumer-workspace", node("tests/consumer-workspace.mjs"), true],
   ["consumer-core", node("tests/consumer-core.mjs"), true],
   ["about", node("tests/about.mjs"), true],
   ["information", node("tests/information.mjs"), true],

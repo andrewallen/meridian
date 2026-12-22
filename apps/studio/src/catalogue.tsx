@@ -1,6 +1,7 @@
 import { Spacing, Motion, PanelExamples, WorkspaceGuide } from "./workspace-examples";
 import {Materials, Coverage, LabChart} from "./processing";
 import { financeCharts } from "./finance";
+import { AnalyticalInteractionsGuide, EChartsAdditions } from "./echarts-examples";
 import { QualityMetrics } from "./quality-metrics";
 import { Overlays } from "./example";
 import { Activity, useMemo, useEffect, useRef, useState, useId, type ReactNode } from "react";
@@ -74,7 +75,7 @@ import {
   formatDate,
   usePrivacy,
   type Series,
-} from "@meridian/design-system/core";
+} from "@meridian/design-system";
 
 export const categories = {
   Foundations: Palette,
@@ -928,7 +929,12 @@ function Crumbs() {
 }
 
 type StudioPreferences = { theme: string; density: string; palette: string; motion: string };
-const entries = (masked = false, preferences?: StudioPreferences): Record<Category, Entry[]> => {
+const entries = (
+  masked = false,
+  preferences?: StudioPreferences,
+  onJumpCatalogue?: (title: string) => void,
+  onJumpSurvey?: (section: string, labView?: string) => void,
+): Record<Category, Entry[]> => {
   const stationLog = masked ? { ...log, value: "Masked", details: undefined } : log;
   return {
   Foundations: [
@@ -1134,6 +1140,16 @@ const entries = (masked = false, preferences?: StudioPreferences): Record<Catego
   ],
   Charts: [
     [
+      "Analytical interactions",
+      "compare trace explain explore investigate analytical interaction workflows questions",
+      <AnalyticalInteractionsGuide
+        masked={masked}
+        onCatalogue={onJumpCatalogue}
+        onSurvey={onJumpSurvey}
+      />,
+      true,
+    ],
+    [
       "Line and area chart",
       "trend sparkline compact time series interactive scrub",
       <Line masked={masked} />,
@@ -1153,8 +1169,14 @@ const entries = (masked = false, preferences?: StudioPreferences): Record<Catego
     ],
     [
       "Explorable chart",
-      "echarts history timeline treemap drill down calendar heatmap forecast projection sankey money finance zoom",
+      "echarts history timeline treemap drill down calendar heatmap forecast projection sankey observatory funding zoom",
       <Explorable masked={masked} />,
+      true,
+    ],
+    [
+      "Additional ECharts",
+      "echarts custom radar boxplot pie polar funnel graph sunburst candlestick parallel reference additions extend",
+      <EChartsAdditions masked={masked} />,
       true,
     ],
     ["Waterfall chart", "reconciliation bridge subtotal movement provisional", <LabChart view="Reconciliation" masked={masked} />, true],
@@ -1287,10 +1309,25 @@ const index = entries();
 export const componentIndex = names.flatMap((group) =>
   index[group].map(([label, aliases]) => ({ group, label, aliases })),
 );
-export function Catalogue({ active, hidden, masked, preferences }: {
-  active: Category; hidden: boolean; masked: boolean; preferences: StudioPreferences;
+export function Catalogue({
+  active,
+  hidden,
+  masked,
+  preferences,
+  onJumpCatalogue,
+  onJumpSurvey,
+}: {
+  active: Category;
+  hidden: boolean;
+  masked: boolean;
+  preferences: StudioPreferences;
+  onJumpCatalogue?: (title: string) => void;
+  onJumpSurvey?: (section: string, labView?: string) => void;
 }) {
-  const specimens = useMemo(() => entries(masked, preferences), [masked, preferences]);
+  const specimens = useMemo(
+    () => entries(masked, preferences, onJumpCatalogue, onJumpSurvey),
+    [masked, preferences, onJumpCatalogue, onJumpSurvey],
+  );
   const [visited, setVisited] = useState<Category[]>([]);
   if (!hidden && !visited.includes(active)) setVisited([...visited, active]);
   if (!visited.length) return null;

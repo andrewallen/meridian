@@ -41,40 +41,6 @@ export function IconButton({
     </HelpTip>
   );
 }
-export function Choice({
-  id,
-  label,
-  value,
-  options,
-  change,
-}: {
-  label: string;
-  value: string;
-  id?: string;
-  options: (string | { value: string; label: string })[];
-  change: (x: string) => void;
-}) {
-  return (
-    <label className="choice">
-      <Picker
-        id={id}
-        aria-label={label}
-        value={value}
-        onChange={(e) => change(e.target.value)}
-      >
-        {options.map((x) =>
-          typeof x === "string" ? (
-            <option key={x}>{x}</option>
-          ) : (
-            <option key={x.value} value={x.value}>
-              {x.label}
-            </option>
-          ),
-        )}
-      </Picker>
-    </label>
-  );
-}
 export type SectionTreatment = "contained" | "ruled" | "open" | "inset";
 
 export function Panel({
@@ -479,15 +445,20 @@ export function Trend({
         </ChartActions>
         {!concealed && !table && inspect?.(i)}
         {!fixed && period && (
-          <Choice
-            label="Period"
-            options={ranges.map((x) => x + " " + unit)}
-            value={range + " " + unit}
-            change={(s) => {
-              period(parseInt(s));
-              point(last);
-            }}
-          />
+          <label className="choice">
+            <Picker
+              aria-label="Period"
+              value={range + " " + unit}
+              onChange={(e) => {
+                period(parseInt(e.target.value));
+                point(last);
+              }}
+            >
+              {ranges.map((x) => (
+                <option key={x}>{x + " " + unit}</option>
+              ))}
+            </Picker>
+          </label>
         )}
       </div>
       {table ? (

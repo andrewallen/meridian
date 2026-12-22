@@ -26,6 +26,60 @@ try {
     const escape = () => page.keyboard.press("Escape");
     const component = (name) => page.locator("#component-" + name);
     const pop = page.locator(".m-preview[data-open],dialog.m-dialog[open]");
+    // Every catalogue chart entry renders via Apache ECharts.
+    const chartEntries = page.locator("main.m-catalogue .m-specimens > div:visible");
+    assert.equal(await chartEntries.count(), 14);
+    for (let i = 0; i < 14; i++) {
+      const entry = chartEntries.nth(i);
+      const title = await entry.locator("h2, h3").first().innerText();
+      // Relationship diagram switches to a button list on narrow viewports.
+      if (width === 320 && title === "Relationship diagram") continue;
+      await entry.locator(".m-engine > [aria-hidden] svg, .m-echart svg").first().waitFor();
+    }
+    // Exercise the analytical interactions catalogue and EChart additions.
+    const interactions = component("Analytical-interactions");
+    for (const mode of ["Trace", "Explain", "Explore", "Investigate", "Compare"]) {
+      await button(interactions, mode).click();
+      await interactions.locator(".m-echart svg").first().waitFor();
+    }
+    if (width === 320) {
+      // Radar axis labels must fit inside the narrow plot without clipping.
+      const clipped = await interactions.locator(".m-echart-plot").first().evaluate((host) => {
+        const bounds = host.getBoundingClientRect();
+        return [...host.querySelectorAll("svg text")]
+          .map((el) => ({ text: el.textContent, rect: el.getBoundingClientRect() }))
+          .filter(({ rect }) => rect.left < bounds.left - 2 || rect.right > bounds.right + 2)
+          .map(({ text }) => text);
+      });
+      assert.deepEqual(clipped, [], "Radar labels clipped at 320px");
+    }
+    const additions = component("Additional-ECharts");
+    await button(additions, "Turnaround boxplot").click();
+    await additions.locator(".m-echart svg").first().waitFor();
+    await button(additions, "View data").click();
+    assert.match(await additions.getByRole("table", { name: "Quarterly turnaround distribution" }).innerText(), /Median/);
+    await button(additions, "View chart").click();
+    await additions.locator(".m-echart svg").first().waitFor();
+    await additions.getByRole("combobox", { name: "Availability" }).click();
+    await page.getByRole("option", { name: "Addition via EChart" }).click();
+    await additions
+      .getByRole("table", { name: "Apache ECharts reference" })
+      .getByRole("button", { name: "Radar profile", exact: true })
+      .click();
+    await pop.waitFor();
+    assert.match(await pop.innerText(), /option\.html#series-radar/);
+    await escape();
+    await pop.waitFor({ state: "hidden" });
+    await additions.getByRole("combobox", { name: "Availability" }).click();
+    await page.getByRole("option", { name: "All types" }).click();
+    if (width === 1440) {
+      // Trace interaction link lands directly on Laboratory review · Flow.
+      await button(interactions, "Trace").click();
+      await button(interactions, "See in Moonlight Pier · Laboratory review · Flow").click();
+      await page.locator("#processing [data-chart='sankey'] svg").first().waitFor();
+      await go("charts");
+      await page.locator("#component-Analytical-interactions").waitFor();
+    }
     for (const name of ["Line-and-area-chart", "Bar-chart", "Scatter-plot"]) {
       const panel = component(name);
       const slider = panel.getByRole("slider").last();
@@ -84,7 +138,7 @@ try {
       ["Target-bar", ".m-target-mark", /Target · 288/],
       ["Target-bar", ".m-target-projection", /Forecast · 257/],
       ["Scatter-plot", "[data-scatter]", /Days to log/],
-      ["Matrix", "td button", /Moonlight Pier · Q1/],
+      ["Matrix", ".m-matrix-hit", /Moonlight Pier · Q1/],
       ["Allocation-bar", ".alloc-seg", /East · 3 units/],
       ["Range-bar", ".tl-bar", /Monitoring window · 20% – 75%/],
       [
@@ -139,7 +193,7 @@ try {
         "Scatter plot settings",
         "Sediment samples",
       ],
-      ["Matrix", "td button", null, "Complete"],
+      ["Matrix", ".m-matrix-hit", null, "Complete"],
     ]) {
       const panel = component(key);
       await panel.scrollIntoViewIfNeeded();
@@ -181,6 +235,8 @@ try {
         await button(page, "Restore defaults").click();
         assert.equal(await toggle.isChecked(), true);
         await escape();
+      }
+      if (settings || key === "Matrix") {
         await button(panel, "View data").click();
         assert.match(
           await panel.getByRole("table").innerText(),
@@ -311,11 +367,9 @@ try {
       );
       assert.equal(
         await page
-          .locator("#stations .m-flow-matrix tbody tr")
-          .first()
-          .locator("td")
+          .locator("#stations .m-matrix-cell")
           .count(),
-        quarters,
+        quarters * 3,
       );
       await lab.getByText("Flow", { exact: true }).first().click();
       assert.match(await lab.innerText(), new RegExp(count + " samples"));
@@ -329,7 +383,7 @@ try {
     );
     assert.equal(
       await page
-        .locator("#processing [data-chart-tip],#stations .m-flow-matrix td[style*=background],#analysis table:visible,#analysis [data-bar]")
+        .locator("#processing [data-chart-tip],#stations .m-matrix-cell,#analysis table:visible,#analysis [data-bar]")
         .count(),
       0,
     );

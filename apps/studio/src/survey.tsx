@@ -28,7 +28,7 @@ import {
   ToggleChoice,
   useRecords,
   type RecordItem,
-} from "@meridian/design-system/core";
+} from "@meridian/design-system";
 
 const stations = [
   {

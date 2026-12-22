@@ -1,11 +1,10 @@
 import { KeyValueList } from "./workspace-shell";
-import { useNavigationMotion } from "./interaction";
 export { statusTone, type MeridianTone } from "./primitives";
 import { Action, statusTone, statusIcons, type MeridianTone } from "./primitives";
 import { ActionMenu } from "./surfaces";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { type ReactNode, type Ref, useState, useEffect } from "react";
+import { type ReactNode, useState, useEffect } from "react";
 import {
   ExternalLink,
   ChevronRight,
@@ -14,37 +13,6 @@ import {
   EyeOff,
   MoreHorizontal,
 } from "lucide-react";
-export function Shell({
-  root,
-  compact,
-  navigation,
-  bar,
-  content,
-  children,
-  overlays,
-}: {
-  root: Ref<HTMLDivElement>;
-  compact: boolean;
-  navigation: ReactNode;
-  bar: ReactNode;
-  content: Ref<HTMLElement>;
-  children: ReactNode;
-  overlays: ReactNode;
-}) {
-  const rail = useNavigationMotion();
-  return (
-    <div className={"shell " + (compact ? "slim" : "")} ref={root}>
-      {navigation && <aside ref={rail}>{navigation}</aside>}
-      <div className="body">
-        <div role="banner" className="bar">
-          {bar}
-        </div>
-        <main ref={content}>{children}</main>
-      </div>
-      {overlays}
-    </div>
-  );
-}
 export function EntityLink({
   label,
   sub,
@@ -122,9 +90,6 @@ export function Actions({
     />
   );
 }
-export function Facts({ rows }: { rows: [string, ReactNode][] }) {
-  return <KeyValueList rows={rows} className="m-facts" />;
-}
 // Only an absolute https: address becomes a link; anything else stays text.
 function secureHref(href: string) {
   try {
@@ -162,7 +127,7 @@ export function About({
     rows.push(["Data interface", "Contract " + contract]);
   return (
     <section className="m-about" aria-label="Version information">
-      <Facts rows={rows} />
+      <KeyValueList rows={rows} className="m-facts" />
       <p>{children}</p>
       {project && (
         <div className="m-project">

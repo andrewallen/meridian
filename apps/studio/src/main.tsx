@@ -25,7 +25,7 @@ import {
   usePrivacy,
   RecordWorkspace,
   Modal,
-} from "@meridian/design-system/core";
+} from "@meridian/design-system";
 import { version, dependencies } from "../package.json";
 import "@meridian/design-system/meridian.css";
 import "@meridian/design-system/gallery.css";
@@ -39,22 +39,25 @@ import {
 import { Example } from "./example";
 import { Finance } from "./finance";
 
-const survey = [
+const surveyAnalysis = [
   { id: "summary", label: "Survey summary", icon: <Gauge /> },
   { id: "samples", label: "Monthly samples", icon: <ChartSpline /> },
   { id: "analysis", label: "Sample analysis", icon: <ChartColumn /> },
   { id: "processing", label: "Laboratory review", icon: <FlaskConical /> },
+];
+const surveyNetwork = [
   { id: "returns", label: "Monthly returns", icon: <Table2 /> },
   { id: "register", label: "Sample register", icon: <ClipboardList /> },
   { id: "stations", label: "Monitoring stations", icon: <MapPin /> },
   { id: "history", label: "Fieldwork", icon: <CalendarDays /> },
-  {
-    id: "configuration",
-    label: "Survey configuration",
-    icon: <SlidersHorizontal />,
-  },
 ];
-const finance = { id: "finance", label: "Personal finance", icon: <PiggyBank /> };
+const configuration = {
+  id: "configuration",
+  label: "Survey configuration",
+  icon: <SlidersHorizontal />,
+};
+const survey = [...surveyAnalysis, ...surveyNetwork, configuration];
+const finance = { id: "finance", label: "Observatory funding", icon: <PiggyBank /> };
 const places = [...survey, finance];
 // Each view scrolls its own page.
 const pages: Record<string, string> = { survey: "main.m-survey:not(#finance)", finance: "main#finance" };
@@ -68,7 +71,7 @@ const guidance: Record<Category, string> = {
   Information:
     "Try search and sorting in Table. Turn on column controls to resize, group or pin columns. Select a record to inspect its details.",
   Charts:
-    "Use chart settings to change the display and the table icon to check exact values. Select a bar, flow or point for details. Use Tab to reach the controls, Enter to inspect and Escape to return.",
+    "Explore analytical interactions (Compare, Trace, Explain, Explore and Investigate), try every ECharts pattern, and inspect the ECharts additions reference. Use Tab to reach controls, Enter to inspect and Escape to return.",
   Feedback:
     "Choose a content state and try Retry on an error. Open the method note to explore a disclosure.",
   "Layout and navigation":
@@ -104,6 +107,7 @@ function Studio() {
     catalogueLink()?.group ?? "Controls",
   );
   const [section, setSection] = useState(location.hash === "#finance" ? "finance" : "summary");
+  const [labView, setLabView] = useState<{ name: string; token: number }>();
   const view = !example ? active : section === "finance" ? "finance" : "survey";
   const [visited, setVisited] = useState<string[]>([]);
   if (!visited.includes(view)) setVisited([...visited, view]);
@@ -161,9 +165,10 @@ function Studio() {
       id: title ? "component-" + title.replaceAll(" ", "-") : "",
     });
   }
-  function jump(id: string) {
+  function jump(id: string, viewName?: string) {
     go(true, id);
     setSection(id);
+    if (viewName) setLabView((prev) => ({ name: viewName, token: (prev?.token ?? 0) + 1 }));
     requestFocus({ id: id === "finance" ? "" : id, from: view });
   }
   // Act on each focus request once; a change of view alone does not re-run it.
@@ -213,16 +218,20 @@ function Studio() {
     {
       ...finance,
       tag: "Example",
-      aliases: "money wealth household budget spending treemap calendar heatmap projection forecast",
-      sub: "Fictional household",
+      aliases: "money wealth reserves endowment funding budget spending treemap calendar heatmap projection forecast personal finance",
+      sub: "Moonlight Pier Coastal Trust",
       run: () => jump(finance.id),
     },
   ];
   const sidebar = example
     ? {
-        label: "Survey navigation",
+        label: "Observatory navigation",
         current: section,
-        sections: [{ items: survey }, { title: "Household", items: [finance] }],
+        sections: [
+          { title: "Survey & analysis", items: surveyAnalysis },
+          { title: "Records & network", items: surveyNetwork },
+          { title: "Stewardship & operations", items: [finance, configuration] },
+        ],
         onNavigate: jump,
       }
     : {
@@ -301,29 +310,29 @@ function Studio() {
         dark={settings.dark}
         toggleTheme={settings.toggle}
         help={{
-          title: view === "finance" ? "Help · Personal finance" : example ? "Help · Moonlight Pier" : "Help · " + active,
+          title: view === "finance" ? "Help · Observatory funding" : example ? "Help · Moonlight Pier" : "Help · " + active,
           whyUse: view === "finance"
-            ? "See how one invented household answers six questions about its money. The figures agree across every chart."
+            ? "Trace how Moonlight Pier Coastal Trust funds fieldwork, holds reserves and models its twenty-year stewardship outlook. Every figure reconciles across all six ECharts views."
             : example
-            ? "Explore a fictional coastal survey. Use the sidebar to compare samples, review returns, inspect stations and configure fieldwork. Your selections stay in place when you visit the catalogue."
+            ? "Explore the fictional Moonlight Pier Coastal Observatory annual review. Move across sampling, analysis, laboratory review, station coverage, fieldwork and observatory funding."
             : guidance[active],
           understanding: {
-            heading: view === "finance" ? "Reading the charts" : example ? "Reading the survey" : "Finding a component",
+            heading: view === "finance" ? "Reading the stewardship charts" : example ? "Reading the observatory review" : "Finding a component",
             body: view === "finance"
               ? [
-                  "Point at a mark for its value, or press Tab to reach a chart and use the arrow keys. Press Enter to open a block or choose a type of spending, and Backspace to go up a level. On the wealth history, + and − zoom in and out.",
-                  "The table button shows every value. Hide figures removes the charts until you show them again.",
+                  "Point at a mark for its value, or press Tab to reach a chart and use the arrow keys. Press Enter to drill into a reserve fund or filter the daily fieldwork calendar by spending category, and Backspace to go up a level. On the reserve history, + and − zoom in and out.",
+                  "The table button shows exact figures. Open any row in the fund ledger for full stewardship notes. Hide figures removes every chart until you show them again.",
                 ]
               : example
               ? [
-                  "Change the period to update the figures, charts and registers. Use chart settings to adjust Monthly samples. October has no return.",
-                  "Select a month for a preview, then choose View details. Open the inspector to compare successive months. Hide figures conceals sample counts, charts and the individual register.",
+                  "Change the period to update the figures, charts and registers. Hover or step through any month to echo it across linked charts and tables. October has no return.",
+                  "Select a month or station for a preview, then choose View details or Open in inspector. Jump to Observatory funding to see how grants and reserves support the same fieldwork year.",
                 ]
               : [
-                  "Choose a group in the sidebar, or search by name or purpose. Try “sparkline” or “dropdown”. Select a result to go straight to its demonstration.",
+                  "Choose a group in the sidebar, or search by analytical interaction, component name or ECharts chart type. Try “compare”, “radar”, “sparkline” or “dropdown”.",
                 ],
           },
-          currentTab: example ? { label: places.find(item => item.id === section)?.label ?? "Survey", summary: view === "finance" ? "Fictional household · 2026" : "Fictional field data · 2026" } : undefined,
+          currentTab: example ? { label: places.find(item => item.id === section)?.label ?? "Survey", summary: view === "finance" ? "Moonlight Pier Coastal Trust · 2026" : "Moonlight Pier Observatory · 2026" } : undefined,
           relatedPages: example
             ? [{ id:"charts", label:"Explore chart controls",reason:"Compare each chart with its underlying data.",onSelect:()=>catalogue("Charts") }]
             : [{ id:"survey",label:"Explore Moonlight Pier",reason:"Try the same controls in a survey.",onSelect:()=>jump("summary") }],
@@ -362,19 +371,26 @@ function Studio() {
               ].map(([label, path]) => ({ label, href: "https://github.com/andrewallen/meridian" + path })),
             }}
           >
-            All Moonlight Pier survey and household finance data is fictional.
+            All Moonlight Pier Coastal Observatory survey and trust funding data is fictional.
           </About>
         }
       >
-        <Catalogue preferences={settings.values} masked={masked} active={active} hidden={example} />
+        <Catalogue
+          preferences={settings.values}
+          masked={masked}
+          active={active}
+          hidden={example}
+          onJumpCatalogue={(title) => catalogue("Charts", title)}
+          onJumpSurvey={jump}
+        />
         {visited.includes("survey") && (
           <Activity mode={view === "survey" ? "visible" : "hidden"}>
-            <Example masked={masked} onSection={setSection} />
+            <Example masked={masked} onSection={setSection} onJump={jump} requestedLabView={labView} />
           </Activity>
         )}
         {visited.includes("finance") && (
           <Activity mode={view === "finance" ? "visible" : "hidden"}>
-            <Finance masked={masked} />
+            <Finance masked={masked} onReturnSurvey={() => jump("summary")} />
           </Activity>
         )}
         {prefs && (

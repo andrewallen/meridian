@@ -27,10 +27,10 @@ import {House, MapPin} from "lucide-react";
 import {
   About, ApplicationFrame, BrandMark, Button, DataTable, KeyValueList, MetricBand,
   Panel, RecordPreview, RecordWorkspace, Trend, WorkspaceGrid, notify, useAppearance,
-  TargetBar, ScatterPlot, WaterfallChart, SankeyDiagram, Matrix, usePrivacy,
-} from "./src/core";
+  TargetBar, ScatterPlot, WaterfallChart, SankeyDiagram, Matrix, EChart, analyticalInteractions, echartsCatalog, usePrivacy,
+} from "./src";
 import "./src/meridian.css";
-if (![TargetBar, ScatterPlot, WaterfallChart, SankeyDiagram, Matrix].every(Boolean))
+if (![TargetBar, ScatterPlot, WaterfallChart, SankeyDiagram, Matrix, EChart].every(Boolean) || analyticalInteractions.length !== 5 || !echartsCatalog.length)
   throw new Error("Missing chart export in the portable catalogue");
 
 const rows = ["Hollow", "Glen"].map((name, i) => ({id:name, name, zone:"South", count:i + 3}));

@@ -1,15 +1,12 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { sectionClass, Action } from "./primitives";
+import { Action } from "./primitives";
 import { Badge } from "./ui/badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "./ui/card";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "./ui/collapsible";
-import { Progress } from "./ui/progress";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-import type { SectionTreatment } from "./components";
 import { Status } from "./patterns";
 
 type EvidenceAction = { label: string; open: () => void };
@@ -26,6 +23,7 @@ export type Evidence = {
   limitation?: string;
   limitations?: string | readonly string[];
 };
+
 export function EvidencePanel({ evidence: e }: { evidence: Evidence }) {
   if (e.access === "Restricted") return <p>Evidence restricted</p>;
   const available = e.access === "Available";
@@ -97,213 +95,6 @@ export function EvidencePanel({ evidence: e }: { evidence: Evidence }) {
     </Collapsible>
   );
 }
-export type Disclosure = "Visible" | "Masked" | "Restricted";
-export function Insight({
-  title,
-  finding,
-  implication,
-  evidence,
-  disclosure = "Visible",
-  attention = false,
-}: {
-  title: string;
-  finding: ReactNode;
-  implication?: ReactNode;
-  evidence: Evidence;
-  disclosure?: Disclosure;
-  attention?: boolean;
-}) {
-  if (disclosure !== "Visible")
-    return <div className="m-insight">Finding {disclosure.toLowerCase()}</div>;
-  return (
-    <Card as="article" className="m-insight">
-      <CardHeader className="m-insight-head">
-        <CardTitle>
-          <h3>{title}</h3>
-        </CardTitle>
-        {attention && (
-          <CardAction>
-            <Status tone="review">Review</Status>
-          </CardAction>
-        )}
-      </CardHeader>
-      <CardContent className="m-insight-body">
-        <p>{finding}</p>
-        {implication && (
-          <p>
-            <strong>Implication</strong> · {implication}
-          </p>
-        )}
-        <EvidencePanel evidence={evidence} />
-      </CardContent>
-    </Card>
-  );
-}
-export function EditorialLead({
-  kicker,
-  title,
-  deck,
-  meta,
-  rule = false,
-  actions,
-  children,
-}: {
-  kicker?: string;
-  title: string;
-  deck?: string;
-  meta?: ReactNode;
-  rule?: boolean;
-  actions?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <div
-      className={
-        rule ? "m-editorial-lead m-editorial-rule" : "m-editorial-lead"
-      }
-    >
-      {kicker && <div className="m-editorial-kicker">{kicker}</div>}
-      <h2 className="m-editorial-title">{title}</h2>
-      {deck && <p className="m-editorial-deck">{deck}</p>}
-      {(meta != null || actions != null) && (
-        <div className="m-editorial-meta">
-          {meta}
-          {actions}
-        </div>
-      )}
-      {children}
-    </div>
-  );
-}
-
-export function EvidenceMargin({
-  title,
-  children,
-}: {
-  title?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="m-editorial-margin" role="note" aria-label={title}>
-      {title && <h3>{title}</h3>}
-      {children}
-    </div>
-  );
-}
-
-export function ChartPanel({
-  takeaway,
-  scope,
-  caption,
-  treatment = "contained",
-  period,
-  unit,
-  comparison,
-  evidence,
-  children,
-  disclosure = "Visible",
-}: {
-  takeaway?: string;
-  scope?: string;
-  caption?: string;
-  treatment?: SectionTreatment;
-  period: string;
-  unit: string;
-  comparison?: string;
-  evidence: Evidence;
-  children: ReactNode;
-  disclosure?: Disclosure;
-}) {
-  if (disclosure !== "Visible")
-    return <p>Values and geometry {disclosure.toLowerCase()}.</p>;
-  return (
-    <div className={sectionClass("m-chart-panel", treatment)}>
-      {takeaway && <h3 className="m-editorial-figure-title">{takeaway}</h3>}
-      {scope && <p className="m-editorial-figure-sub">{scope}</p>}
-      <div className="m-chart-meta">
-        <Badge variant="secondary">{period}</Badge>
-        <Badge variant="outline">{unit}</Badge>
-        {comparison && <span className="m-chart-compare">{comparison}</span>}
-      </div>
-      {children}
-      {caption && <p className="m-editorial-caption">{caption}</p>}
-      <EvidencePanel evidence={evidence} />
-    </div>
-  );
-}
-export function Change({
-  label,
-  direction,
-  interpretation,
-}: {
-  label: string;
-  direction: "Increasing" | "Decreasing" | "Unchanged";
-  interpretation: "Favourable" | "Adverse" | "Neutral" | "Unknown";
-}) {
-  return (
-    <div className="m-change">
-      {label} · {direction}{" "}
-      <Status
-        tone={
-          interpretation === "Adverse"
-            ? "review"
-            : interpretation === "Favourable"
-              ? "ok"
-              : "unknown"
-        }
-      >
-        {interpretation}
-      </Status>
-    </div>
-  );
-}
-export function Objective({
-  label,
-  value,
-  target,
-  unit,
-  limit = false,
-}: {
-  label: string;
-  value: number | null;
-  target: number;
-  unit: string;
-  limit?: boolean;
-}) {
-  const valid =
-    value !== null &&
-    Number.isFinite(value) &&
-    Number.isFinite(target) &&
-    target >= 0;
-  return (
-    <div className="m-target">
-      <strong>{label}</strong> · {valid ? value : "Unknown"} {unit} ·{" "}
-      {limit ? "Limit" : "Target"} {target} {unit}
-      {valid && (
-        <>
-          {target > 0 && (
-            <Progress
-              aria-label={label}
-              max={target}
-              value={Math.max(0, Math.min(value, target))}
-            />
-          )}
-          <Status
-            tone={(limit ? value <= target : value >= target) ? "ok" : "review"}
-          >
-            {limit
-              ? value > target
-                ? "Above limit"
-                : "Within limit"
-              : value >= target
-                ? "Reached"
-                : "In progress"}
-          </Status>
-        </>
-      )}
-    </div>
-  );
-}
 
 export function Timeline({
   events,
@@ -329,41 +120,17 @@ export function Timeline({
           </Action>
         );
         return (
-        <li key={i} data-severity={status?.tone ?? "info"}>
-          <time dateTime={dateTime}>{date}</time>
-          <span className="m-event-marker" aria-hidden="true" />
-          <div>
-            {preview ? preview(trigger) : open ? trigger : <strong>{label}</strong>}
-            {description && <p>{description}</p>}
-            {status && <Status tone={status.tone}>{status.label}</Status>}
-          </div>
-        </li>
+          <li key={i} data-severity={status?.tone ?? "info"}>
+            <time dateTime={dateTime}>{date}</time>
+            <span className="m-event-marker" aria-hidden="true" />
+            <div>
+              {preview ? preview(trigger) : open ? trigger : <strong>{label}</strong>}
+              {description && <p>{description}</p>}
+              {status && <Status tone={status.tone}>{status.label}</Status>}
+            </div>
+          </li>
         );
       })}
     </ol>
-  );
-}
-
-export function GoalAction({
-  label,
-  value,
-  attention,
-  open,
-}: {
-  label: string;
-  value: number | null;
-  attention: boolean;
-  open: () => void;
-}) {
-  return (
-    <Action className="goal" onClick={open}>
-      <span>
-        {label}
-        <small>{value === null ? "Unknown" : value + "%"}</small>
-      </span>
-      {value !== null && (
-        <Progress aria-label={label} value={value} data-attention={attention} />
-      )}
-    </Action>
   );
 }

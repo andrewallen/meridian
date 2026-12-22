@@ -1,28 +1,18 @@
 {
   "name": "@meridian/design-system",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "license": "MIT",
   "private": true,
   "type": "module",
   "sideEffects": [
     "**/*.css",
-    "./src/index.ts",
-    "./src/core.ts"
+    "./src/index.ts"
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./core": "./src/core.ts",
+    "./core": "./src/index.ts",
     "./meridian.css": "./src/meridian.css",
-    "./standard.css": "./src/standard.css",
-    "./gallery.css": "./src/gallery.css",
-    "./workspace-base.css": "./src/workspace-base.css",
-    "./workspace-layout.css": "./src/workspace-layout.css",
-    "./portfolio-layout.css": "./src/portfolio-layout.css",
-    "./base.css": "./src/base.css",
-    "./compact.css": "./src/compact.css",
-    "./data.css": "./src/data.css",
-    "./workspace.css": "./src/workspace.css",
-    "./theme.css": "./src/theme.css"
+    "./gallery.css": "./src/gallery.css"
   },
   "peerDependencies": {
     "lucide-react": "^0.511.0",

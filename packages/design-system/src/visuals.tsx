@@ -1,7 +1,7 @@
 import { useConcealed } from "./portal";
 import { chartReading, chartHover } from "./primitives";
 import { observation, observationLabel } from "./chart-series";
-import { LineChart } from "echarts/charts";
+import { CustomChart, LineChart } from "echarts/charts";
 import { engineAxis, engineBox, engineGuides, engineLine, EngineMarks, EnginePlot, enginePoint } from "./engine";
 import { Button } from "./ui/button";
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
@@ -22,35 +22,14 @@ function activate(event: KeyboardEvent<Element>) {
     );
 }
 
-export const rowKeys = { tabIndex: 0, onKeyDown: activate };
-export const buttonKeys = { ...rowKeys, role: "button" };
-
-export function moveTab(
-  event: KeyboardEvent<HTMLButtonElement>,
-  index: number,
-  count: number,
-  select: (next: number) => void,
-) {
-  const last = count - 1;
-  const next = {
-    ArrowRight: index === last ? 0 : index + 1,
-    ArrowLeft: index === 0 ? last : index - 1,
-    Home: 0,
-    End: last,
-  }[event.key];
-  if (typeof next !== "number") return;
-  event.preventDefault();
-  event.currentTarget.parentElement
-    ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
-    [next]?.focus();
-  select(next);
-}
+export const buttonKeys = { tabIndex: 0, onKeyDown: activate, role: "button" };
 
 import type { TrendPoint } from "./components";
 import { flushSync } from "react-dom";
 import React, { useState } from "react";
 
 const lineParts = [LineChart];
+const customBarParts = [CustomChart];
 
 export interface SeriesPoint {
   label: string;
@@ -294,9 +273,9 @@ export const AllocationBar: React.FC<{
   const origin = React.useRef<HTMLElement>(null), anchor=React.useRef<Element>(null);
   const control:TrendPoint["control"]=React.useRef(null);
   const [index,setIndex]=useState(0);
-  function activate(it:AllocItem,target:HTMLElement){
+  function activate(it:AllocItem,target:Element){
     if(!pointPreview){onSelect?.(it.id);return}
-    origin.current=target.closest(".m-allocation")?.querySelectorAll("button")[items.indexOf(it)] ?? target;
+    origin.current=target.closest(".m-allocation")?.querySelectorAll("button")[items.indexOf(it)] ?? (target instanceof HTMLElement ? target : null);
     anchor.current=target;
     flushSync(()=>{setIndex(items.indexOf(it));setHoverId(null)});
     control.current?.select();
@@ -313,7 +292,29 @@ export const AllocationBar: React.FC<{
     return (
       <div className="m-allocation">
         <div className="alloc-bar" aria-hidden="true">
-          <div className="alloc-seg" style={{ width: "100%", background: "var(--well)", cursor: "default" }} />
+          <EnginePlot
+            key="concealed"
+            parts={customBarParts}
+            draw={() => ({
+              option: {
+                grid: engineBox(0, 0, 0, 0),
+                xAxis: { type: "value", min: 0, max: 1, show: false },
+                yAxis: { type: "value", min: 0, max: 12, show: false },
+                series: [{
+                  id: "allocation", type: "custom", silent: true, data: [[0, 1]],
+                  renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
+                    const left = api.coord([0, 0])[0], right = api.coord([1, 0])[0];
+                    return {
+                      type: "rect",
+                      shape: { x: left, y: 0, width: Math.max(0, right - left), height: 12, r: 6 },
+                      style: { fill: "var(--well)" },
+                    };
+                  },
+                }],
+              },
+              measure: () => null,
+            })}
+          />
         </div>
         <div className="alloc-legend" role="list" aria-label="Allocation">
           {items.map((it) => (
@@ -328,6 +329,13 @@ export const AllocationBar: React.FC<{
         </div>
       </div>
     );
+  const positive = items.filter((it) => it.value > 0);
+  let cursor = 0;
+  const segments = positive.map((it) => {
+    const from = cursor;
+    cursor += it.value;
+    return { item: it, from, to: cursor };
+  });
 
   return (
     <div className="m-allocation" style={{position:"relative"}}>
@@ -340,23 +348,63 @@ export const AllocationBar: React.FC<{
         <div
           className={`alloc-bar ${hoverId ? "dim" : ""}`}
           aria-hidden="true"
-          style={{ gap: 0 }}
           onMouseLeave={() => setHoverId(null)}
         >
-          {items
-            .filter((it) => it.value > 0)
-            .map((it) => (
-              <div
-                key={it.id}
-                className={`alloc-seg ${hoverId === it.id ? "active" : ""}`}
-                style={{
-                  width: `${(it.value / total) * 100}%`,
-                  background: it.color,
-                }}
-                onMouseEnter={() => setHoverId(it.id)}
-                onClick={e=>activate(it,e.currentTarget)}
-              />
-            ))}
+          <EnginePlot
+            key="visible"
+            parts={customBarParts}
+            signature={[segments, hoverId]}
+            draw={() => ({
+              option: {
+                grid: engineBox(0, 0, 0, 0),
+                xAxis: { type: "value", min: 0, max: total, show: false },
+                yAxis: { type: "value", min: 0, max: 12, show: false },
+                series: [{
+                  id: "allocation", type: "custom", silent: true,
+                  data: segments.map((s, i) => [i, s.from, s.to]),
+                  renderItem: (_: unknown, api: { value: (i: number) => number; coord: (v: number[]) => number[] }) => {
+                    const i = api.value(0), seg = segments[i];
+                    if (!seg) return;
+                    const x1 = api.coord([seg.from, 0])[0], x2 = api.coord([seg.to, 0])[0];
+                    const first = i === 0, last = i === segments.length - 1;
+                    return {
+                      type: "rect",
+                      shape: {
+                        x: x1, y: 0, width: Math.max(1, x2 - x1), height: 12,
+                        r: [first ? 6 : 0, last ? 6 : 0, last ? 6 : 0, first ? 6 : 0],
+                      },
+                      style: {
+                        fill: seg.item.color,
+                        opacity: hoverId && hoverId !== seg.item.id ? 0.32 : 1,
+                      },
+                    };
+                  },
+                }],
+              },
+              measure: (engine) => segments.map((s) => {
+                const x1 = enginePoint(engine, s.from, 0)[0], x2 = enginePoint(engine, s.to, 0)[0];
+                return { x: x1, width: Math.max(1, x2 - x1) };
+              }),
+            })}
+          >
+            {(places) => (
+              <EngineMarks>
+                {segments.map(({ item: it }, i) => places[i] && (
+                  <rect
+                    key={it.id}
+                    className={`alloc-seg ${hoverId === it.id ? "active" : ""}`}
+                    x={places[i].x}
+                    y={0}
+                    width={places[i].width}
+                    height={12}
+                    fill="transparent"
+                    onMouseEnter={() => setHoverId(it.id)}
+                    onClick={(e) => activate(it, e.currentTarget)}
+                  />
+                ))}
+              </EngineMarks>
+            )}
+          </EnginePlot>
         </div>
       )}
       {hoverId && valid && <span ref={reading} className="m-chart-tip" role="tooltip" style={{left:"50%",top:-32}}>{active.label} · {formatVal(active.value)} · {allocationPercent.format(active.value / total)}</span>}
@@ -476,41 +524,155 @@ export function IntervalBar({
   concealed?: boolean;
 }) {
   const concealed = useConcealed(concealedProp);
+  const [keyboardTip, showKeyboardTip] = useState(false);
+  const readingClaim = React.useMemo(() => chartReading(() => showKeyboardTip(false)), []);
   if (concealed) {
     // The fixed scale stays. The interval and its reading are withheld.
     const name = [label, "Hidden"].filter(Boolean).join(" · ");
     if (!standalone) return <span role="img" aria-label={name} />;
     return (
       <div className="m-interval">
-        <div className="m-interval-track" role="img" aria-label={name} />
+        <div className="m-interval-track" role="img" aria-label={name}>
+          <EnginePlot
+            key="concealed"
+            parts={customBarParts}
+            draw={() => ({
+              option: {
+                grid: engineBox(0, 0, 0, 0),
+                xAxis: { type: "value", min: 0, max: 100, show: false },
+                yAxis: { type: "value", min: 0, max: 12, show: false },
+                series: [{
+                  id: "track", type: "custom", silent: true, data: [[0, 100]],
+                  renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
+                    const x1 = api.coord([0, 0])[0], x2 = api.coord([100, 0])[0];
+                    return {
+                      type: "rect",
+                      shape: { x: x1, y: 0, width: Math.max(0, x2 - x1), height: 12, r: 6 },
+                      style: { fill: "var(--m-selected)" },
+                    };
+                  },
+                }],
+              },
+              measure: () => null,
+            })}
+          />
+        </div>
         <div aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
       </div>
     );
   }
-  const left = clampPercent(start);
+  const rawStart = Number.isFinite(start) ? start : 0;
   const point = length === 0;
-  const width = Math.min(100 - left, clampPercent(length));
+  const rawEnd = point ? rawStart : rawStart + (Number.isFinite(length) ? Math.max(0, length) : 0);
+  const left = clampPercent(rawStart);
+  const right = clampPercent(rawEnd);
+  const width = point ? 0 : Math.max(0, right - left);
   const reading = point ? `Point event at ${+left.toFixed(1)}%`
     : `${+left.toFixed(1)}% – ${+(left + width).toFixed(1)}%`;
-  const bar = (
-    <div
-      className="tl-bar"
-      role="img"
-      data-point={point ? "true" : undefined}
-      aria-label={label ? label + " · " + reading : point ? reading : `Interval from ${left}% to ${left + width}%`}
-      style={{
-        left: point ? `clamp(4px, ${left}%, 100% - 4px)` : left + "%",
-        width: point ? 8 : width + "%",
-        minWidth: 0,
-        transform: point ? "translateX(-50%) rotate(45deg)" : undefined,
-        borderRadius: point ? 1 : undefined,
+  const tipText = [label, reading].filter(Boolean).join(" · ");
+  const ariaLabel = label
+    ? label + " · " + reading
+    : point
+      ? reading
+      : `Interval from ${left}% to ${left + width}%`;
+  const drawInterval = () => ({
+    option: {
+      grid: engineBox(0, 0, 0, 0),
+      xAxis: { type: "value", min: 0, max: 100, show: false },
+      yAxis: { type: "value", min: 0, max: 12, show: false },
+      series: [{
+        id: "interval", type: "custom", silent: true, clip: false,
+        data: [[left, left + width]],
+        renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
+          const x0 = api.coord([0, 0])[0], x100 = api.coord([100, 0])[0];
+          const x1 = api.coord([left, 0])[0], x2 = api.coord([left + width, 0])[0];
+          const children: object[] = [];
+          if (standalone) {
+            children.push({
+              type: "rect",
+              shape: { x: x0, y: 0, width: Math.max(0, x100 - x0), height: 12, r: 6 },
+              style: { fill: "var(--m-selected)" },
+            });
+          }
+          if (point) {
+            const cx = Math.max(x0 + 6, Math.min(x100 - 6, x1));
+            children.push({
+              type: "polygon",
+              shape: { points: [[cx, 0.5], [cx + 5.5, 6], [cx, 11.5], [cx - 5.5, 6]] },
+              style: { fill: standalone ? "var(--series-1)" : "var(--accent)" },
+            });
+          } else {
+            children.push({
+              type: "rect",
+              shape: { x: x1, y: 0, width: Math.max(0, x2 - x1), height: 12, r: 6 },
+              style: { fill: standalone ? "var(--series-1)" : "var(--accent)" },
+            });
+          }
+          return { type: "group", children };
+        },
+      }],
+    },
+    measure: (engine: Parameters<typeof enginePoint>[0]) => {
+      const x0 = enginePoint(engine, 0, 0)[0], x100 = enginePoint(engine, 100, 0)[0];
+      const x1 = enginePoint(engine, left, 0)[0], x2 = enginePoint(engine, left + width, 0)[0];
+      return { x0, x100, x1, x2 };
+    },
+  });
+  const plot = (
+    <EnginePlot
+      key="visible"
+      parts={customBarParts}
+      draw={drawInterval}
+      signature={[left, width, point, standalone]}
+    >
+      {(m) => {
+        if (!m) return null;
+        const cx = Math.max(m.x0 + 6, Math.min(m.x100 - 6, m.x1));
+        return (
+          <EngineMarks>
+            <rect
+              className="tl-bar"
+              role="img"
+              data-point={point ? "true" : undefined}
+              aria-label={ariaLabel}
+              x={point ? cx - 6 : m.x1}
+              y={0}
+              width={point ? 12 : Math.max(1, m.x2 - m.x1)}
+              height={12}
+              fill="transparent"
+            />
+          </EngineMarks>
+        );
       }}
-    />
+    </EnginePlot>
   );
-  if (!standalone) return bar;
+  if (!standalone) return <div className="m-interval-inline">{plot}</div>;
   return (
-    <div className="m-interval">
-      <div className="m-interval-track" ref={chartHover} data-chart-tip={[label, reading].filter(Boolean).join(" · ")}>{bar}</div>
+    <div className="m-interval" style={{ position: "relative" }}>
+      <div
+        className="m-interval-track"
+        ref={chartHover}
+        data-chart-tip={tipText}
+        role="group"
+        tabIndex={0}
+        aria-label={ariaLabel}
+        onFocus={(e) => showKeyboardTip(e.currentTarget.matches(":focus-visible"))}
+        onBlur={() => showKeyboardTip(false)}
+        onPointerMove={() => keyboardTip && showKeyboardTip(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && keyboardTip) {
+            e.stopPropagation();
+            showKeyboardTip(false);
+          }
+        }}
+      >
+        {plot}
+      </div>
+      {keyboardTip && (
+        <span ref={readingClaim} className="m-chart-tip" role="tooltip" style={{ left: "50%", top: -32 }}>
+          {tipText}
+        </span>
+      )}
       <div aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
     </div>
   );
@@ -543,20 +705,5 @@ export function ProportionalBar({
         }}
       />
     </span>
-  );
-}
-export function ProgressRing({ percent }: { percent: number }) {
-  const value = clampPercent(percent);
-  return (
-    <div
-      aria-hidden="true"
-      className="ring"
-      style={{
-        background:
-          "conic-gradient(var(--series-1) " + value + "%, var(--line) 0)",
-      }}
-    >
-      <b>{value}%</b>
-    </div>
   );
 }

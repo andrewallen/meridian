@@ -100,9 +100,6 @@
   line-height: 1.4;
   gap: 6px;
 }
-.frame :is(.m-filter-tab, .m-subnav-item, .m-preset-chip)[data-active="true"] {
-  font-weight: 600;
-}
 
 .frame {
   --m-breadcrumb-size: var(--m-label-size);
@@ -120,6 +117,8 @@
 }
 .frame .m-section h3 {
   font-size: var(--m-label-size);
+  font-weight: 600;
+  margin: 0;
 }
 .frame .m-comp-main > h2 {
   font-size: var(--m-section-size);

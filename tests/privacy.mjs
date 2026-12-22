@@ -142,8 +142,8 @@ try {
 
     // Every catalogue chart renders its concealed form with no hidden figure.
     const specimens = page.locator("main.m-catalogue .m-specimens > div:visible");
-    assert.equal(await specimens.count(), 12);
-    for (let i = 0; i < 12; i++) {
+    assert.equal(await specimens.count(), 14);
+    for (let i = 0; i < 14; i++) {
       const specimen = specimens.nth(i);
       const title = await specimen.locator("h2, h3").first().innerText();
       const parts = specimen.locator(charts);
@@ -202,7 +202,7 @@ try {
       await page.keyboard.press("Shift+M");
       await button("Show figures").waitFor();
       const parts = page.locator(
-        "#samples .trend, #analysis :is(.m-comparison, .m-allocation, .m-interval), #processing :is(.m-flow, .m-explore), #stations .m-flow",
+        "#samples .trend, #analysis :is(.m-comparison, .m-allocation, .m-interval), #processing :is(.m-flow, .m-explore), #stations :is(.m-flow, .m-echart)",
       );
       assert.ok((await parts.count()) >= 4);
       await leaks(parts, width + " Example · " + view);

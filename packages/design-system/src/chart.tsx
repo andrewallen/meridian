@@ -1,17 +1,20 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { init, use as register, type EChartsCoreOption, type EChartsType } from "echarts/core";
+import { use as register, type EChartsCoreOption, type EChartsType } from "echarts/core";
 import { CustomChart, HeatmapChart, LineChart, SankeyChart, TreemapChart } from "echarts/charts";
 import {
-  CalendarComponent, DataZoomComponent, GridComponent, MarkLineComponent, TooltipComponent,
+  CalendarComponent, DataZoomComponent, GridComponent, MarkLineComponent, TooltipComponent, VisualMapComponent,
 } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import {
   calendarLevels, day, describe, findPart, known, movementScale, movements, partValue,
   type ChartPart, type ChartSpec, type Reading,
 } from "./chart-model";
+import {
+  buildEChartCard, echartTooltipBase, mixEChartHex, mountEChartHost, type EChartTokens,
+} from "./echart-host";
 import { still } from "./interaction";
 import { useConcealed } from "./portal";
-import { ChartActions, ChartViewToggle, claimReading, horizontalEdges } from "./primitives";
+import { ChartActions, ChartViewToggle, horizontalEdges } from "./primitives";
 import { BreadcrumbTrail } from "./surfaces";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
@@ -21,7 +24,7 @@ export type { ChartEvent, ChartFlowNode, ChartPart, ChartSpec } from "./chart-mo
 // drop the engine from its build. Repeat registration is ignored.
 const prepare = () => register([
   LineChart, CustomChart, SankeyChart, TreemapChart, HeatmapChart,
-  GridComponent, TooltipComponent, CalendarComponent, MarkLineComponent, DataZoomComponent,
+  GridComponent, TooltipComponent, CalendarComponent, MarkLineComponent, DataZoomComponent, VisualMapComponent,
   SVGRenderer,
 ]);
 
@@ -38,54 +41,16 @@ export type ChartProps = ChartSpec & {
   onSelect?: (id: string) => void;
 };
 
-interface Tokens {
-  ink: string; muted: string; hover: string; line: string; paper: string; font: string;
-  series: string[];
-}
-function readTokens(el: HTMLElement): Tokens {
-  const style = getComputedStyle(el);
-  const get = (name: string) => style.getPropertyValue(name).trim();
-  return {
-    ink: get("--ink"), muted: get("--muted"), hover: get("--hover"), line: get("--line"), paper: get("--paper"),
-    font: style.fontFamily,
-    series: Array.from({ length: 7 }, (_, i) => get("--series-" + (i + 1))),
-  };
-}
-// The engine needs resolved colours, so mix hex values here. Keep the weights
-// equal to the calendar legend in chart.css.
-function mix(colour: string, paper: string, weight: number) {
-  const parse = (hex: string) =>
-    [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  const a = parse(colour), b = parse(paper);
-  return "#" + a.map((v, i) =>
-    Math.round(v * weight + b[i] * (1 - weight)).toString(16).padStart(2, "0")).join("");
-}
 const dayWeights = [0, 0.25, 0.45, 0.7, 1];
 const height = { history: 340, projection: 320, movement: 320, flow: 380, composition: 340, calendar: 176 };
 // These lose their meaning when squeezed. Scroll them instead.
 const wide = new Set<ChartSpec["kind"]>(["flow", "calendar"]);
 
-function card({ title, lines }: Pick<Reading, "title" | "lines">) {
-  // Text nodes keep consumer labels out of the engine's HTML parser.
-  const root = document.createElement("div");
-  root.className = "m-echart-reading";
-  const add = (tag: string, text: string, parent: HTMLElement = root) => {
-    const el = document.createElement(tag);
-    el.textContent = text;
-    parent.append(el);
-  };
-  add("strong", title);
-  for (const [name, value] of lines) {
-    const row = document.createElement("div");
-    add("span", name, row);
-    add("b", value, row);
-    root.append(row);
-  }
-  return root;
-}
+const card = buildEChartCard;
+const mix = mixEChartHex;
 
 type Draw = {
-  t: Tokens; narrow: boolean; readings: Reading[]; root?: string; selected?: string;
+  t: EChartTokens; narrow: boolean; readings: Reading[]; root?: string; selected?: string;
   amount: (v: number) => string; axis: (v: number) => string; selectable: boolean;
   /** The latest reading for a part, which changes as blocks open. */
   part: (id: string) => Reading | undefined;
@@ -94,11 +59,7 @@ type Draw = {
 function draw(spec: ChartSpec, d: Draw): EChartsCoreOption {
   const { t, axis } = d;
   const text = { color: t.muted, fontSize: 12, fontFamily: t.font };
-  const tooltip = {
-    confine: true, transitionDuration: 0, hideDelay: 0, className: "m-echart-tip",
-    backgroundColor: "#111", borderWidth: 0, padding: [6, 10],
-    textStyle: { color: "#fff", fontSize: 13, fontFamily: t.font },
-  };
+  const tooltip = echartTooltipBase(t.font);
   const values = {
     type: "value", axisLabel: { ...text, formatter: axis },
     splitLine: { lineStyle: { color: t.line } },
@@ -338,6 +299,7 @@ function draw(spec: ChartSpec, d: Draw): EChartsCoreOption {
       const base = t.series[((spec.series ?? 1) - 1) % 7];
       return {
         tooltip: { ...tooltip, trigger: "item", formatter: (p: { dataIndex: number }) => byIndex(p.dataIndex) },
+        visualMap: { show: false, min: 0, max: 1, inRange: {} },
         calendar: {
           range: String(spec.year), left: 34, right: 4, top: 24, bottom: 4, cellSize: ["auto", "auto"],
           splitLine: { show: false }, yearLabel: { show: false },
@@ -376,7 +338,7 @@ function Plot({ spec, label, size, amount, axis, selected, onSelect, root, setRo
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<EChartsType>(undefined);
   const release = useRef<(() => void) | undefined>(undefined);
-  const [tokens, setTokens] = useState<Tokens>();
+  const [tokens, setTokens] = useState<EChartTokens>();
   const [narrow, setNarrow] = useState(false);
   const [index, setIndex] = useState(0);
   // Compare by content so a parent render never restarts the drawing.
@@ -446,43 +408,18 @@ function Plot({ spec, label, size, amount, axis, selected, onSelect, root, setRo
   useLayoutEffect(() => {
     const el = host.current!;
     prepare();
-    const engine = init(el, null, { renderer: "svg" });
+    const { engine, cleanup } = mountEChartHost(el, {
+      onTokens: setTokens,
+      onNarrow: setNarrow,
+      onClick: (p) => {
+        if (p.dataType !== "edge")
+          clicked.current?.((p.data as { id?: string } | undefined)?.id, p.dataIndex);
+      },
+      releaseRef: release,
+    });
     chart.current = engine;
-    const refresh = () => setTokens((old) => {
-      const next = readTokens(el);
-      return JSON.stringify(old) === JSON.stringify(next) ? old : next;
-    });
-    refresh();
-    engine.on("click", (p) => {
-      if (p.dataType !== "edge")
-        clicked.current?.((p.data as { id?: string } | undefined)?.id, p.dataIndex);
-    });
-    // Only one chart reading shows at a time across the page.
-    engine.on("showTip", () => {
-      release.current ??= claimReading(() => {
-        release.current = undefined;
-        engine.dispatchAction({ type: "hideTip" });
-      });
-    });
-    engine.on("hideTip", () => {
-      release.current?.();
-      release.current = undefined;
-    });
-    const resize = new ResizeObserver(() => {
-      if (!el.clientWidth) return;
-      engine.resize();
-      setNarrow(el.clientWidth < 560);
-    });
-    resize.observe(el);
-    const theme = new MutationObserver(refresh);
-    for (let frame = el.closest(".frame"); frame; frame = frame.parentElement?.closest(".frame") ?? null)
-      theme.observe(frame, { attributes: true, attributeFilter: ["data-dark", "style", "class", "data-base", "data-font"] });
     return () => {
-      release.current?.();
-      release.current = undefined;
-      resize.disconnect();
-      theme.disconnect();
-      engine.dispose();
+      cleanup();
       chart.current = undefined;
     };
   }, []);

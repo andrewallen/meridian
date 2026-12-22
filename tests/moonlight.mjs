@@ -30,6 +30,8 @@ const coverage = {
     "Content state",
     "Link and action menu",
     "Disclosure",
+    "Analytical interactions",
+    "Additional ECharts",
   ],
   "#history": ["Timeline"],
   "#configuration": [
@@ -43,7 +45,7 @@ const coverage = {
     "Tooltip and popover",
   ],
 };
-// Entries demonstrated on the household page. tests/finance.mjs visits it.
+// Entries demonstrated on the Observatory funding chapter. tests/finance.mjs visits it.
 const household = ["Explorable chart"];
 const browser = await openBrowser();
 try {

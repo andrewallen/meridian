@@ -7,45 +7,6 @@ export function still(el: HTMLElement) {
   );
 }
 
-// Animate only the selection surface, never the destination's text or data.
-export function useNavigationMotion() {
-  const rail = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const el = rail.current;
-    if (!el) return;
-    const selected = () =>
-      el.querySelector<HTMLElement>('nav button[aria-current="page"]');
-    let last = selected();
-    const watch = new MutationObserver(() => {
-      const next = selected();
-      const from = last;
-      last = next;
-      if (!from?.isConnected || !next || next === from || still(next)) return;
-      const before = from.getBoundingClientRect(),
-        after = next.getBoundingClientRect();
-      if (!after.height || !before.height) return;
-      const delta = before.top - after.top;
-      if (!delta || Math.abs(delta) > el.clientHeight) return;
-      next.style.setProperty("--m-shift", delta + "px");
-      next.toggleAttribute("data-arriving", true);
-      const end = () => {
-        next.removeAttribute("data-arriving");
-        next.removeEventListener("animationend", end);
-        next.removeEventListener("animationcancel", end);
-      };
-      next.addEventListener("animationend", end, { once: true });
-      next.addEventListener("animationcancel", end, { once: true });
-    });
-    watch.observe(el, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["aria-current"],
-    });
-    return () => watch.disconnect();
-  }, []);
-  return rail;
-}
-
 export type Origin = { box: DOMRect; title?: DOMRect };
 
 /** Record where a surface or trigger sits, before anything replaces it. */
@@ -82,7 +43,7 @@ function overOrigin(el: HTMLElement, rest: DOMRect, { box, title }: Origin): Box
     bottom: box.bottom,
   };
 }
-function moveSurface(el: HTMLElement, rest: DOMRect, frames: Keyframe[], options: KeyframeAnimationOptions) {
+function moveSurface(el: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
   const content = el.querySelector<HTMLElement>("article");
   if (content) content.style.width = el.clientWidth + "px";
   const motion = el.animate(frames, options);
@@ -110,7 +71,7 @@ export function useUnfold(ref: RefObject<HTMLDialogElement | null>, unfold?: Unf
     if (first.current?.instant) return;
     const rest = el.getBoundingClientRect();
     const start = asBox(rest, overOrigin(el, rest, from));
-    const motion = moveSurface(el, rest,
+    const motion = moveSurface(el,
       [{ ...start, opacity: from.title ? 1 : 0 }, { opacity: 1, offset: .35 }, asBox(rest, rest)],
       { duration: 280, easing: settle },
     );
@@ -128,7 +89,7 @@ export function useUnfold(ref: RefObject<HTMLDialogElement | null>, unfold?: Unf
     const opacity = getComputedStyle(el).opacity;
     if (running.current?.playState !== "finished") running.current?.cancel();
     const rest = el.getBoundingClientRect();
-    const motion = moveSurface(el, rest,
+    const motion = moveSurface(el,
       [{ ...asBox(rest, seen), opacity }, { opacity: 1, offset: .88 },
         { ...asBox(rest, overOrigin(el, rest, { box: target.box })), opacity: 0 }],
       { duration: 220, easing: settle, fill: "forwards" },

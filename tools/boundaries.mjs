@@ -135,17 +135,14 @@ function checkVendor(ui) {
 }
 
 const slotLimits = {
-  "base.css": { "progress-track": 1, "progress-indicator": 1 },
   "theme.css": {
     badge: 1,
-    button: 5,
+    button: 4,
     card: 2,
     checkbox: 1,
     input: 2,
     "native-select": 2,
-    progress: 1,
     skeleton: 1,
-    switch: 2,
     tabs: 1,
     "tabs-list": 1,
     "tabs-trigger": 4,

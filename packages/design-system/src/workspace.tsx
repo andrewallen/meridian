@@ -26,26 +26,6 @@ import { useState, type ReactNode } from "react";
 import { Sparkline } from "./visuals";
 import { Status } from "./patterns";
 
-export function PageHeader({
-  title,
-  description,
-  children,
-}: {
-  title: ReactNode;
-  description?: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="m-heading page-head">
-      <div>
-        <h1>{title}</h1>
-        {description != null && <p>{description}</p>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
 export function Feedback({
   kind,
   children,
