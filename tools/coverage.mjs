@@ -55,6 +55,7 @@ for (const file of program
       const catalogue =
         both ||
         file.fileName.endsWith("workspace-examples.tsx") ||
+        file.fileName.endsWith("usage.tsx") ||
         file.fileName.endsWith("catalogue.tsx") ||
         file.fileName.endsWith("echarts-examples.tsx") ||
         fn === "Overlays";
@@ -75,9 +76,9 @@ const policy = {
   "index.ts": {
     Standard:
       "About Actions AllocationBar ApplicationFrame BooleanField BrandMark BreadcrumbTrail Button Chart ChartGroup CollapsibleSection CommandSearch ComparisonChart DataTable DiffView DocumentView EChart EntityLink ExternalLink Feedback FormField GroupedList HelpTip IconButton IntervalBar KeyValueList LinkedViews Matrix MetricBand Notice PageNav Panel PopoverPanel PrivacyScope ProportionalBar ProtectedField RadioField RangeSlider RecordPreview RecordWorkspace RelationshipDiagram SankeyDiagram ScatterPlot SearchInput SearchTrigger SegmentedTabs SelectMenu Status TargetBar Timeline notify ToggleChoice Trend WaterfallChart WorkspaceGrid WorkspaceSettings WorkspaceSidebar WorkspaceToolbar",
-    Composed: "DetailSummary Modal WorkspaceNavigation WorkspacePage",
+    Composed: "DetailSummary DocumentReader FormActions FormGroup Modal ProgressSummary WorkspaceNavigation WorkspacePage",
     Support:
-      "analyticalInteractions echartsAxisPointer echartsBar echartsBoxplot echartsBrush echartsCalendar echartsCandlestick echartsCatalog echartsChord echartsDataset echartsDataZoom echartsEffectScatter echartsFunnel echartsGauge echartsGeo echartsGraph echartsHeatmap echartsLegend echartsLine echartsLines echartsMap echartsMarks echartsMatrix echartsParallel echartsPictorialBar echartsPie echartsPolar echartsRadar echartsSankey echartsScatter echartsSingleAxis echartsSunburst echartsThemeRiver echartsThumbnail echartsTimeline echartsTitle echartsToolbox echartsTree echartsTreemap echartsVisualMap formatDate formatNumber registerEChartMap searchEntries useAppearance usePrivacy useRecords useWorkspaceHelp",
+      "analyticalInteractions echartsAxisPointer echartsBar echartsBoxplot echartsBrush echartsCalendar echartsCandlestick echartsCatalog echartsChord echartsDataset echartsDataZoom echartsEffectScatter echartsFunnel echartsGauge echartsGeo echartsGraph echartsHeatmap echartsLegend echartsLine echartsLines echartsMap echartsMarks echartsMatrix echartsParallel echartsPictorialBar echartsPie echartsPolar echartsRadar echartsSankey echartsScatter echartsSingleAxis echartsSunburst echartsThemeRiver echartsThumbnail echartsTimeline echartsTitle echartsToolbox echartsTree echartsTreemap echartsVisualMap formatDate formatNumber registerEChartMap searchEntries useAppearance usePageHistory usePrivacy useRecords useWorkspaceHelp",
   },
 };
 const lines = [

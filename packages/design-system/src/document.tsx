@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { structuredPatch } from "diff";
 import { CheckSquare, Download, ExternalLink as ExternalIcon, Square } from "lucide-react";
 import { Button } from "./controls";
 import { useConcealed } from "./portal";
-import { ToggleChoice } from "./surfaces";
+import { SearchInput, ToggleChoice } from "./surfaces";
+import { Modal } from "./components";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 
 function safeExternalHref(href: string | null | undefined, allowHttp: boolean): string | undefined {
@@ -146,6 +147,68 @@ function cellAlign(style: React.CSSProperties | undefined): "left" | "center" | 
   return undefined;
 }
 
+// Keep link components mounted when a consumer supplies inline callbacks.
+// Replacing them on every render drops keyboard focus and breaks Back.
+const DocumentLinks = createContext<{
+  articleRef: RefObject<HTMLElement | null>;
+  resolveLink: NonNullable<DocumentViewProps["resolveLink"]>;
+  onReveal: DocumentViewProps["onReveal"];
+} | null>(null);
+const DocumentLink: Components["a"] = ({ href, children, id, "aria-label": ariaLabel, "aria-describedby": ariaDescribedBy }) => {
+  const { articleRef, resolveLink, onReveal } = useContext(DocumentLinks)!;
+  const trimmed = href?.trim() ?? "";
+  // Preserve in-document fragment anchors (including GFM footnotes and backlinks)
+  // without mutating window.location.hash in hash-routed applications.
+  const fragment = safeFragmentHref(trimmed);
+  if (fragment) {
+    const targetId = decodeURIComponent(fragment.slice(1));
+    return (
+      <a
+        id={id}
+        className="m-doc-anchor"
+        href={fragment}
+        aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
+        onClick={(event) => {
+          event.preventDefault();
+          const root = articleRef.current;
+          if (!root) return;
+          const found = Array.from(root.querySelectorAll<HTMLElement>("[id]")).find(
+            (el) => el.id === targetId,
+          );
+          if (!found) return;
+          found.scrollIntoView({ block: "nearest" });
+          if (!found.hasAttribute("tabindex")) found.setAttribute("tabindex", "-1");
+          found.focus({ preventScroll: true });
+        }}
+      >
+        {children}
+      </a>
+    );
+  }
+  const target = trimmed ? resolveLink(trimmed) : null;
+  if (target?.kind === "external") {
+    return (
+      <ExternalLink href={target.href} allowHttp={target.allowHttp} concealed={false}>
+        {children}
+      </ExternalLink>
+    );
+  }
+  if (target?.kind === "source" && onReveal) {
+    return (
+      <Button
+        emphasis="text"
+        className="m-doc-source"
+        data-md-path={target.path}
+        onClick={() => onReveal(target.path)}
+      >
+        {children}
+      </Button>
+    );
+  }
+  return <>{children}</>;
+};
+
 const gfmPlugins = [remarkGfm];
 const passthroughUrl = (url: string) => url;
 
@@ -199,59 +262,7 @@ export function DocumentView({
       td: ({ children, style }) => (
         <TableCell data-align={cellAlign(style)}>{children}</TableCell>
       ),
-      a: ({ href, children, id, "aria-label": ariaLabel, "aria-describedby": ariaDescribedBy }) => {
-        const trimmed = href?.trim() ?? "";
-        // Preserve in-document fragment anchors (including GFM footnotes and backlinks)
-        // without mutating window.location.hash in hash-routed applications.
-        const fragment = safeFragmentHref(trimmed);
-        if (fragment) {
-          const targetId = decodeURIComponent(fragment.slice(1));
-          return (
-            <a
-              id={id}
-              className="m-doc-anchor"
-              href={fragment}
-              aria-label={ariaLabel}
-              aria-describedby={ariaDescribedBy}
-              onClick={(event) => {
-                event.preventDefault();
-                const root = articleRef.current;
-                if (!root) return;
-                const found = Array.from(root.querySelectorAll<HTMLElement>("[id]")).find(
-                  (el) => el.id === targetId,
-                );
-                if (!found) return;
-                found.scrollIntoView({ block: "nearest" });
-                if (!found.hasAttribute("tabindex")) found.setAttribute("tabindex", "-1");
-                found.focus({ preventScroll: true });
-              }}
-            >
-              {children}
-            </a>
-          );
-        }
-        const target = trimmed ? resolveLink(trimmed) : null;
-        if (target?.kind === "external") {
-          return (
-            <ExternalLink href={target.href} allowHttp={target.allowHttp} concealed={false}>
-              {children}
-            </ExternalLink>
-          );
-        }
-        if (target?.kind === "source" && onReveal) {
-          return (
-            <Button
-              emphasis="text"
-              className="m-doc-source"
-              data-md-path={target.path}
-              onClick={() => onReveal(target.path)}
-            >
-              {children}
-            </Button>
-          );
-        }
-        return <>{children}</>;
-      },
+      a: DocumentLink,
       // Never load external images in offline/strict-CSP documents.
       img: ({ alt }) => (alt ? <span className="m-doc-img-alt">{alt}</span> : null),
       // Render GFM task-list checkboxes as accessible read-only icons.
@@ -272,7 +283,7 @@ export function DocumentView({
         );
       },
     }),
-    [label, resolveLink, onReveal],
+    [label],
   );
 
   if (concealed) {
@@ -285,14 +296,16 @@ export function DocumentView({
 
   return (
     <article ref={articleRef} className="m-doc" aria-label={label}>
-      <Markdown
-        remarkPlugins={gfmPlugins}
-        skipHtml
-        urlTransform={passthroughUrl}
-        components={components}
-      >
-        {markdown || ""}
-      </Markdown>
+      <DocumentLinks.Provider value={{ articleRef, resolveLink, onReveal }}>
+        <Markdown
+          remarkPlugins={gfmPlugins}
+          skipHtml
+          urlTransform={passthroughUrl}
+          components={components}
+        >
+          {markdown || ""}
+        </Markdown>
+      </DocumentLinks.Provider>
     </article>
   );
 }
@@ -481,6 +494,112 @@ export function DiffView({
           ))
         )}
       </div>
+    </div>
+  );
+}
+
+export type DocumentSection = { id: string; title: string; markdown: string; level?: 2 | 3 };
+
+type ReaderProps = Pick<DocumentViewProps, "resolveLink" | "onReveal" | "concealed"> & {
+  label: string;
+  /** Stable section keys are local to this reader. */
+  sections: readonly DocumentSection[];
+  details?: ReactNode;
+};
+
+/** Gate the whole reader, including navigation, search, links and metadata. */
+export function DocumentReader(props: ReaderProps) {
+  const hidden = useConcealed(props.concealed);
+  return hidden
+    ? <p role="status">Document hidden</p>
+    : <ReadingPane {...props} />;
+}
+
+function ReadingPane({ label, sections, details, resolveLink, onReveal }: ReaderProps) {
+  const body = useRef<HTMLDivElement>(null);
+  const [active, select] = useState(sections[0]?.id);
+  const location = useRef<string | undefined>(undefined);
+  const [drawer, openDrawer] = useState(false);
+  const [query, search] = useState("");
+  const [tab, changeTab] = useState("Contents");
+  const term = query.trim().toLocaleLowerCase();
+  const matching = sections.filter(section =>
+    !term || (section.title + " " + section.markdown).toLocaleLowerCase().includes(term),
+  );
+  useEffect(() => {
+    const root = body.current;
+    const page = root?.closest("main");
+    if (!root || !page) return;
+    const track = () => {
+      if (!page.getClientRects().length) return;
+      const top = page.getBoundingClientRect().top + 84;
+      const parts = Array.from(root.querySelectorAll<HTMLElement>("[data-part]"));
+      const target = parts.find(part => part.dataset.part === location.current);
+      if (target) {
+        const bounds = target.getBoundingClientRect();
+        if (bounds.top >= top - 90 && bounds.top < page.getBoundingClientRect().bottom) return;
+        location.current = undefined;
+      }
+      let current = sections[0]?.id;
+      for (const section of parts) {
+        if (section.getBoundingClientRect().top > top) break;
+        current = section.dataset.part ?? current;
+      }
+      if (current) select(current);
+    };
+    track();
+    page.addEventListener("scroll", track, { passive: true });
+    return () => page.removeEventListener("scroll", track);
+  }, [sections]);
+  function jump(id: string) {
+    openDrawer(false);
+    location.current = id;
+    select(id);
+    requestAnimationFrame(() => {
+      const target = Array.from(body.current?.querySelectorAll<HTMLElement>("[data-part]") ?? [])
+        .find(section => section.dataset.part === id);
+      target?.scrollIntoView({ block: "start", behavior: "instant" });
+      target?.focus({ preventScroll: true });
+    });
+  }
+  const navigation = (
+    <div className="m-reader-controls">
+      {details ? (
+        <ToggleChoice label="Document panel" options={["Contents", "Details"]} value={tab} onChange={changeTab} />
+      ) : <h3>Contents</h3>}
+      {details && tab === "Details" ? details : (
+        <>
+          <SearchInput label="Find in document" placeholder="Find in document" value={query} onChange={search} />
+          {term && <small role="status">{matching.length === 1 ? "1 section" : matching.length + " sections"}</small>}
+          <nav aria-label="Document sections">
+            {matching.map(part => (
+              <Button key={part.id} data-level={part.level} emphasis="text" onClick={() => jump(part.id)}
+                aria-current={active === part.id ? "location" : undefined}>
+                {part.title}
+              </Button>
+            ))}
+          </nav>
+        </>
+      )}
+    </div>
+  );
+  return (
+    <div className="m-reader" role="region" aria-label={label}>
+      <div className="m-reader-trigger">
+        <Button emphasis="secondary" onClick={() => openDrawer(true)}>Document contents</Button>
+      </div>
+      <div ref={body} className="m-reader-body">
+        {sections.map(({ id, title, markdown, level }) => (
+          <section key={id} data-part={id} tabIndex={-1} aria-label={title}>
+            {level === 3 ? <h3>{title}</h3> : <h2>{title}</h2>}
+            <DocumentView markdown={markdown} resolveLink={resolveLink} onReveal={onReveal} concealed={false} />
+          </section>
+        ))}
+      </div>
+      <aside aria-label="Document navigation">{navigation}</aside>
+      {drawer && <Modal title="Document contents" initialFocus="input" close={() => openDrawer(false)}>
+        {navigation}
+      </Modal>}
     </div>
   );
 }

@@ -29,6 +29,10 @@
 //   across redraws. claimReading and chartHover enforce one transient reading at
 //   a time across charts, while LinkedViews synchronises record keys across
 //   charts and tables without leaking hidden values.
+// - usePageHistory stores session-only focus origins and scroll offsets. Stable
+//   register keys let a replacement list restore the selected row after reflow.
+//   DocumentReader keeps one scroll owner and independent section navigation
+//   without taking over a host router or persisting document text or searches.
 // - DataTable supplements TanStack Table's pointer column resizing with keyboard
 //   arrow-key resizing on column separators and controlled single-column pinning.
 // - usePrivacy listens passively for pointer, key, wheel and touch activity to

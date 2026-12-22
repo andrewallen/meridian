@@ -108,6 +108,63 @@ try {
         .locator("main.m-workspace-main")
         .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
+    // Partner equipment checks are a different register from the coastal samples.
+    await button(page.locator("#coastal-survey"), "Station returns").click();
+    const returns = page.getByRole("main");
+    const scenario = async name => {
+      const options = button(returns, "Try other data states");
+      if (await options.getAttribute("aria-expanded") !== "true") await options.click();
+      await button(returns.getByRole("group", { name: "Equipment return scenario" }), name).click();
+    };
+    const choose = async (name, value) => {
+      await page.getByRole("combobox", { name, exact: true }).click();
+      await page.getByRole("option", { name: value, exact: true }).click();
+    };
+    await returns.getByText("23 of 32 received", { exact: true }).waitFor();
+    if (width === 320) await button(returns, "Filters").click();
+    await choose("Region", "North");
+    await choose("Status", "Overdue");
+    if (width === 320) await page.keyboard.press("Escape");
+    await returns.getByText("1 of 32 records", { exact: true }).waitFor();
+    await button(returns, "Brook").press("Enter");
+    await page.getByText(/A replacement logger is due/).waitFor();
+    await button(width === 320 ? returns.locator(".m-inline-record") : page.getByRole("dialog"), "Field note").click();
+    await returns.getByRole("heading", { name: "Brook field note" }).waitFor();
+    await button(page, "Back to Station returns").click();
+    await returns.getByText("1 of 32 records", { exact: true }).waitFor();
+    assert(await button(returns, "Brook").evaluate(el =>
+      el === document.activeElement && !!el.closest('[aria-current="true"]')));
+    await button(returns, "Reset table").click();
+    await scenario("One station");
+    assert.equal(await returns.locator("[data-record-preview]").count(), 1);
+    assert.equal(await button(returns, "Next page").count(), 0);
+    await scenario("Partial");
+    await returns.getByText(/West is unavailable/).waitFor();
+    assert.equal(await returns.getByRole("progressbar").count(), 0);
+    assert.doesNotMatch(await returns.innerText(), /West Beach/);
+    await button(returns, "Retry").click();
+    await returns.getByText("23 of 32 received", { exact: true }).waitFor();
+    for (const [name, message] of [
+      ["Restricted", "Access restricted"],
+      ["Loading", "Loading equipment returns…"],
+      ["Error", "Equipment returns could not load."],
+    ]) {
+      await scenario(name);
+      await returns.getByText(message, { exact: true }).waitFor();
+      assert.equal(await returns.locator("[data-register]").count(), 0);
+      assert.doesNotMatch(await returns.innerHTML(), /Brook|Jamie Chen|replacement logger/);
+    }
+    await button(returns, "Retry").click();
+    await choose("Reporting period", "April 2026");
+    await returns.getByText(/No returns scheduled/).waitFor();
+    assert.equal(await button(returns, "Clear filters").count(), 0);
+    await choose("Reporting period", "February 2026");
+    await returns.getByText("32 of 32 received", { exact: true }).waitFor();
+    assert.equal(await button(returns, "Review overdue").count(), 0);
+    await button(returns, "Brook").press("Enter");
+    await page.keyboard.press("Shift+M");
+    await returns.getByText("Figures are hidden", { exact: true }).waitFor();
+    assert.doesNotMatch(await returns.innerHTML(), /Brook|Jamie Chen|data-register/);
     assert.deepEqual(errors, []);
     console.log("Survey options verified at", width);
     await page.close();

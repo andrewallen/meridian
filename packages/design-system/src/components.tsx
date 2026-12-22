@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { LineChart, ScatterChart } from "echarts/charts";
 import { observation, observationLabel } from "./chart-series";
 import { engineAxis, engineBox, engineGuides, engineLine, EnginePlot, enginePoint } from "./engine";
-import { ScrubAreaChart, Sparkline } from "./visuals";
+import { Sparkline } from "./visuals";
 import { chartReading, ChartDestination, ChartActions, ChartViewToggle } from "./primitives";
 import { scrollBehindOverlay, useDismiss, useOverlayMove, useUnfold, type Unfold } from "./interaction";
 import { consumePendingFocusOrigin, PortalContainerContext } from "./portal";
@@ -48,7 +48,7 @@ export function Panel({
   children,
   action,
   tools,
-  treatment = "contained",
+  treatment = "open",
 }: {
   title: string;
   children: ReactNode;
@@ -296,9 +296,9 @@ export function Trend({
   fixed,
   range = series.values.length,
   period,
-  variant: initialVariant = "default",
-  interpolation: initialInterpolation,
-  fill: initialFill = true,
+  variant: initialVariant = "analytical",
+  interpolation: initialInterpolation = "linear",
+  fill: initialFill = false,
   configurable = false,
   keys = [],
 }: {
@@ -339,7 +339,7 @@ export function Trend({
           onChange={e => {
             const next = e.target.value;
             setStyle(next === "Compact" ? "compact" : next === "Interactive" ? "interactive" : "analytical");
-            setSettings({...settings, "Area shading":next !== "Line", Guide:next === "Interactive"});
+            setSettings({...settings, "Area shading":next === "Area", Guide:next === "Interactive"});
             toggle(false);
           }}>
           {["Line","Area","Interactive","Compact"].map(name => <option key={name}>{name}</option>)}
@@ -365,13 +365,12 @@ export function Trend({
     [table, toggle] = useState(false);
   const start = Math.max(0, values.length - range);
   const list = useMemo(() => values.slice(start), [values, start]);
-  const scrub = useMemo(
-    () => list.map((v, j) => ({ v, label: months[start + j] })),
-    [list, months, start],
-  );
   const reading = useMemo(() => chartReading(() => setHover(undefined)), []);
   const link = useLinkedIndex(keys, hover && !table ? Math.min(last, Math.max(index, start)) : undefined, !!concealed);
   const linked = link.index >= start && link.index <= last ? link.index : -1;
+  // Conceal the whole view, including labels and a previously opened data table.
+  if (concealed)
+    return <div className="trend"><p>Trend hidden while masking is on.</p></div>;
   if (
     !values.length ||
     months.length !== values.length ||
@@ -383,11 +382,7 @@ export function Trend({
   const i = Math.min(last, Math.max(index, start)),
     active = list[i - start];
   if (variant === "compact" && !configurable) {
-    return concealed ? (
-      <span>Trend hidden while masking is on.</span>
-    ) : (
-      <Sparkline label={label} values={list} reference={base} format={format} />
-    );
+    return <Sparkline label={label} values={list} reference={base} format={format} />;
   }
   const valid = [base, ...list.filter((v) => v !== null)];
   const lo = Math.min(...valid),
@@ -396,8 +391,8 @@ export function Trend({
   const min = lo - pad,
     max = hi + pad;
   const fmt = (n: number | null) =>
-    concealed ? "••••••" : observationLabel(n, format);
-  const analytical = (variant === "analytical" || !!pointPreview) && !concealed && options["Axis labels"];
+    observationLabel(n, format);
+  const analytical = variant === "analytical" && options["Axis labels"];
   const axisWidth = analytical
     ? Math.min(
         110,
@@ -442,7 +437,7 @@ export function Trend({
           <ChartViewToggle chart="line" table={table} onToggle={() => toggle(!table)} />
           {menu}
         </ChartActions>
-        {!concealed && !table && inspect?.(i)}
+        {!table && inspect?.(i)}
         {!fixed && period && (
           <label className="choice">
             <Picker
@@ -479,20 +474,8 @@ export function Trend({
             ))}
           </TableBody>
         </GridTable>
-      ) : concealed ? (
-        <p>Trend hidden while masking is on.</p>
       ) : variant === "compact" ? (
         <Sparkline label={label} values={list} reference={options["Reference line"]?base:undefined} format={format}/>
-      ) : variant === "interactive" && !pointPreview && !configurable ? (
-        <ScrubAreaChart
-          label={label}
-          baseline={base}
-          series={scrub}
-          cursor={{ index: i - start, move: j => point(start + j), guide: true }}
-          formatTip={({ v }) => fmt(v)}
-          interpolation={interpolation}
-          fill={fill}
-        />
       ) : (
         <>
           <div className="plot">
@@ -513,7 +496,7 @@ export function Trend({
                       {
                         id: "value", data: list,
                         ...engineLine({
-                          fill, smooth: (interpolation ?? (analytical ? "linear" : "monotone")) === "monotone",
+                          fill, smooth: interpolation === "monotone",
                           dots: options["Data points"] ? { size: 6, ring: 1.75 } : undefined,
                         }),
                       },
@@ -603,7 +586,7 @@ export function Trend({
               max={last}
               value={i}
               onFocus={(e) => {
-                if (configurable && !press.current && e.currentTarget.matches(":focus-visible"))
+                if ((analytical || configurable) && !press.current && e.currentTarget.matches(":focus-visible"))
                   setHover("keyboard");
               }}
               onBlur={() => setHover(undefined)}
@@ -627,7 +610,7 @@ export function Trend({
                 if (e.key === "Escape" && hover) {
                   e.stopPropagation();
                   setHover(undefined);
-                } else if (configurable && /^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(e.key)) {
+                } else if ((analytical || configurable) && /^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(e.key)) {
                   setHover("keyboard");
                 }
                 if (control.current && (e.key === "Enter" || e.key === " ")) {
@@ -675,7 +658,7 @@ export function Trend({
           </div>}
         </>
       )}
-      {configurable && pointPreview && !table && !concealed && (
+      {pointPreview && !table && variant !== "compact" && (
         <div className="m-legend m-chart-guidance">
           <small className="m-key-hint">← → Observation · Enter for details</small>
           <small className="m-touch-hint">Tap a point for details</small>
@@ -684,7 +667,7 @@ export function Trend({
       {(!configurable || (!table && variant !== "compact" && (missing.length > 0 || options["Reference line"]))) && (
       <footer>
         <small>
-          {!concealed && missing.length
+          {missing.length
             ? "* " + missing.join(", ") + " missing" + (options["Reference line"] ? " · " : "")
             : ""}
           {options["Reference line"] && <>┄ Reference {fmt(base)}</>}

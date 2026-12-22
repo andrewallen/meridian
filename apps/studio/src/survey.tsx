@@ -13,6 +13,7 @@ import {
   ExternalLink,
   Feedback,
   FormField,
+  FormActions,
   GroupedList,
   HelpTip,
   KeyValueList,
@@ -291,7 +292,6 @@ export function Stations({ masked }: { masked: boolean }) {
         />
         <CollapsibleSection summary="Simulate station register availability">
           <ToggleChoice
-            className="m-gallery-options"
             label="Register state"
             options={["Loading", "Empty", "Error", "Restricted", "Ready"]}
             value={state}
@@ -538,7 +538,6 @@ export function Configuration() {
           <div className="m-form-row">
             <strong>Sampling cadence</strong>
             <ToggleChoice
-              className="m-gallery-options"
               label="Sampling cadence"
               value={plan.cadence}
               options={["Weekly", "Monthly", "Quarterly"]}
@@ -636,34 +635,18 @@ export function Configuration() {
             onChange={(delivery) => update({ delivery })}
           />
         </div>
-        <div className="m-action-footer">
-          <Button emphasis="text" disabled={JSON.stringify(plan) === JSON.stringify(defaults)} onClick={() => update(defaults)}>
-            Restore defaults
-          </Button>
-          <div className="m-context-actions">
-            <Button
-              emphasis="secondary"
-              disabled={!changed}
-              onClick={() => {
-                setPlan(saved);
-                dismiss.current();
-              }}
-            >
-              Discard changes
-            </Button>
-            <Button
-              emphasis="primary"
-              disabled={invalid || !changed}
-              onClick={() => {
-                save(plan);
-                dismiss.current = notify("Survey plan saved", { tone: "ok" });
-              }}
-            >
-              <Save />
-              Save plan
-            </Button>
-          </div>
-        </div>
+        <FormActions
+          dirty={changed}
+          invalid={invalid}
+          atDefaults={JSON.stringify(plan) === JSON.stringify(defaults)}
+          onReset={() => update(defaults)}
+          onDiscard={() => { setPlan(saved); dismiss.current(); }}
+          saveLabel={<><Save /> Save plan</>}
+          onSave={() => {
+            save(plan);
+            dismiss.current = notify("Survey plan saved", { tone: "ok" });
+          }}
+        />
         <p role="status">
           {changed ? "Unsaved changes. " : ""}Saved plan · {saved.name} ·{" "}
           {saved.cadence} · {saved.delivery}

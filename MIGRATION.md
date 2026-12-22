@@ -1,0 +1,51 @@
+# Moving from Meridian 3.x to 4.0.0
+
+Existing applications can keep their approved 3.x snapshots. Publishing Studio or downloading a new release changes no installed application. Upgrade each consumer in isolation and keep the old build available until its owner has accepted the new one.
+
+## What to review
+
+| In 3.x | In 4.0 | Action for an existing app |
+| --- | --- | --- |
+| A Panel could be flattened by a workspace or restored by gallery CSS | Open sections are the default. Explicit ruled, contained and inset treatments work in the application | Keep only boundaries that convey a distinct task or subordinate detail. Remove compensating spacing and overrides |
+| Summary treatment depended on the composition | MetricBand defaults to ruled. Type, spacing, page inset and row minima have changed | Check long titles, compact screens, wrapped measures and all three densities. Choose a deliberate treatment where needed |
+| Collapse hid desktop navigation | A labelled 240px sidebar becomes a 60px rail with flyouts. Narrow screens borrow space temporarily or use a drawer | Check stored preferences, pinned routes, keyboard shortcuts, focus, return and direct links |
+| Anchors and routes could be defined twice | The shared sidebar model supplies search, paths, branches and pinned shortcuts | Keep stable route IDs and aliases. Leave section anchors in the page index. Remove duplicate command definitions |
+| A preview callback could alter a trend’s appearance | Trend starts analytical, linear and unfilled. Inspection is independent | Set the intended variant, interpolation and fill explicitly for a compact, area or smoothed series. Compare exact readings before and after |
+| A table storage key could enable advanced mode | Advanced controls are explicit. Paging and priority fields are independent | Pass `advanced` where grouping, pinning, resizing or saved column choices are needed. Use `pageSize` for pagination. Keep keys separate by app, environment and table |
+| Every table could require horizontal scrolling | One `identifier` column opts a register into adaptive presentation | Choose primary and secondary fields deliberately. Leave priorities unset for a true comparison table |
+| Inspection could outlive its context | Workspace scope, filtered keys and disclosure determine valid inspection | Include period and permission changes in `RecordWorkspace.scope`. Supply stable row keys, remove excluded selections and key `ProtectedField` by record |
+| About in an older starter hard-coded the package version | About reads the installed Meridian version when `meridian` is omitted | Remove the old literal or deliberately bind a verified version. Check About in the final build |
+| The starter had one demonstration page | Notebook includes navigation, a register, analysis, linked records, documents and Settings | Compare in a spare directory. Keep the existing application’s identity, domain logic, routing and data controls |
+
+The public package root and `meridian.css` remain the application entry points. The `./core` compatibility alias still resolves to the root. Replace old deep imports with the documented public API before running the current conformance check. Gallery CSS stays in Studio. A 3.x build is the fallback for a consumer that still requires its exact appearance. A 4.0 theme cannot reproduce all former layouts and behaviour.
+
+## Rehearse an upgrade
+
+1. Preserve the approved source and build together. Record the archive URL and digest, commit where applicable, application source, complete `meridian/` directory, `.npmrc`, `package.json`, lockfile, build configuration, HTML and its checksum. Start an isolated branch or copy. Review the same fictional records on the same browser and viewport before and after.
+2. Verify the [named source asset](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.0.0) using the [portable instructions](PORTABLE.md#start-a-page). Generate a comparison starter in a separate empty directory. Never run the generator over the existing project.
+3. Replace the candidate’s entire `meridian/` tree with the verified extraction. Do not overlay files on an old version. Keep local application source outside that tree. Compare the new starter’s `.npmrc`, scripts, runtime and tool versions with the existing project. Retain `"@meridian/design-system": "file:./meridian"` and the reviewed domain allowlist.
+4. Review the new version and digest. In the candidate root the following command prints both pin values without editing the project. Check them against the comparison starter. Update only the reviewed `meridian.version` and `meridian.manifestSha256` values in the application’s `package.json`. Preserve any authorised `domainDependencies`. Do not recalculate a pin to approve a modified snapshot.
+
+```sh
+node -e "const fs=require('node:fs'),m=fs.readFileSync('meridian/manifest.json'); console.log(JSON.parse(m).version,require('node:crypto').createHash('sha256').update(m).digest('hex'))"
+```
+
+5. Refresh the local file dependency explicitly. Plain install or a clean install against an old lock can leave a stale version in the lockfile or a stale physical copy under `node_modules`. Run the first command, review changes to the manifest and lockfile, then run the remaining commands in the candidate.
+
+```sh
+npm install --package-lock-only ./meridian
+npm ci
+npm run meridian:check
+npm run build
+```
+
+6. Confirm the reviewed tree, lockfile, actual installed package and About panel agree. For an npm link the version is recorded under the resolved local package in the lockfile. For a copy it is in the installed package entry. The checker supports both forms. If it reports a mismatch, investigate the archive, tree and install before proceeding.
+7. Move one real task through the new shell first. Test the remaining page types, preserved routes and previously unaffected behaviour. Reconcile totals, units, missing values, keyboard access, filters, record history, masking, access changes, prints and exports. See the [acceptance matrix](REVIEW.md#release-scenarios). Keep any private verification material with the consumer.
+
+## Preferences and rollback
+
+`useAppearance(key, false, { environment, legacySidebarKey })` scopes preferences by application and environment. The new namespace begins with `meridian:v4:`. When it is empty, compatible old values are read once and saved separately. An explicit old navigation choice wins over the old appearance field. Existing `compact` becomes Collapsed and `expanded` becomes Expanded. The default lookup checks `key-sidebar` then `key.sidebar`. Supply the exact old key if these conflict. Use a distinct application key per legacy environment. Malformed or unavailable storage falls back safely. Keep former keys during the rollback window.
+
+Verify a fresh profile, an existing profile, disabled storage and reset followed by reload. A temporary automatic drawer must leave the saved choice unchanged. Never transfer revealed state, private searches or record history. Check idle masking separately from appearance reset.
+
+**Rollback** restores the previous application source, entire vendor tree, manifests, lockfile, install settings and build configuration together. Run the old version’s clean install, build and acceptance checks. Compare with the preserved artefact and restore that approved artefact when byte identity matters. Verify stored preferences, calculations, permissions and the prior task. Record the decision and the exact version used. Keep the new candidate separate if the consumer defers adoption.

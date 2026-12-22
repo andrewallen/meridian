@@ -199,11 +199,17 @@ export function Example({
   return (
     <LinkedViews selected={selected}>
       <WorkspacePage
+        id="coastal-survey"
         title="Moonlight Pier"
         scope="Moonlight Pier Coastal Observatory · 2026 annual review"
         headingId="summary"
         actions={
           <>
+            {onJump && (
+              <Button emphasis="primary" onClick={() => onJump("station-returns")}>
+                Station returns <ArrowRight aria-hidden="true" />
+              </Button>
+            )}
             {onJump && (
               <Button emphasis="text" onClick={() => onJump("finance")}>
                 Observatory funding
@@ -225,8 +231,8 @@ export function Example({
           </>
         }
         summary={masked
-            ? "Annual coastal monitoring review covering monthly sampling, Coastal Lab processing, the three-station coastal network and Trust stewardship funding. Figures are currently concealed."
-            : `Moonlight Pier Coastal Observatory tracks water and seabed sediment along the East coast against a 24-sample monthly plan (${formatNumber(rows.length * 24)} for this period). Across ${recorded.length} of ${rows.length} returns, crews logged ${formatNumber(total)} samples (${Math.round((100 * total) / (rows.length * 24))}% of plan): ${start === 0 ? "April recorded a planned deck-inspection zero, " : ""}June tightened calibration protocols, October’s harbour storm left a missing return, and December’s ${counts[11]} catch-up samples await Coastal Lab sign-off.`}
+          ? "Coastal water and sediment monitoring. Figures are hidden."
+          : `Crews collected ${formatNumber(total)} of ${formatNumber(rows.length * 24)} planned samples (${Math.round((100 * total) / (rows.length * 24))}%). October’s return is missing after the storm. December awaits lab sign-off.`}
         onScroll={(event) => {
           const main = event.currentTarget;
           // Below where a jump leaves a section: up to 36px each of scroll
@@ -371,26 +377,12 @@ export function Example({
               </CollapsibleSection>}
             </div>
           )}
-          {tab === "summary" && onJump && (
-            <Notice
-              quiet
-              tone="info"
-              title="How the 2026 coastal year unfolded"
-              action={
-                <Button emphasis="text" onClick={() => onJump("finance")}>
-                  Explore funding & outlook
-                </Button>
-              }
-            >
-              Follow one connected narrative down the page: monthly sampling trends (April’s planned inspection zero and October’s storm gap), year-on-year and material comparisons, Coastal Lab reconciliation and turnaround, individual returns and bottle records, the three-station coastal network with June’s protocol diff, fieldwork chronology, 2027 cycle configuration, and how the Trust funded fieldwork and October’s storm repairs.
-            </Notice>
-          )}
         </div>
         <div data-section id="samples" tabIndex={-1}>
           <ChartGroup heading="Monthly samples">
             {!masked && (
               <p>
-                Follow monthly bottle collections against the 24-sample plan. Point at or step through any month to echo it across the comparison bars and return registers below.
+                The plan is 24 samples per month. {start === 0 && "April’s planned inspection accounts for the zero. "}Select a month to trace its return.
               </p>
             )}
             <Trend

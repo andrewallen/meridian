@@ -66,10 +66,9 @@ try {
       "0",
     );
     await sort.click();
-    assert.equal(
-      await advanced.locator("tbody td:last-child").last().innerText(),
-      "—",
-    );
+    const missing = advanced.locator("tbody td:last-child").last();
+    assert.equal(await missing.locator('[aria-hidden="true"]').innerText(), "—");
+    assert.match(await missing.ariaSnapshot(), /Not recorded/);
     await button("Site", advanced).click({ modifiers: ["Shift"] });
     assert.equal(await advanced.locator("th[aria-sort]").count(), 2);
     const columns = button("Columns & grouping", advanced);

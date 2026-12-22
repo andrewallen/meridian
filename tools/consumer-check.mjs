@@ -27,6 +27,16 @@ function verifySource(pkg) {
   const design = json("meridian/package.json");
   if (!version || pkg.meridian.version !== version || design.version !== version || design.name !== entry)
     report("package.json meridian.version must match the manifest and " + entry);
+  // npm can install the new local archive while leaving its previous version
+  // in the lockfile. Check both link and physical-copy lockfile formats.
+  if (existsSync("package-lock.json")) {
+    const lock = json("package-lock.json");
+    const record = lock.packages?.[installed];
+    const locked = record?.link ? lock.packages[record.resolved]?.version : record?.version;
+    if (locked !== version)
+      report("package-lock.json must record " + entry + " " + version +
+        ". Refresh it with npm install, review the diff, then run npm ci.");
+  }
   const roots = ["meridian"];
   if (realpathSync(installed) !== realpathSync("meridian")) roots.push(installed);
   for (const root of roots) {

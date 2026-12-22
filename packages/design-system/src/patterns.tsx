@@ -1,3 +1,4 @@
+import { version as packageVersion } from "../package.json";
 import { ExternalLink as GovernedExternalLink } from "./document";
 import { KeyValueList } from "./workspace-shell";
 export { statusTone, type MeridianTone } from "./primitives";
@@ -5,7 +6,8 @@ import { Action, statusTone, statusIcons, type MeridianTone } from "./primitives
 import { ActionMenu } from "./surfaces";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
-import { type ReactNode, useState, useEffect } from "react";
+import { useConcealed } from "./portal";
+import { type ReactNode, createContext, useContext, useState, useEffect } from "react";
 import {
   ChevronRight,
   Folder,
@@ -92,14 +94,15 @@ export function Actions({
 }
 export function About({
   version,
-  meridian,
+  meridian = packageVersion,
   environment,
   contract,
   project,
   children,
 }: {
   version: string;
-  meridian: string;
+  /** Defaults to the version of the installed Meridian package. */
+  meridian?: string;
   environment: string;
   contract?: number;
   /** Consumer-supplied project block. Omit it to render no project links. */
@@ -136,20 +139,27 @@ export function About({
   );
 }
 
+// Scope changes revoke even an equal temporary value on a retained page.
+export const RecordScope = createContext("");
 export type Treatment = "show" | "alias" | "hide" | "temporary";
 export function ProtectedField({
   value,
   alias,
   treatment = "hide",
+  recordKey,
 }: {
   value: string;
   alias?: string;
   treatment?: Treatment;
+  /** Supply when a retained field can move between records in one scope. */
+  recordKey?: string;
 }) {
+  const concealed = useConcealed();
+  const scope = useContext(RecordScope);
   if (treatment === "show") return <>{value}</>;
   if (treatment === "alias" && alias) return <>{alias}</>;
-  if (treatment === "temporary")
-    return <TemporaryField key={value} value={value} />;
+  if (treatment === "temporary" && !concealed)
+    return <TemporaryField key={JSON.stringify([scope, recordKey, value])} value={value} />;
   return <span aria-label="Concealed">•••• •••</span>;
 }
 

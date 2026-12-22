@@ -1,6 +1,28 @@
 # Reviewing Meridian Studio
 
-Review the Studio build matching your source snapshot. Open [Meridian Studio live](https://andrewallen.github.io/meridian/) (or download `Meridian-Studio.html` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) / build locally with `npm run build`), then switch to the [Moonlight Pier example](https://andrewallen.github.io/meridian/#example). Both views run offline with zero network requests. The survey uses fictional records. Scenarios are local to their demonstrations and do not rewrite the survey register.
+Open the [live Studio](https://andrewallen.github.io/meridian/#start) or use `Meridian-Studio.html` from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.0.0). Confirm the version in About and verify the offline file against its release checksum. This is a single interactive reference using invented records. The catalogue and example need no runtime service. Choosing a project link deliberately opens a web page.
+
+## First working journey
+
+1. Choose **Build an app → Open Station returns**, or follow [Station returns](https://andrewallen.github.io/meridian/#station-returns). Keep March 2026. Expect 23 of 32 partner equipment checks received, five pending and four overdue. They are separate from the observatory’s three sampling stations.
+2. Choose **Review overdue**, search for Brook, press Enter on the result and select **View station**. Check the 20 March deadline and the unverified reading. Edit a fictional message, choose **Simulate failure** and save. Retry should preserve and save the draft for this session only.
+3. Open **Field note**, find **6.2 Logger faults**, follow the linked station record, then use the header Back arrow. Check the originating paragraph and focus. Go back through the record to the filtered register. Try the same return after resizing to a phone.
+4. Reset the table and open **Regional review**. Check the four regional totals against March. Select a region and inspect its matching records. Compare February and the April closure. Expand **Try other data states** to test recovery.
+5. Visit [Coastal survey](https://andrewallen.github.io/meridian/#example) and [Observatory funding](https://andrewallen.github.io/meridian/#finance). Inspect the same observations across charts, tables and documents. Return to the catalogue and compare **Default** with **Recommended** under **Defaults and usage**. Use **Copy TSX** in a spare starter.
+
+## Release scenarios
+
+| Check | Expected outcome |
+| --- | --- |
+| Laptop at 1366 × 768 | The Balanced register shows its title, summary, filters, table headings and ten short actionable rows at default text size |
+| Split window around 720 × 900 | The identifier, region, status and due date remain legible. Supporting evidence is available inline. Widening restores the preferred navigation |
+| Touch at 390 × 844 and 320px wide | No page-wide overflow. Search, filters, sort, inline evidence, return and a locally scrollable full comparison remain available |
+| Density and enlarged text | Compact, Balanced and Comfortable preserve type hierarchy and the selected key. Review long labels, 200% zoom, touch targets and reduced motion |
+| Complex navigation | Find the same destination through a pin, branch, search, rail and drawer. Check current ancestry, scroll, keyboard shortcuts and Escape focus |
+| Availability and disclosure | Distinguish one, empty, no matches, negative, zero, missing, partial, stale, loading, error, masked and restricted states. Check retry, search, accessible labels, geometry, print and export |
+| Long document | Follow a subsection to evidence and back. Keep headings, revision, contents, query, scroll, focus and permitted links. Check the narrow contents drawer and printed output |
+
+Repeat with both appearances and masking on and off. Check denial separately. A disclosure leak, changed evidence meaning, inaccessible primary task, lost draft, integrity failure or unexplained presentation difference blocks the affected release or adoption.
 
 ## Scope
 
@@ -35,7 +57,7 @@ A new runtime export needs classification. A standard entry needs a catalogue bi
 
 ## Evidence and limits
 
-Run `npm test` and `npm run audit:ui`. The suite checks workspace, catalogue, survey, chart scenarios and the independent consumer starter. The checks sample interactions and layouts in Chromium. Automated accessibility scans cover both themes at desktop width. Review keyboard focus, reading order and small-screen usability manually too. The map checks destinations, while scenario tests check specific transitions. Neither proves every combination of callbacks, content, themes, viewport sizes or assistive technologies.
+Run `npm test` and `npm run audit:ui`. The suite checks the workspace, catalogue, survey, chart scenarios and independent starter. It compiles both source choices from every catalogue guide against an extracted package, and exercises the same register journey in Studio and the starter. The checks sample interactions and layouts in Chromium. Automated accessibility scans cover both themes at desktop width. Review keyboard focus, reading order and small-screen usability manually too. The map checks destinations, while scenario tests check specific transitions. Neither proves every combination of callbacks, content, themes, viewport sizes or assistive technologies.
 
 ## Independent consumer checks
 
@@ -46,4 +68,6 @@ Run `npm test` and `npm run audit:ui`. The suite checks workspace, catalogue, su
 
 ## Upgrade and publication
 
-Consumers relying on implicit identity selection must pass layout and branding explicitly. Validate these separately before adopting this release. The source snapshot excludes repository history. Review any proposed public distribution separately, including its licence and generated artefacts.
+Follow [MIGRATION.md](MIGRATION.md). Preserve the previous source, lock, artefact and settings and rehearse restoration before approval. Check the real installed version and separately assess disclosure and domain results. A successful Studio build never authorises a downstream rollout.
+
+For a Meridian release, run `npm ci`, `npm run check`, `npm test` with the matching Playwright Chromium and `npm run audit:ui`. Review the staged paths and generated inventory, the explicit portable file list, provenance, licences, standalone HTML size and network behaviour. The suite builds a reproducible archive. Compare all three files with `dist/SHA256SUMS`, record the source commit and run `npm run versions` after committing. Verify release downloads and the published Studio independently.

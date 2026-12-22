@@ -21,6 +21,7 @@ const hash = (path) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
 const files = [
   "PORTABLE.md",
+  "MIGRATION.md",
   "LICENSE",
   "CONSUMER.md",
   "DESIGN.md",
@@ -32,6 +33,7 @@ const files = [
   "tools/start.mjs",
   "starter/main.tsx",
   "starter/page.tsx",
+  "starter/data.ts",
   "src/workspace-page.tsx",
   "src/workspace-settings.tsx",
   "components.json",
@@ -76,6 +78,7 @@ const files = [
 
   "src/primitives.tsx",
   "src/analytical.tsx",
+  "src/register.css",
   "src/information.tsx",
   "src/appearance.tsx",
   "src/interaction.ts",

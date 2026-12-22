@@ -123,7 +123,7 @@ try {
   near(settled.x + settled.width, 1440, "dock edge");
   // It grows back out of the dock, which empties without showing page help.
   const docked = await title(dock);
-  await page.locator(".m-workspace-actions").getByRole("button", { name: "View details", exact: true }).click();
+  await dock.getByRole("button", { name: "View details", exact: true }).click();
   await dialog.waitFor();
   const returning = await title(dialog);
   near(returning.x, docked.x, "return title x");

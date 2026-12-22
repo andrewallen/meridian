@@ -51,7 +51,7 @@ async function checkType(page, state) {
       const rect = el.getBoundingClientRect();
       if (rect.width < 2 || rect.height < 2) continue;
       const {fontSize, fontWeight} = getComputedStyle(el);
-      if (![12,13,14,16,18,22,28,30].includes(parseFloat(fontSize)) ||
+      if (![12,13,14,16,18,22,26,28].includes(parseFloat(fontSize)) ||
           !["400","500","600"].includes(fontWeight))
         issues.push([node.textContent.slice(0,30), fontSize, fontWeight]);
     }
@@ -112,7 +112,7 @@ async function checkComponents(page) {
     buttons.map(b => [b.dataset.emphasis, b.offsetWidth, b.offsetHeight, getComputedStyle(b).borderRadius]));
   const normal = await geometry();
   assert.deepEqual(normal.map(([emphasis]) => emphasis), ["text", "secondary", "primary"]);
-  assert.ok(normal.every(([, , h, r]) => h >= 36 && r === "8px"), JSON.stringify(normal));
+  assert.ok(normal.every(([, , h, r]) => h >= 36 && r === "6px"), JSON.stringify(normal));
   await primary.hover();
   const ratio = await primary.evaluate(async (el) => {
     await Promise.all(el.getAnimations().map((a) => a.finished));
@@ -361,7 +361,7 @@ async function checkExample(page) {
     assert.ok(left.x + left.width <= right.x && Math.abs(left.y - right.y) < 1);
     await inspectButton.click();
     await page.getByRole("complementary", { name: "May 2026" }).waitFor();
-    const expandRecord = button(page.locator(".m-workspace-actions"), "View details");
+    const expandRecord = button(page.locator(".m-inspector-heading"), "View details");
     await expandRecord.press("Enter");
     await evidence.waitFor();
     assert.match(await evidence.innerText(), /23 samples/);
@@ -424,7 +424,7 @@ async function checkExample(page) {
   assert.doesNotMatch(await page.locator("main").innerText(), /\d+ samples/);
   await button(page, "Show figures").click();
   await trend.locator(".plot").waitFor();
-  await button(page, "Catalogue").click();
+  await navigate(page, "Catalogue");
   await page.locator("main.m-catalogue").waitFor();
 }
 
@@ -459,7 +459,7 @@ async function checkSpacing(browser, width) {
     const gaps = await form.locator(".m-form-group").evaluateAll(groups =>
       groups.map(group => Math.round(group.getBoundingClientRect().top -
         group.previousElementSibling.getBoundingClientRect().bottom)));
-    assert.deepEqual(gaps, [16, 24, 24]);
+    assert.deepEqual(gaps, [16, 20, 20]);
     const starts = await form.locator(".m-form-row > :last-child")
       .evaluateAll(items => items.map(el => el.getBoundingClientRect().left));
     assert.equal(new Set(starts).size, 1);
@@ -542,14 +542,14 @@ try {
               return [parseFloat(style.fontSize), Math.round(parseFloat(style.lineHeight)), Number(style.fontWeight)];
             }));
           assert.deepEqual(roles, [
-            [30,38,600], [28,36,600], [22,28,600], [18,24,600], [16,24,600],
+            [28,36,600], [26,32,600], [22,28,600], [18,24,600], [16,24,600],
             [16,24,400], [14,20,500], [13,18,400], [12,16,500],
           ]);
         }
         await reflow(page, panel + " " + width + " " + colorScheme);
       }
       const ratio = await checkComponents(page);
-      await button(page, "Example").click();
+      await navigate(page, "Example");
       await reflow(page, "Example " + width + " " + colorScheme);
       await checkExample(page);
       await page.close();

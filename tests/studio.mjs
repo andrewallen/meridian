@@ -55,22 +55,19 @@ try {
     "Quality",
   ])
     assert.equal(await action(name).count(), 0);
-  assert.equal(
+  assert.match(
     await page.locator(".m-nav-brand button[aria-label=Search]").innerText(),
-    "",
+    /Search/,
   );
   const railButtons = page.locator(".m-nav-brand button");
   const [collapse, magnifier] = await railButtons.evaluateAll((nodes) =>
     nodes.map((n) => n.getBoundingClientRect().toJSON()),
   );
   const identity = await page.locator(".m-nav-identity").boundingBox();
-  const railWidth = await page
-    .locator(".m-nav-dock")
-    .evaluate((el) => el.clientWidth);
-  assert.ok(
-    identity.y >= collapse.bottom &&
-      Math.abs(collapse.x - (railWidth - magnifier.right)) < 1,
-  );
+  const railWidth = await page.locator(".m-nav-dock").evaluate(el => el.clientWidth);
+  assert.equal(railWidth, 240);
+  assert.ok(identity.x + identity.width <= collapse.x && collapse.bottom <= magnifier.top);
+  assert.ok(Math.abs(magnifier.left - (railWidth - magnifier.right)) < 1);
   await button("Settings");
   await page.getByRole("heading", { name: "Settings", exact: true }).waitFor();
   const settings = page.getByRole("dialog", { name: "Settings" });
@@ -102,7 +99,7 @@ try {
       header.getBoundingClientRect().height,
       ...Array.from(
         document.querySelectorAll(
-          ".m-workspace-left[data-open=true] .m-nav-brand button svg, .m-workspace-brand button svg, .m-workspace-actions button svg",
+          ".m-workspace-actions button svg",
         ),
         (icon) => icon.getBoundingClientRect().top,
       ),
@@ -110,14 +107,10 @@ try {
   const expanded = await headerGeometry();
   await button("Collapse sidebar");
   await action("Expand sidebar").waitFor();
-  assert.deepEqual(await headerGeometry(), [
-    expanded[0],
-    expanded[1],
-    expanded[2],
-    expanded[2], // About
-    expanded[2], // Settings moves into the header beside Search.
-    ...expanded.slice(3),
-  ]);
+  assert.deepEqual(await headerGeometry(), expanded);
+  for (const name of ["Settings", "Search", "About Meridian Studio", "Pinned"]) {
+    assert.ok(await action(name).isVisible(), name);
+  }
   assert.ok(await right.isVisible());
   await button("Collapse right sidebar");
   await button("Expand right sidebar");
@@ -140,27 +133,34 @@ try {
   for (const reload of [false, true]) {
     if (reload) await page.reload();
     await action("Expand sidebar").waitFor();
-    await left.waitFor({ state: "hidden" });
-    assert.equal(await left.evaluate((el) => el.offsetWidth), 0);
+    await page.waitForFunction(() => document.querySelector(".m-workspace-left")?.getBoundingClientRect().width === 60);
+    assert.equal(await left.evaluate((el) => el.offsetWidth), 60);
     assert.equal(
       await page
         .locator("main:visible")
         .evaluate((el) => el.getBoundingClientRect().left),
-      0,
+      60,
     );
-    assert.equal(await action("Controls").count(), 0);
+    assert.ok(await left.locator("[aria-current=true]").first().isVisible());
   }
-  // The rail shortcut reads the current width: after narrowing to one rail
-  // it closes Help to make room, as the rail button does.
+  // The temporary rail opens a drawer over the task and leaves Help intact.
   await button("Help");
   await right.waitFor();
   await page.setViewportSize({ width: 1000, height: 900 });
-  await action("Expand sidebar").waitFor();
+  await action("Open navigation").waitFor();
   await page.locator("main.m-catalogue").focus();
   await press("Control+\\");
+  const drawer = page.locator(".m-navigation-drawer dialog");
+  await drawer.waitFor();
+  await press("Escape");
+  await drawer.waitFor({state:"hidden"});
+  assert.ok(await right.isVisible());
+  await press("Escape");
   await right.waitFor({ state: "hidden" });
-  await action("Collapse sidebar").waitFor();
   await page.setViewportSize({ width: 1440, height: 900 });
+  await action("Expand sidebar").waitFor();
+  await press("Control+\\");
+  await action("Collapse sidebar").waitFor();
   await press("Control+\\");
   await action("Expand sidebar").waitFor();
   await button("Search");
@@ -384,7 +384,7 @@ try {
   await page.getByRole("complementary",{name:"West Beach"}).waitFor({state:"hidden"});
   const timeline = page.locator("#component-Timeline");
   assert.equal(await timeline.getByRole("listitem").count(), 6);
-  assert.equal(await timeline.getByRole("button").count(), 2);
+  assert.equal(await timeline.getByRole("listitem").getByRole("button").count(), 2);
   await timeline.getByText("Weather delay").waitFor();
   for (const [name, detail] of [
     ["Survey completed", "four tide levels"],

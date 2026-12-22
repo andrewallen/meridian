@@ -1,5 +1,16 @@
 # Meridian changes
 
+## 4.0.0 · 22 December 2026
+
+This major release changes the visual and interaction defaults. Use the [3.x migration guide](MIGRATION.md) to compare an existing application and retain a rollback path.
+
+- Move surface treatments, type, spacing, density and responsive behaviour into the shared package. Panels default to open and metric bands to ruled. Remove compensating gallery styling and a redundant chart renderer.
+- Replace hidden desktop navigation with a collapsible navy sidebar, icon rail and flyouts. Add grouped destinations, pinned links, derived search and breadcrumbs, session return and a temporary narrow drawer. Preserve compatible earlier preferences separately.
+- Add `usePageHistory`, `ProgressSummary`, `DocumentReader`, `FormGroup` and `FormActions`. Extend record previews, protected fields, form feedback, scoped resets and inline evidence. About reads the installed package version by default.
+- Make Trend analytical, linear and unfilled by default. Separate inspection from visual encoding. Give comparison categories a label. Make table tools explicit and support priority columns, paging, default sort, filtered keys and selection across width changes.
+- Connect the Moonlight Pier survey to a working Station returns register, regional analysis, record, handover and linked field note. Include availability and recovery scenarios. Each of the 48 catalogue guides has a default and a recommended example with copyable source.
+- Ship the independent Notebook starter, installation and adoption instructions, an npm lockfile version check and expanded browser, conformance and accessibility tests. Keep the same private local package and offline distribution model.
+
 ## 3.4.1 · 22 December 2026
 
 - Unify Example’s left sidebar to match Catalogue’s exact two-tier model: headline pages (`Coastal survey`, `Observatory funding`) on top and **On this page** sections underneath in exact reading order (`Survey summary` through `Survey configuration` on Coastal survey; `Reserve history` through `Stewardship outlook` on Observatory funding), eliminating the mixed menu of in-page anchors and separate pages.

@@ -27,6 +27,8 @@ try {
       );
       const bar = page.locator(".m-workspace-header");
       await bar.waitFor();
+      if (width <= 760) await bar.getByRole("button", { name: "Open navigation" }).click();
+      else if (width < 860) await page.getByRole("button", { name: "Pinned" }).click();
       assert.deepEqual(
         await page
           .getByRole("navigation", { name: "Studio" })
@@ -35,8 +37,10 @@ try {
         ["Catalogue", "Example"],
       );
       assert(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth));
-      if (width <= 760)
-        await bar.getByRole("button", { name: "Open navigation" }).click();
+      if (width > 760 && width < 860) {
+        await page.keyboard.press("Escape");
+        await page.locator(".m-rail-flyout").waitFor({ state: "hidden" });
+      }
       const footer = page.locator(".m-nav-footer");
       assert.deepEqual(
         await footer
@@ -128,13 +132,17 @@ try {
         .click();
       const dialog = page.getByRole("dialog", { name, exact: true });
       await dialog.waitFor();
-      const box = await dialog.boundingBox();
+      // Settings keeps both the scope of Restore defaults and Done visible.
+      // A short landscape viewport scrolls the whole dialog below its heading.
+      const body = name === "Settings" && width === 320 ? dialog.locator(".m-settings-body") : dialog;
+      const box = await body.boundingBox();
+      assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
       const close = dialog.getByRole("button", { name: "Close", exact: true });
       const start = await close.boundingBox();
       const x = Math.round(box.x + 30),
         y = Math.round(box.y + box.height - 34);
       assert(
-        await dialog.evaluate(
+        await body.evaluate(
           (el) =>
             el.scrollHeight > el.clientHeight &&
             el.scrollWidth <= el.clientWidth + 1,
@@ -156,12 +164,12 @@ try {
         await page.mouse.wheel(0, 400);
       }
       await page.waitForFunction(
-        () => document.querySelector("dialog.m-dialog[open]").scrollTop > 0,
+        el => el.scrollTop > 0, await body.elementHandle(),
       );
-      await dialog.evaluate((el) => (el.scrollTop = el.scrollHeight));
+      await body.evaluate((el) => (el.scrollTop = el.scrollHeight));
       assert(Math.abs((await close.boundingBox()).y - start.y) < 2);
       assert(
-        await dialog.evaluate(
+        await body.evaluate(
           (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1,
         ),
       );

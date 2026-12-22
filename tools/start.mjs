@@ -40,15 +40,25 @@ export default {
   esbuild: { jsx: "automatic" },
   optimizeDeps: { esbuildOptions: { jsx: "automatic" } },
   plugins: [viteSingleFile()],
+  build: {
+    rollupOptions: {
+      onwarn(warning, report) {
+        // The starter is client-only. Keep every other bundler diagnostic.
+        if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.message.includes("use client")) return;
+        report(warning);
+      },
+    },
+  },
 };
 `,
   "index.html": `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Notebook</title></head><body><div id="app"></div><script type="module" src="/src/main.tsx"></script></body></html>
 `,
-  "AGENTS.md": read("CONSUMER.md"),
-  "src/main.tsx": read("starter/main.tsx").replace("__MERIDIAN_VERSION__", version),
+  "AGENTS.md": read("CONSUMER.md").replace(/\]\((?=[A-Z]+\.md)/g, "](meridian/"),
+  "src/main.tsx": read("starter/main.tsx"),
   "src/page.tsx": read("starter/page.tsx"),
+  "src/data.ts": read("starter/data.ts"),
 };
 for (const path of [...Object.keys(files), "src", "package-lock.json"])
   if (existsSync(path)) throw Error("Starter requires a new project. Already present: " + path);

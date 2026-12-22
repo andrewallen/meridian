@@ -54,5 +54,14 @@ export default defineConfig({
       },
     },
   ],
-  build: { target: "es2022" },
+  build: {
+    target: "es2022",
+    rollupOptions: {
+      onwarn(warning, report) {
+        // Studio already runs locally in the browser. Keep every other warning.
+        if (warning.code === "MODULE_LEVEL_DIRECTIVE" && warning.message.includes("use client")) return;
+        report(warning);
+      },
+    },
+  },
 });

@@ -338,10 +338,13 @@ try {
   await page.clock.setSystemTime(now + 6 * 60_000);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await button("Show figures").waitFor();
-  // Restore defaults turns the setting off again.
+  // Appearance defaults leave idle privacy untouched. Its own reset turns it off.
   await button("Show figures").click();
   await button("Settings").click();
+  await settings.getByRole("button", { name: "Dark", exact: true }).click();
   await settings.getByRole("button", { name: "Restore defaults" }).click();
+  assert.equal(await idle.getByRole("button", { pressed: true }).innerText(), "5 minutes");
+  await settings.getByRole("button", { name: "Reset idle time" }).click();
   assert.equal(await idle.getByRole("button", { pressed: true }).innerText(), "Off");
   await page.keyboard.press("Escape");
   await minutes(30);

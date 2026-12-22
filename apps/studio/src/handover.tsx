@@ -6,6 +6,7 @@ import {
   CollapsibleSection,
   DataTable,
   FormField,
+  FormGroup,
   GroupedList,
   IconButton,
   Notice,
@@ -113,8 +114,7 @@ export function Handover() {
           </Panel>
         </WorkspaceGrid>
         {draft ? (
-          <div className="m-form-group">
-            <h3>Handover draft</h3>
+          <FormGroup title="Handover draft">
             <FormField label="Receiving lab" value="Coastal lab" readOnly />
             <FormField
               multiline
@@ -189,7 +189,7 @@ export function Handover() {
                 <Undo2 />
               </IconButton>
             </div>
-          </div>
+          </FormGroup>
         ) : (
           <Notice
             tone="critical"

@@ -162,10 +162,12 @@ export function BreadcrumbTrail({
           return (
             <React.Fragment key={item.label + "-" + i}>
               <BreadcrumbItem>
-                {last || !item.onSelect ? (
+                {last ? (
                   <BreadcrumbPage className="m-breadcrumb-current">
                     <span>{item.label}</span>
                   </BreadcrumbPage>
+                ) : !item.onSelect ? (
+                  <span className="m-breadcrumb-parent"><span>{item.label}</span></span>
                 ) : (
                   <Button
                     type="button"

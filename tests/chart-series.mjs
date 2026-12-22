@@ -13,8 +13,8 @@ const bundle = await build({
       const root = createRoot(document.querySelector("main"));
       const series = { labels: ["A", "B", "C", "D", "E"], values: [-3, 0, null, NaN, 7], base: 2,
         period: "2026", unit: "months", format: n => n + " units" };
-      window.show = (variant, concealed = false) => root.render(
-        <Trend key={variant} variant={variant} series={series} concealed={concealed} tableLabel="Samples" />
+      window.show = (variant, concealed = false, fill) => root.render(
+        <Trend key={variant} variant={variant} series={series} fill={fill} concealed={concealed} tableLabel="Samples" />
       );
     `,
   },
@@ -33,7 +33,7 @@ try {
     "<style>.plot,.m-trend{height:180px}</style><main></main>",
   );
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
-  for (const variant of ["analytical", "interactive", "compact"]) {
+  for (const variant of [undefined, "default", "analytical", "interactive", "compact"]) {
     await page.evaluate((v) => window.show(v), variant);
     if (variant === "compact") {
       const img = page.getByRole("img", { name: "Samples" });
@@ -49,6 +49,10 @@ try {
       assert.match(await cursor.getAttribute("aria-valuetext"), /B .*0 units/);
       await cursor.press("ArrowRight");
       assert.match(await cursor.getAttribute("aria-valuetext"), /C .*Missing/);
+      await page.locator(".m-engine svg").waitFor({ state: "attached" });
+      assert.equal(await page.locator("svg linearGradient").count(), 0);
+      // Shading requires an explicit choice and leaves readings unaltered.
+      await page.evaluate(v => window.show(v, false, true), variant);
       await page.locator("svg linearGradient").waitFor({ state: "attached" });
       await page.getByRole("button", { name: "View data" }).click();
       const rows = page.getByRole("table", { name: "Samples" });
@@ -62,8 +66,8 @@ try {
     await page.evaluate((v) => window.show(v, true), variant);
     await page.getByText("Trend hidden while masking is on.").waitFor();
     assert.doesNotMatch(await page.locator("main").innerHTML(), /units/);
-    // The table toggle remains available, but no data graphics may be rendered.
-    assert.equal(await page.locator('main svg:not(button[aria-label="View data"] > svg.lucide-table-2)').count(), 0);
+    // No geometry, point controls or data routes remain on the concealed view.
+    assert.equal(await page.locator("main :is(svg, table, button, input)").count(), 0);
   }
   assert.deepEqual(errors, []);
   console.log(

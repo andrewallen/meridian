@@ -1,9 +1,13 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { CircleHelp, FileText, Bookmark, Search, MapPin } from "lucide-react";
 import {
   Button,
   CollapsibleSection,
+  DataTable,
+  FormField,
   IconButton,
+  KeyValueList,
+  MetricBand,
   Panel,
   SelectMenu,
   Status,
@@ -29,44 +33,55 @@ export function WorkspaceGuide() {
   );
 }
 
-export function Spacing() {
-  return (
-    <div className="m-measures">
+const measures = [
+  ["Control", "--control"], ["Row", "--m-row-height"], ["Navigation", "--m-nav-height"],
+  ["Related controls", "--m-related-gap"], ["Fields", "--m-field-gap"],
+  ["Groups", "--m-group-gap"], ["Sections", "--m-section-gap"], ["Page inset", "--pad"],
+];
+
+export function Spacing({ density, masked }: { density: string; masked: boolean }) {
+  const scale = useRef<HTMLDivElement>(null);
+  const [rows, set] = useState<[string, string][]>([]);
+  useLayoutEffect(() => {
+    const el = scale.current!;
+    const read = () => {
+      const styles = getComputedStyle(el);
+      const next = measures.map(([label, token]): [string, string] =>
+        [label, styles.getPropertyValue(token).trim()]);
+      set(old => old.every(([, value], i) => value === next[i][1]) && old.length === next.length ? old : next);
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    const touch = matchMedia("(pointer: coarse)");
+    touch.addEventListener("change", read);
+    return () => {
+      observer.disconnect();
+      touch.removeEventListener("change", read);
+    };
+  }, [density]);
+  return <>
+    <div className="m-measures" ref={scale}>
       <div>
-        <strong>Spacing scale</strong>
-        <p>Use smaller gaps within a control and larger gaps between groups.</p>
-        <div className="m-spacing-steps">
-          {[4, 8, 12, 16, 24, 32].map((px) => (
-            <div key={px}>
-              <span aria-hidden="true" data-space={px} />
-              <small>{px} px</small>
-            </div>
-          ))}
-        </div>
+        <h3>{density} · current spacing</h3>
+        <p>Heights are minima. Touch, text size and wrapping can increase them.</p>
+        <KeyValueList rows={rows} />
       </div>
-      <div>
-        <strong>Surfaces and corners</strong>
-        <p>
-          Each sample uses the current theme. Change the appearance in Settings
-          to compare.
-        </p>
-        <div className="m-materials">
-          <div>
-            Page<small>Flat</small>
-          </div>
-          <div>
-            Control<small>8 px</small>
-          </div>
-          <div>
-            Workspace<small>10 px</small>
-          </div>
-          <div>
-            Overlay<small>12 px</small>
-          </div>
-        </div>
-      </div>
+      <Panel title="Site checks">
+        <MetricBand items={[{ label: "Planned visits", value: masked ? "Masked" : 3 }]} />
+        <FormField label="Station" defaultValue="North pier" />
+        <DataTable label="Check schedule" searchable={false} sortable={false}
+          rows={["Morning", "Afternoon"]} rowKey={slot => slot}
+          columns={[{ label: "Visit window", value: slot => slot }]} />
+      </Panel>
     </div>
-  );
+    <WorkspaceGrid columns={4}>
+      <Panel title="Open"><p>Related work</p></Panel>
+      <Panel title="Ruled" treatment="ruled"><p>Summary</p></Panel>
+      <Panel title="Contained" treatment="contained"><p>Separate task</p></Panel>
+      <Panel title="Inset" treatment="inset"><p>Supporting detail</p></Panel>
+    </WorkspaceGrid>
+  </>;
 }
 
 export function Motion() {
@@ -74,7 +89,7 @@ export function Motion() {
   return (
     <div className="m-showcase-grid">
       <p>
-        Try the bookmark. The shaded guides show the hit area around each icon.
+        Try the bookmark. The adjacent symbols are examples of the shared icon family.
         Hover or focus a control for its name.
       </p>
       <div className="m-hit-guide">
@@ -93,8 +108,7 @@ export function Motion() {
       </div>
       <CollapsibleSection summary="Motion preview">
         <p>
-          Menus settle in 150 ms. Disclosures open in 200 ms. Both sidebars move
-          in 220 ms. Try the sidebar toggle with Motion set to Reduced in
+          Use brief transitions for menus, selection and the shell. Try the sidebar toggle with Motion set to Reduced in
           Settings.
         </p>
       </CollapsibleSection>
@@ -104,7 +118,7 @@ export function Motion() {
 
 export function PanelExamples({ record }: { record: RecordItem }) {
   const [layout, set] = useState("Equal pair");
-  const [treatment, change] = useState("Contained");
+  const [treatment, change] = useState("Open");
   const records = useRecords();
   return (
     <>

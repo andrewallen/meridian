@@ -1,50 +1,12 @@
-/* Optional compact surface. Load after the consumer's base styles. */
-.m-compact .register-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px;
-  margin: 12px 0 8px;
+/* Shared side-dialog dimensions. Navigation owns its higher-contrast controls. */
+.m-compact dialog:is(.side, .docked):not(.m-navigation-drawer dialog) :is(.icon,.resizer button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  min-height: var(--control);
 }
-.m-compact .register-tools label {
-  display: grid;
-  min-width: 0;
-  flex: 1 1 175px;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-}
-.m-compact .register-tools label:first-child { flex-grow: 2; }
-.m-compact .register-tools small { flex-basis: 100%; font-size: 12px; color: var(--muted); }
-.m-compact .register-tools :is(select,input,button),
-.m-compact .register > button,
-.m-compact dialog:is(.side, .docked) :is(.icon,.resizer button) {
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--control-line);
-  border-radius: 6px;
-  padding: 5px 9px;
-  font: inherit;
-  font-weight: 400;
-  min-height: var(--control, 32px);
-  min-width: 0;
-  max-width: 100%;
-}
-.m-compact .register button, .m-compact dialog:is(.side, .docked) button { cursor: pointer; }
-.m-compact .register > button { margin-top: 8px; }
-.m-compact .table-scroll { max-height: 55dvh; overflow: auto; }
-.m-compact .register table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
-.m-compact .register :is(th,td) { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; }
-.m-compact .register th { position: sticky; top: 0; background: var(--base); z-index: 1; }
-.m-compact .register table button, .m-compact dialog:is(.side, .docked) .icon {
-  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-}
-.m-compact .register table button { border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; background: transparent; text-align: left; min-height: 26px; }
-.m-compact .register td button { color: var(--accent); }
-.m-compact .register table svg { width: 14px; height: 14px; flex: none; }
-.m-compact .register td { min-width: 104px; overflow-wrap: anywhere; }
-.m-compact .register td:last-child { min-width: 220px; }
-.m-compact .register tbody tr:is(:hover,:focus-within) { cursor: pointer; background: var(--hover); }
 .m-compact dialog.side {
   position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0;
   max-width: 100vw; height: 100dvh; max-height: 100dvh;

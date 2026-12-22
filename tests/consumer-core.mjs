@@ -242,13 +242,20 @@ async function check(page, url, width, dark) {
   await layout(".plot .m-engine > [aria-hidden] svg");
   await audit();
 
-  // Navigation closes completely and returns on request.
+  // The rail retains named area controls and opens the same labelled hierarchy.
   const rail = loc(".m-workspace-left");
   if (width === 1280) {
     assert.equal(await rail.getAttribute("data-open"), "true");
     await button("Collapse sidebar").click();
     assert.equal(await rail.getAttribute("data-open"), "false");
-    assert.equal(await rail.getAttribute("aria-hidden"), "true");
+    assert.equal((await rail.boundingBox()).width, 60);
+    assert.equal(await rail.evaluate(el => el.inert), false);
+    const sites = rail.getByRole("button", { name: "Sites", exact: true });
+    await sites.press("Enter");
+    await dialog("Sites").getByRole("button", { name: "Sites", exact: true }).waitFor();
+    await audit();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(el => el === document.activeElement, await sites.elementHandle());
     await button("Expand sidebar").click();
     assert.equal(await rail.getAttribute("data-open"), "true");
   } else {

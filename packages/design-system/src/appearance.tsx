@@ -1,4 +1,5 @@
 import {
+  createContext,
   useContext,
   useEffect,
   useRef,
@@ -43,20 +44,50 @@ const defaults = Object.fromEntries(
 function appDefaults(alternative: boolean) {
   return { ...defaults, palette: alternative ? "Teal" : "Indigo" };
 }
-function restore(key: string, alternative: boolean) {
+type StorageOptions = {
+  /** Stable deployment name. Use a unique application key for each legacy environment. */
+  environment?: string;
+  /** Previous explicit sidebar preference. The conventional suffixes are recognised automatically. */
+  legacySidebarKey?: string;
+};
+
+export function preferenceNamespace(key: string, environment = "local") {
+  return `meridian:v4:${encodeURIComponent(environment)}:${encodeURIComponent(key)}`;
+}
+
+function restore(namespace: string, key: string, alternative: boolean, sidebarKey?: string) {
   const values = appDefaults(alternative);
   try {
-    const stored = JSON.parse(localStorage.getItem(key) || "null");
-    for (const k of Object.keys(choices) as Key[])
-      if (choices[k].includes(stored?.[k])) values[k] = stored[k];
+    const saved = localStorage.getItem(namespace);
+    const raw = saved ?? localStorage.getItem(key);
+    try {
+      const stored = JSON.parse(raw ?? "null");
+      for (const k of Object.keys(choices) as Key[])
+        if (choices[k].includes(stored?.[k])) values[k] = stored[k];
+    } catch {
+      // A malformed appearance record shouldn't discard a valid sidebar choice.
+    }
+    if (saved === null) {
+      const legacy = sidebarKey
+        ? localStorage.getItem(sidebarKey)
+        : localStorage.getItem(key + "-sidebar") ?? localStorage.getItem(key + ".sidebar");
+      if (legacy === "compact") values.sidebar = "Collapsed";
+      if (legacy === "expanded") values.sidebar = "Expanded";
+    }
   } catch {
     /* Storage may be disabled. */
   }
-  return values;
+  return { namespace, values };
 }
 
-export function useAppearance(key: string, alternative = false) {
-  const [values, set] = useState(() => restore(key, alternative));
+export function useAppearance(key: string, alternative = false, options: StorageOptions = {}) {
+  const namespace = preferenceNamespace(key, options.environment);
+  const read = () => restore(namespace, key, alternative, options.legacySidebarKey);
+  const [state, set] = useState(read);
+  // A live environment change must never write the previous environment's state.
+  if (state.namespace !== namespace) set(read());
+  const { values } = state;
+  const [persistent, remember] = useState(true);
   const [system, follow] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -69,20 +100,30 @@ export function useAppearance(key: string, alternative = false) {
   }, []);
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(values));
+      localStorage.setItem(state.namespace, JSON.stringify(values));
+      remember(true);
     } catch {
-      /* session only */
+      remember(false);
     }
-  }, [key, values]);
+  }, [state.namespace, values]);
   const dark = values.theme === "Dark" || (values.theme === "System" && system);
   function change(k: Key, v: string) {
-    if (choices[k].includes(v)) set((old) => ({ ...old, [k]: v }));
+    if (choices[k].includes(v)) set((old) => ({ ...old, values: { ...old.values, [k]: v } }));
   }
   return {
     values,
     change,
+    persistent,
+    namespace,
+    defaults: appDefaults(alternative),
     isDefault: Object.entries(appDefaults(alternative)).every(([k, value]) => values[k as Key] === value),
-    reset: () => set(appDefaults(alternative)),
+    reset: () => set(old => ({ ...old, values: appDefaults(alternative) })),
+    resetFields: (keys: readonly Key[]) => set((old) => {
+      const initial = appDefaults(alternative);
+      const next = { ...old.values };
+      for (const k of keys) next[k] = initial[k];
+      return { ...old, values: next };
+    }),
     dark,
     toggle: () => change("theme", dark ? "Light" : "Dark"),
     frame: {
@@ -102,6 +143,7 @@ export function useAppearance(key: string, alternative = false) {
 }
 
 type Settings = ReturnType<typeof useAppearance>;
+export const AppearanceContext = createContext<Settings | null>(null);
 
 export function PrivacyScope({
   masked,
@@ -202,7 +244,9 @@ export function ApplicationFrame({
     >
       <PortalContainerContext.Provider value={frameRef}>
         <TooltipProvider delay={300}>
-          <Toaster container={frame}>{children}</Toaster>
+          <AppearanceContext.Provider value={settings}>
+            <Toaster container={frame}>{children}</Toaster>
+          </AppearanceContext.Provider>
         </TooltipProvider>
       </PortalContainerContext.Provider>
     </div>

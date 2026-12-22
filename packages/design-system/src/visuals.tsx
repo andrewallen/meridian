@@ -2,7 +2,7 @@ import { useConcealed } from "./portal";
 import { chartReading, chartHover } from "./primitives";
 import { observation, observationLabel } from "./chart-series";
 import { BarChart, LineChart, ScatterChart } from "echarts/charts";
-import { engineAxis, engineBox, engineGuides, engineLine, EnginePlot, enginePoint } from "./engine";
+import { engineBox, engineGuides, engineLine, EnginePlot, enginePoint } from "./engine";
 import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
 import { ProgressIndicator, ProgressTrack } from "./ui/progress";
 import { Button } from "./ui/button";
@@ -13,7 +13,6 @@ import { flushSync } from "react-dom";
 import React, { useState } from "react";
 
 const lineParts = [LineChart];
-const scrubParts = [LineChart, ScatterChart];
 const barParts = [BarChart];
 const intervalParts = [BarChart, ScatterChart];
 
@@ -26,164 +25,6 @@ const strip = { type: "bar", silent: true, barWidth: 12, barGap: "-100%" };
 const track = (width: number, color: string) => ({
   ...strip, id: "track", data: [width], itemStyle: { color, borderRadius: 6 },
 });
-
-export interface SeriesPoint {
-  label: string;
-  v: number;
-  v2?: number;
-  meta?: string;
-}
-
-export const ScrubAreaChart: React.FC<{
-  series: (SeriesPoint | { label: string; v: null })[];
-  interpolation?: "linear" | "monotone";
-  fill?: boolean;
-  cursor?: { index: number; move: (index: number) => void; guide: boolean };
-  label?: string;
-  height?: number;
-  baseline?: number;
-  formatTip: (pt: SeriesPoint) => string;
-  xLabels?: [number, string][];
-  colorVar?: string;
-}> = ({
-  series,
-  cursor,
-  label = "Observations",
-  height = 168,
-  baseline,
-  formatTip,
-  xLabels,
-  colorVar = "var(--series-1)",
-  interpolation = "monotone",
-  fill = true,
-}) => {
-  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-  const data = React.useMemo(
-    () => series.map(({ v }) => observation(v)),
-    [series],
-  );
-
-  if (!series.length) return null;
-  const autoLabels: [number, string][] =
-    xLabels ||
-    (series.length <= 6
-      ? series.map((s, i) => [i, s.label])
-      : [
-          0,
-          Math.floor(series.length * 0.25),
-          Math.floor(series.length * 0.5),
-          Math.floor(series.length * 0.75),
-          series.length - 1,
-        ].map((i) => [i, series[i].label]));
-
-  const hasBaseline = baseline != null && Number.isFinite(baseline);
-  const active = Math.max(
-    0,
-    Math.min(Math.trunc(cursor?.index ?? hoverIdx ?? 0) || 0, series.length - 1),
-  );
-  function point(index: number) {
-    setHoverIdx(index);
-    cursor?.move(index);
-  }
-  function locate(event: React.MouseEvent<HTMLDivElement>) {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const inset = 12;
-    const fraction = (event.clientX - bounds.left - inset) / Math.max(1, bounds.width - 2 * inset);
-    point(Math.round(Math.max(0, Math.min(1, fraction)) * (series.length - 1)));
-  }
-  const current = series[active];
-  const pt = hoverIdx !== null ? current : null;
-  const tipText = current.v === null || !Number.isFinite(current.v)
-    ? "Missing"
-    : formatTip(current);
-
-  return (
-    <div
-      className="chart-wrap"
-      role="slider"
-      tabIndex={0}
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={series.length - 1}
-      aria-valuenow={active}
-      aria-valuetext={current.label + " · " + tipText}
-      onFocus={() => setHoverIdx(active)}
-      onBlur={() => setHoverIdx(null)}
-      onKeyDown={(event) => {
-        const last = series.length - 1;
-        const keys: Record<string, number> = {
-          Home: 0,
-          End: last,
-          ArrowLeft: active - 1,
-          ArrowDown: active - 1,
-          ArrowRight: active + 1,
-          ArrowUp: active + 1,
-        };
-        if (!Object.hasOwn(keys, event.key)) return;
-        event.preventDefault();
-        point(Math.max(0, Math.min(last, keys[event.key])));
-      }}
-      style={{ height, touchAction:"pan-y" }}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        locate(e);
-      }}
-      onPointerMove={locate}
-      onMouseLeave={() => setHoverIdx(null)}
-    >
-      <EnginePlot
-        parts={scrubParts}
-        draw={() => ({
-          option: {
-            grid: engineBox(12, 12, 10, 30),
-            xAxis: {
-              type: "category", boundaryGap: false, data: series.map((s) => s.label), ...engineAxis(true, false),
-              axisLabel: {
-                ...engineAxis(true, false).axisLabel, alignMinLabel: "left", alignMaxLabel: "right",
-                interval: (i: number) => autoLabels.some(([n]) => n === i),
-                formatter: (name: string, i: number) => autoLabels.find(([n]) => n === i)?.[1] ?? name,
-              },
-            },
-            yAxis: { type: "value", ...engineAxis(false, true) },
-            series: [
-              {
-                id: "value", data,
-                ...engineLine({
-                  color: colorVar, fill, smooth: interpolation === "monotone",
-                  dots: data.includes(null) ? { size: 4 } : undefined,
-                }),
-              },
-              engineGuides([
-                hasBaseline && { yAxis: baseline, dash: [5, 5] },
-                (cursor?.guide || (!cursor && !!pt)) && { xAxis: active, color: colorVar, dash: [3, 3] },
-              ], hasBaseline ? [[0, baseline]] : []),
-              {
-                id: "cursor", type: "scatter", silent: true, z: 6, symbolSize: 9,
-                data: (cursor?.guide || pt) && data[active] != null ? [[active, data[active]]] : [],
-                itemStyle: { color: colorVar, borderColor: "var(--paper)", borderWidth: 2, opacity: 1 },
-              },
-            ],
-          },
-        })}
-        signature={autoLabels}
-      />
-      {pt && !cursor?.guide && hoverIdx !== null && (
-        <div
-          className="chart-tip"
-          style={{
-            left: `${Math.max(12, Math.min(88, (active / Math.max(1, series.length - 1)) * 100))}%`,
-          }}
-        >
-          <div className="chart-tip-k">{pt.label}</div>
-          <div className="chart-tip-v">
-            <span className="chart-tip-dot" style={{ background: colorVar }} />
-            <span>{tipText}</span>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
 
 export function Sparkline({
   values,

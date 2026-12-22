@@ -1,57 +1,70 @@
-# Meridian Studio
+# Meridian 4
 
-Meridian Studio is the interactive reference for the Meridian design system. Explore a component in the catalogue, then see how it works in the fictional Moonlight Pier survey. Both views use the same components and theme.
+A React and TypeScript design system for applications where people need to find a record, understand a number and follow the evidence. One public stylesheet supplies light and dark themes, responsive navigation, typography, density, controls, charts and reading layouts.
 
-## Open or run Studio
+**[Try the working application](https://andrewallen.github.io/meridian/#station-returns)** · **[Build your own app](PORTABLE.md#start-a-page)** · **[Download 4.0.0](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.0.0)** · **[Upgrade from 3.x](MIGRATION.md)**
 
-Browse [Meridian Studio live](https://andrewallen.github.io/meridian/) on GitHub Pages — jump straight to the [workspace](https://andrewallen.github.io/meridian/#workspace), [charts](https://andrewallen.github.io/meridian/#charts), [overlays](https://andrewallen.github.io/meridian/#overlays) or [Moonlight Pier survey](https://andrewallen.github.io/meridian/#example).
+## See the defaults in use
 
-For offline use, download `Meridian-Studio.html` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) and open it locally. For local development with Node.js 22.13+ (22.x) or 24+ and npm, run `npm ci` and `npm run dev` (or `npm run build` and open `dist/index.html`).
+[Meridian Studio](https://andrewallen.github.io/meridian/#start) is the interactive reference. Its Moonlight Pier application uses fictional records and the same package as an independent consumer.
 
-## Review in Studio
+1. Open [Station returns](https://andrewallen.github.io/meridian/#station-returns). Choose **Review overdue**, search for **Brook** and open **View station**.
+2. Enter a short fictional handover message. Simulate a failed save, retry, then open **Field note**. Find **6.2 Logger faults** and follow the linked record. Use Back to return to the same paragraph and then the filtered register.
+3. Try [survey analysis](https://andrewallen.github.io/meridian/#example) and [funding](https://andrewallen.github.io/meridian/#finance). Collapse the sidebar, change density or switch to dark mode. On a phone, use the navigation drawer and inline detail.
+4. In [the catalogue](https://andrewallen.github.io/meridian/), expand **Defaults and usage**. Each of 48 entries includes a minimal and a recommended composition. **Copy TSX** gives you a complete file to run in a spare starter.
 
-Use the [walkthrough](REVIEW.md) to compare all 48 entries with the integrated Moonlight Pier Coastal Observatory review and its Observatory funding chapter. Expand the scenario controls within a chart or try **Prepare a handover** for the form controls.
+Studio does not store handover messages after reload. **Shift+M** toggles masking outside an input. **Ctrl/⌘+K** opens search. **Escape** dismisses the top layer. The live Studio follows main. Use the versioned download to inspect an exact release offline.
 
-Start in the **component catalogue**. Search for an analytical interaction (Compare, Trace, Explain, Explore, Investigate), a component, or an ECharts addition and try it in isolation. Switch to the **Example** view (`#example`) to explore the integrated fictional Moonlight Pier Coastal Observatory annual review, including its reconciled **Observatory funding** chapter (`#finance`). Switch themes and resize the browser to review the layout.
+## Create an independent application
 
-Use the top-left button (or **⌘ \\** / **Ctrl \\**) to hide or show the entire left sidebar. On phones the same button opens a navigation drawer. Use the magnifying glass at the other end of the sidebar top row or search with **⌘ K** or **Ctrl K**. Use **?** for help with the current section. Use the far-right button to toggle the right sidebar. The left footer places Settings first and About on the far right. Both open large overlays with a fixed heading and scrollable content. Use the Back arrow to return to an earlier view. Escape dismisses the active panel.
+Use Node.js 22.13+ in the 22 series or 24+, and npm. Download [Meridian-Source-4.0.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/Meridian-Source-4.0.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/SHA256SUMS) from the [release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.0.0) into an empty project directory. Use the named portable archive. GitHub’s automatic archives are development checkouts.
 
-Search for **Workspace** (`#workspace`) or **Privacy state**. The eye in the header or **Shift+M** hides fictional sample figures across the catalogue and Moonlight Pier, switching charts and tables to their concealed forms without rendering values or geometry in the DOM. Changing visibility closes open record details. Studio starts with figures visible on each load, while the **Privacy state** sample demonstrates starting masked (`usePrivacy({ startMasked: true })`). Masking reduces casual shoulder-surfing and does not replace access control.
+Run these commands in that directory on macOS or Linux. The first command checks the archive against the trusted release entry. [Windows instructions and troubleshooting](PORTABLE.md#start-a-page) are in the portable guide.
 
-The catalogue and the example start with the System typeface and Balanced spacing. The cog in the fixed sidebar footer opens Settings. Change appearance, density, accent colour, motion or idle re-masking in the overlay, then close it to resume your work. When the sidebar is closed, Settings moves beside Search.
+```sh
+grep '  Meridian-Source-4\.0\.0\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
+mkdir meridian &&
+tar -xzf Meridian-Source-4.0.0.tar.gz -C meridian &&
+node meridian/tools/start.mjs &&
+npm install &&
+npm run build
+```
 
-Search for **sparkline** to try compact, line, area and interactive presentations of the same readings. Under **Information**, use the switches above **Table** to try search, sorting, column controls and grouping. Under **Controls**, clear the station name to check validation. The integrated survey uses the same table and chart components.
+Open `dist/index.html` and choose **Show figures**. The generated Notebook app starts on a register of 240 fictional sites, with 214 returns received, 18 pending and 8 overdue. Follow the same Brook journey. Run `npm run dev` to edit it.
 
-## Build an independent application
+| If you want to change… | Start in |
+| --- | --- |
+| Application name, destinations, privacy and help | `src/main.tsx` and the document title in `index.html` |
+| Fictional inputs, calculations and units | `src/data.ts` |
+| What appears on each page | `src/page.tsx` |
+| The number of destinations | [One-page example](PORTABLE.md#one-destination) or [multi-page guidance](PORTABLE.md#more-than-one-destination) |
+| Which pattern to use | [Choose an interaction](PORTABLE.md#choose-an-interaction) |
 
-Meridian 3.4.1 includes the same `WorkspacePage` and `WorkspaceSettings` used in Studio’s [Moonlight Pier example](https://andrewallen.github.io/meridian/#example), alongside governed `ExternalLink`, `DocumentView` (`react-markdown` + `remark-gfm`), `DiffView` (`diff`), fuzzy `searchEntries` (`fuse.js`), and the full set of tree-shakeable native Apache ECharts part bundles (including `registerEChartMap`). Download `Meridian-Source-3.4.1.tar.gz` and `SHA256SUMS` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) and verify the archive before extracting it.
+Keep the public package and `@meridian/design-system/meridian.css` as the only presentation layer. Keep the generated lockfile and use `npm ci` for subsequent installs. Run `npm run meridian:check` and `npm run build` in the consumer. The generator creates a local, pinned package and agent brief. All application code and deployment choices remain with the consumer.
 
-Start with the [portable starter](PORTABLE.md#start-a-page). Extract the reviewed source into `meridian/` in a new project, run `node meridian/tools/start.mjs`, then `npm install` and `npm run build`. The starter installs Meridian as a local package. It provides the shell, shared Settings and an editable page with summary, trend and register. Use the [interaction guide](PORTABLE.md#choose-an-interaction) to adapt it to the question. Keep application work outside this repository.
+**Data boundary** — Authorise data before passing it to an interface. Hiding figures changes what appears on screen. Anyone with a self-contained HTML file can inspect the data included in it. The starter has no backend or authentication.
 
-In the consuming project, `npm run meridian:check` checks the snapshot pin, dependencies and source conformance. Use the [acceptance checks](REVIEW.md#independent-consumer-checks) for behaviour and appearance. The [consumer instructions](CONSUMER.md) become the new project's AGENTS.md. In this checkout use `npm run snapshot` to create the portable files.
+## Release files
 
-## Which version am I using?
+| Asset | Purpose |
+| --- | --- |
+| [Meridian-Studio.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/Meridian-Studio.html) | Standalone reference with no remote runtime dependencies |
+| [Meridian-Source-4.0.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/Meridian-Source-4.0.0.tar.gz) | Local npm package, shared stylesheet, starter, checker and guides |
+| [PORTABLE.md](PORTABLE.md) | Installation, usage, selection and troubleshooting |
+| [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/SHA256SUMS) | SHA-256 entries for the three files above |
 
-Choose **About** for the versions built into the open file. A preview can share its package version with a release. Check the file path and checksum to distinguish them.
+See the [design contract](DESIGN.md), [API inventory](COVERAGE.md), [acceptance scenarios](REVIEW.md), [migration guide](MIGRATION.md), [foundation decisions](EVALUATION.md) and [change history](CHANGELOG.md). Existing projects adopt each release separately. Meridian uses the [MIT licence](LICENSE) and retains [shadcn/ui attribution](packages/design-system/LICENSE.shadcn).
 
-Studio passes its own project links to About, linking to the [Meridian project](https://github.com/andrewallen/meridian), published tags, current design guide and change history (shared `About` renders no external addresses unless a consumer supplies `project`). Only a deliberate selection opens GitHub. A package tag identifies the pinned baseline. Local changes may extend it.
+## Work on Meridian itself
 
-Run `npm run versions` in the Git checkout to regenerate `dist/Versions.md` from committed manifests. This local report covers available history. It does not track deployments. The changelog describes what changed.
+Clone this repository to develop the shared package or Studio. The root lockfile covers both workspaces. Use `npm run dev` for the local Studio and `npm run build` for its offline HTML. To verify a change from a clean checkout, run the following in the repository root.
 
-For a change to information or layout, compose existing Meridian components in the application. Add a missing visual pattern to Meridian once and demonstrate it with invented data. The workspace check flags new inline SVG and canvas elements in application JSX. Charts, relationship maps and structured diagrams belong in Meridian.
+```sh
+npm ci
+npx playwright install chromium
+npm run check
+npm test
+npm run audit:ui
+```
 
-## Verify a change
-
-Run `npx playwright install chromium` if Chromium is missing. Run `npm test` for the build, portable package, independent consumer fixtures and browser checks. Run `npm run audit:ui` for accessibility scans in both themes. See the [coverage review](REVIEW.md) for verification scope and [API inventory](COVERAGE.md) for direct usage.
-
-## What ships
-
-`npm run snapshot` creates the single-file `dist/Meridian-Studio.html`, portable design specification, versioned design-system source archive and SHA256SUMS. Use a clean output directory. Generated files stay outside source control.
-
-- [Design contract](DESIGN.md) explains the design choices.
-- [Portable specification](PORTABLE.md) describes the shared API.
-- [Change history](CHANGELOG.md) records changes to Meridian.
-- [Foundation](EVALUATION.md) explains the underlying libraries and ownership.
-- [Licence](LICENSE) covers Meridian under the MIT Licence (shadcn/ui attribution is in `packages/design-system/LICENSE.shadcn`).
-
-The shared library lives in `packages/design-system`. Studio owns the fictional examples in `apps/studio`. Keep adopting applications, their names, data, deployment instructions and configuration outside this repository.
+The suite runs `npm run snapshot` and checks the portable archive, independent builds and browser interactions. Review generated output under `dist/` separately from source changes. Use `npm run versions` after committing version changes. Keep reusable presentation in `packages/design-system/src`, fictional demonstrations in `apps/studio/src` and adopting applications outside the repository.

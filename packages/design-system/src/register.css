@@ -1,0 +1,180 @@
+/* A task register opts into reflow. A comparison keeps its local scroll area. */
+.frame [data-register] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--m-label-size);
+  line-height: 1.429;
+}
+.frame [data-register] :is(.m-table-bar, .m-analysis-toolbar) {
+  margin: 0 0 var(--m-related-gap);
+  align-items: center;
+  gap: var(--m-related-gap);
+}
+.frame [data-register] :is(.m-table-bar, .m-analysis-toolbar) > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.frame [data-register] :is(.m-table-bar, .m-analysis-toolbar) [role=status] {
+  height: auto;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--m-meta-size);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+.frame [data-register] .m-context-actions { margin-inline-start: 0; }
+.frame [data-register] .m-task-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--m-related-gap);
+  flex-wrap: nowrap;
+}
+.frame [data-register] .m-task-sort select {
+  min-height: var(--control);
+  font-size: var(--m-label-size);
+}
+.frame [data-register] .m-analysis-footer,
+.frame .m-table .m-analysis-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--m-related-gap);
+  justify-content: space-between;
+  padding: 0;
+  margin-block: var(--m-field-gap) 0;
+}
+.frame .m-page-range {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--m-meta-size);
+}
+.frame .m-workspace-page [data-register] .m-scroll {
+  max-height: none;
+  scroll-padding-top: var(--m-row-height);
+}
+.frame [data-register] .m-scroll :is(th, td) {
+  padding-inline: clamp(6px, 1.6cqw, 12px);
+}
+.frame [data-register="split"] .m-scroll table {
+  table-layout: auto;
+}
+.frame [data-register="split"] .m-scroll :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.frame .m-workspace-main [data-register] td button[data-record-preview],
+.frame .m-workspace-main [data-register="split"] th button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.frame [data-register] button[data-record-preview][aria-expanded="true"] > svg {
+  rotate: 90deg;
+}
+.frame [data-register] :is(.m-task-list, .m-scroll) [data-state="selected"],
+.frame [data-register] .m-scroll tbody tr[data-state="selected"] > td {
+  background: color-mix(in srgb, var(--accent) 14%, var(--paper));
+}
+.frame [data-register] .m-scroll tr[data-state="selected"] > td:first-child,
+.frame .m-task-list > :is([data-state="selected"], [data-linked]),
+.frame .m-inline-record {
+  box-shadow: inset 4px 0 var(--accent);
+}
+.frame [data-register] .m-scroll .m-register-detail > td { padding: 0; }
+.frame .m-inline-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--m-related-gap);
+  padding: var(--m-related-gap) var(--m-field-gap) var(--m-field-gap);
+  background: var(--base);
+  white-space: normal;
+}
+.frame .m-inline-record .m-overlay-actions {
+  grid-area: 1 / 2;
+  align-self: start;
+}
+.frame .m-inline-record > .m-key-values {
+  grid-area: 1 / 1;
+  margin: 0;
+  max-width: 100%;
+}
+.frame .m-inline-record .m-detail {
+  grid-column: 1 / -1;
+  padding-top: var(--m-related-gap);
+  gap: var(--m-related-gap);
+}
+.frame .m-inline-record .m-detail-result strong { font-size: var(--m-highlight-size); }
+.frame .m-task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+.frame .m-task-list > li {
+  border-block-end: 1px solid var(--line);
+}
+.frame .m-task-list > li:is(:hover, [data-linked]) { background: var(--hover); }
+.frame .m-task-line {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--m-related-gap);
+  min-height: var(--m-row-height);
+  padding: var(--m-related-gap) 12px;
+}
+.frame .m-task-line button[data-emphasis][data-record-preview] {
+  padding: 0;
+  width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.frame .m-task-line button[data-record-preview] > svg { margin-inline-start: auto; }
+.frame .m-task-field > span:first-child { color: var(--muted); }
+.frame .m-task-field .status {
+  white-space: normal;
+  height: auto;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+@media (pointer: coarse) {
+  .frame [data-register] :is(button, .m-native-select select) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+.frame [data-register="list"] :is(.m-table-filter, .m-analysis-search) {
+  flex: 1 1 7rem;
+  max-width: none;
+}
+.frame .m-register-filters {
+  display: grid;
+  gap: var(--m-related-gap);
+}
+.frame .m-register-filters > * { width: 100%; }
+.frame .m-task-order {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--m-related-gap);
+}
+.frame .m-task-order .m-task-sort { min-width: 0; }
+.frame .m-inline-record > :is(.m-register-summary, .m-context-actions) {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0;
+}
+.frame .m-inline-record > .m-register-summary {
+  padding-block: var(--m-related-gap);
+}
+.frame .m-inline-record > .m-context-actions > button:first-child {
+  padding-inline-start: 0;
+}
+
+/* Keep the absolute screen-reader text for a missing observation local even
+   when its column or row is far outside the visible scroll area. */
+.frame :is(.m-table, .m-analysis) :is(.m-scroll, .m-task-list) { position: relative; }

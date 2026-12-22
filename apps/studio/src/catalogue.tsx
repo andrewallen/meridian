@@ -1,10 +1,14 @@
+/// <reference types="vite/client" />
+import * as specimens from "./usage";
+import usageSource from "./usage.tsx?raw";
+import { version } from "../package.json";
 import { Spacing, Motion, PanelExamples, WorkspaceGuide } from "./workspace-examples";
 import {Materials, Coverage, LabChart} from "./processing";
 import { financeCharts } from "./finance";
 import { AnalyticalInteractionsGuide, EChartsAdditions } from "./echarts-examples";
 import { QualityMetrics } from "./quality-metrics";
 import { Overlays } from "./example";
-import { Activity, useMemo, useEffect, useRef, useState, useId, type ReactNode } from "react";
+import { Fragment, Activity, useMemo, useEffect, useRef, useState, useId, type ReactNode } from "react";
 import {
   Bookmark,
   CircleHelp,
@@ -42,6 +46,7 @@ import {
   ExternalLink,
   Feedback,
   FormField,
+  FormActions,
   GroupedList,
   HelpTip,
   IntervalBar,
@@ -166,7 +171,7 @@ function Linked({ masked }: { masked: boolean }) {
     <WorkspaceGrid>
       <div className="m-showcase-grid">
       <ChartGroup heading="Samples received">
-        <Trend variant="analytical" configurable tableLabel="Samples received"
+        <Trend configurable tableLabel="Samples received"
           keys={returns.map(row => row.id)}
           series={{ labels: returns.map(row => row.month.slice(0, 3)), values: returns.map(row => row.total),
             base: 20, format: formatNumber, unit: "months", period: "2026" }}
@@ -304,17 +309,10 @@ function Buttons() {
       <div className="m-showcase-row">
         <BooleanField kind="checkbox" label="Include station notes" checked={notes} disabled={saving} onChange={edit} />
       </div>
-      <div className="m-action-footer">
-        <Button emphasis="text" disabled={saving || !notes} onClick={() => edit(false)}>Restore defaults</Button>
-        <div className="m-context-actions">
-          <Button emphasis="secondary" disabled={saving || !changed} onClick={() => edit(savedNotes)}>Discard changes</Button>
-          <Button emphasis="primary" data-save="" aria-live="polite"
-            disabled={saving || !changed} onClick={() => setState("saving")}>
-            <Save aria-hidden="true" />
-            {saving ? "Saving…" : state === "saved" ? "Saved" : "Save"}
-          </Button>
-        </div>
-      </div>
+      <FormActions dirty={changed} atDefaults={!notes} saving={saving}
+        onReset={() => edit(false)} onDiscard={() => edit(savedNotes)}
+        onSave={() => setState("saving")} saveLabel={<><Save aria-hidden="true" />Save</>}
+        status={state === "saved" ? "Saved" : undefined} />
     </div>
   );
 }
@@ -424,7 +422,6 @@ function Cadence() {
   return (
     <>
     <ToggleChoice
-      className="m-gallery-options"
       size={size === "Small" ? "sm" : size === "Large" ? "lg" : "default"}
       variant={outline ? "outline" : "default"}
       label="Sample cadence"
@@ -590,8 +587,6 @@ function Line({ masked }: { masked: boolean }) {
     <div className="m-showcase-grid">
       <Trend
         configurable
-        fill={false}
-        variant="analytical"
         fixed={mode !== "Period picker"}
         period={mode === "Period picker" ? setRange : undefined}
         range={mode === "Period picker" ? range : 6}
@@ -618,7 +613,6 @@ function Allocation() {
   return (
     <div className="m-showcase-grid">
       <ToggleChoice
-        className="m-gallery-options"
         label="Allocation data"
         value={mode}
         onChange={set}
@@ -760,12 +754,11 @@ function States({ masked }: { masked: boolean }) {
   const [retryable, allowRetry] = useState(true);
   return (
     <div className="m-showcase-grid">
-      <ToggleChoice
-        className="m-gallery-options"
+      <SelectMenu
         label="Content state"
         value={state}
-        options={["Loading", "Empty", "Error", "Ready"]}
-        onChange={set}
+        options={["Loading", "Empty", "No matches", "Partial", "Stale", "Error", "Masked", "Restricted", "Ready"]}
+        onValueChange={set}
       />
       {state === "Error" ? (
         <>
@@ -776,6 +769,24 @@ function States({ masked }: { masked: boolean }) {
         </>
       ) : state === "Empty" ? (
         <Feedback kind="empty">No readings yet.</Feedback>
+      ) : state === "No matches" ? (
+        <Notice title="No matching readings" action={
+          <Button emphasis="text" onClick={() => set("Ready")}>Clear filters</Button>
+        }>The selected coast has no returns.</Notice>
+      ) : state === "Partial" ? (
+        <Notice tone="review" title="Provisional result" action={
+          <Button emphasis="text" onClick={() => set("Ready")}>Include late returns</Button>
+        }>Beach returns are missing from this count.</Notice>
+      ) : state === "Stale" ? (
+        <Notice tone="review" title="Outdated log" action={
+          <Button emphasis="text" onClick={() => set("Ready")}>Refresh readings</Button>
+        }>The lab has updated its register since this copy was saved.</Notice>
+      ) : state === "Masked" ? (
+        <Notice title="Readings hidden" action={masked ? undefined :
+          <Button emphasis="text" onClick={() => set("Ready")}>Show sample</Button>
+        }>{masked ? "Show figures in the workspace first." : "You can reveal this example."}</Notice>
+      ) : state === "Restricted" ? (
+        <Notice title="Access restricted">Only the field lead can read this log. Ask the coordinator about access.</Notice>
       ) : state === "Loading" ? (
         <Feedback kind="loading">Loading readings…</Feedback>
       ) : (
@@ -860,7 +871,6 @@ function DocumentSample({
     <div className="m-showcase-grid">
       <div className="m-context-heading">
         <ToggleChoice
-          className="m-gallery-options"
           label="Document scenario"
           options={["Field protocol", "Concealed"]}
           value={docMode}
@@ -895,7 +905,6 @@ function DocumentSample({
         }}
       />
       <ToggleChoice
-        className="m-gallery-options"
         label="Diff scenario"
         options={["Protocol revision", "No changes", "Precomputed lines"]}
         value={diffMode}
@@ -1104,13 +1113,13 @@ const entries = (
       <>
         <p>Change the accent in Settings to see which colours follow your preference.</p>
         {[
-          { title: "Surfaces and text", tokens: ["base", "paper", "elev", "hover", "line", "control-line", "ink", "muted"] },
+          { title: "Surfaces and text", tokens: ["navigation", "base", "paper", "elev", "hover", "line", "control-line", "ink", "muted"] },
           { title: "Actions and focus", tokens: ["accent", "on-accent", "primary-hover"] },
           { title: "Status", tokens: ["info", "ok", "amber", "red"] },
           { title: "Chart series", tokens: Array.from({ length: 7 }, (_, i) => "series-" + (i + 1)) },
         ].map(({ title, tokens }) => (
           <div key={title}>
-            <strong>{title}</strong>
+            <h3>{title}</h3>
             <div className="m-gallery-swatch-grid">
               {tokens.map(token => (
                 <div className="m-gallery-swatch" key={token}>
@@ -1129,8 +1138,8 @@ const entries = (
       "fonts scale text heading",
       <dl className="m-type-specimen">
         {[
-          ["Page title", "30 / 38", "600", "Moonlight Pier"],
-          ["Primary figure", "28 / 36", "600", masked ? "Masked" : "233 samples"],
+          ["Page title", "28 / 36", "600", "Moonlight Pier"],
+          ["Primary figure", "26 / 32", "600", masked ? "Masked" : "233 samples"],
           ["Secondary figure", "22 / 28", "600", masked ? "Masked" : "30 samples"],
           ["Section heading", "18 / 24", "600", "Monthly returns"],
           ["Subheading", "16 / 24", "600", "Survey details"],
@@ -1150,7 +1159,7 @@ const entries = (
     [
       "Spacing and surfaces",
       "panel overlay page density grid corners radius padding",
-      <Spacing />,
+      <Spacing density={preferences?.density ?? "Balanced"} masked={masked} />,
       true,
     ],
     [
@@ -1192,7 +1201,6 @@ const entries = (
       "metrics change indicators value band",
       <>
       <MetricBand
-        treatment="ruled"
         items={[
           {
             label: "Samples",
@@ -1414,7 +1422,7 @@ const entries = (
           ["Motion", preferences?.motion],
         ]} />
         <WorkspaceGuide />
-        <p>In Example, WorkspacePage puts the title and reporting period above the summary, analysis and register. Try Search to jump to a component, then use Back to return. Help follows the current section.</p>
+        <p>In Example, WorkspacePage groups the title, reporting period and actions above the task. Try Search to jump to a component, then use Back to return. Help follows the current section.</p>
       </>,
       true,
     ],
@@ -1478,8 +1486,8 @@ const componentOrigin: Record<string, { source: string; api: string }> = {
   "Spacing and surfaces": { source: "Meridian CSS tokens", api: "meridian.css · density & surfaces" },
   "Icons and motion": { source: "Lucide icons · Meridian CSS tokens", api: "lucide-react · motion tokens" },
   // Controls
-  Button: { source: "Base UI Button · shadcn Base Nova", api: "Button · IconButton" },
-  "Checkbox, switch and radio": { source: "Base UI Checkbox, Switch & RadioGroup · shadcn Base Nova", api: "BooleanField · RadioField" },
+  Button: { source: "Base UI Button · shadcn Base Nova", api: "Button · IconButton · FormActions" },
+  "Checkbox, switch and radio": { source: "Base UI Checkbox, Switch & RadioGroup · shadcn Base Nova", api: "BooleanField · RadioField · FormGroup" },
   "Segmented control": { source: "Base UI ToggleGroup · shadcn Base Nova", api: "ToggleChoice" },
   Select: { source: "Base UI Select · shadcn Base Nova", api: "SelectMenu" },
   "Text field": { source: "Base UI Field · shadcn Base Nova Input & Textarea", api: "FormField" },
@@ -1491,14 +1499,14 @@ const componentOrigin: Record<string, { source: string; api: string }> = {
   "Key-value list": { source: "Meridian composition · Intl formatting", api: "KeyValueList · formatDate · formatNumber" },
   Table: { source: "TanStack Table · shadcn Base Nova Table", api: "DataTable" },
   Status: { source: "shadcn Base Nova Badge · Meridian tokens", api: "Status" },
-  Progress: { source: "Base UI Progress · shadcn Base Nova", api: "ProportionalBar" },
+  Progress: { source: "Base UI Progress · shadcn Base Nova", api: "ProportionalBar · ProgressSummary" },
   List: { source: "Meridian composition", api: "GroupedList" },
   "Protected value": { source: "Meridian privacy control", api: "ProtectedField" },
   Timeline: { source: "Meridian composition", api: "Timeline" },
-  Document: { source: "react-markdown · remark-gfm · diff (jsdiff)", api: "DocumentView · DiffView" },
+  Document: { source: "react-markdown · remark-gfm · diff (jsdiff)", api: "DocumentView · DocumentReader · DiffView" },
   // Charts (100% Apache ECharts)
   "Analytical interactions": { source: "Apache ECharts · Interaction guide", api: "analyticalInteractions · echartsCatalog" },
-  "Line and area chart": { source: "Apache ECharts · Line & area", api: "Trend · Sparkline" },
+  "Line and area chart": { source: "Apache ECharts · Line & area", api: "Trend" },
   "Bar chart": { source: "Apache ECharts · Bar", api: "ComparisonChart" },
   "Linked views": { source: "Apache ECharts · TanStack Table · Meridian coordinator", api: "LinkedViews · Trend · ComparisonChart · DataTable" },
   "Explorable chart": { source: "Apache ECharts · History, Waterfall, Sankey, Treemap, Calendar & Fan", api: "Chart" },
@@ -1528,6 +1536,372 @@ const componentOrigin: Record<string, { source: string; api: string }> = {
   Panel: { source: "shadcn Base Nova Card · Meridian grid", api: "Panel · WorkspaceGrid" },
 };
 
+const tasks = {
+  summary: "Survey summary", samples: "Monthly samples", analysis: "Sample analysis",
+  processing: "Laboratory review", returns: "Monthly returns", register: "Sample register",
+  stations: "Monitoring stations", history: "Fieldwork", configuration: "Survey configuration",
+  finance: "Observatory funding", "station-returns": "Station returns",
+};
+
+type Guide = [
+  sample: Exclude<keyof typeof specimens, "SurveyApp">,
+  task: keyof typeof tasks,
+  question: string,
+  defaults: string,
+  recommendation: string,
+  check: string,
+  labView?: string,
+];
+
+const guides: Record<string, Guide> = {
+  Colour: ["ColourSample", "summary",
+    "Which conditions need attention? Give every colour a word or symbol.",
+    "Slate, Indigo and navy navigation follow system appearance. A review status has its own icon and tone.",
+    "Pair the status with a record and reason in a key-value list.",
+    "Change accent and theme in Settings. Check that the review colour stays distinct from selection."],
+  Typography: ["TypeSample", "summary",
+    "Which figure should stand out? Keep supporting quantities in the sentence.",
+    "System sans uses relative sizes and aligned digits. The formatter supplies grouping.",
+    "Move the formatted count into a ruled summary with a label and month.",
+    "Compare numbers at every density. Enlarge text and check the labels still wrap."],
+  "Spacing and surfaces": ["SpacingSample", "station-returns",
+    "Where does one task end? Leave related work open and contain only an independent task.",
+    "Balanced density controls the field height and gaps. Touch can raise the minimum.",
+    "Group the field with a named register inside an open panel.",
+    "Change density, compare the heading, field and rows, then restore personal defaults in Settings."],
+  "Icons and motion": ["IconSample", "configuration",
+    "Can the action fit a short label? Keep the words unless the symbol is familiar.",
+    "A text action changes its label with local state.",
+    "Use a named icon action for the same flag. The filled bookmark confirms selection.",
+    "Focus the icon for its hint. Switch to reduced motion and repeat with the keyboard."],
+  Button: ["ButtonSample", "configuration",
+    "What can the reader do next? Use a link when the goal is navigation.",
+    "A quiet button runs the supplied handler without submitting a surrounding form.",
+    "Give the one-way submission primary emphasis and disable it on completion. This demo saves nothing remotely.",
+    "Try the draft below. Compare reset, discard and save. Confirm a disabled action cannot repeat."],
+  "Checkbox, switch and radio": ["ChoiceSample", "configuration",
+    "Can choices coexist? Use a checkbox for each independent choice and radios for one of a few.",
+    "BooleanField is a labelled checkbox. The caller owns its checked state.",
+    "Group a report opt-in and a frequency radio group. Enable frequency only while opted in.",
+    "Use Space and arrows. Try immediate changes with a switch and check disabled choices below."],
+  "Segmented control": ["ToggleSample", "analysis",
+    "Which short option changes one view? Use tabs for separate panels.",
+    "Small outlined segments share one controlled value. Selecting it again keeps it selected.",
+    "Place the choice next to its panel heading and update the station from the selected coast.",
+    "Change the size and outline below. Check selection and keyboard focus separately."],
+  Select: ["SelectSample", "returns",
+    "Which option belongs here? Use visible segments if all choices fit comfortably.",
+    "A labelled menu shows a placeholder until the supplied value matches an option.",
+    "Give the menu a task-specific prompt, a heading and an explicit assignment result.",
+    "Open with the keyboard, try an option and press Escape. Check that focus returns."],
+  "Text field": ["FieldSample", "configuration",
+    "What can the reader enter freely? Offer a choice when only fixed values are valid.",
+    "A label gives an empty, editable single-line field. The browser holds its text.",
+    "Control the initial site name locally, require a value and explain a blank entry beside the field.",
+    "Clear the name, enter spaces and correct it. Compare multiline, read-only and disabled fields below."],
+  Search: ["SearchSample", "stations",
+    "Which records match? Keep short lists visible when scanning is quicker.",
+    "A named search field reports edits and offers Clear when filled. It does no filtering itself.",
+    "Filter approved coast names locally, ignore case and announce the result or no match.",
+    "Try a partial name and a nonsense word. Clear the query and check focus."],
+  Slider: ["SliderSample", "configuration",
+    "How far ahead should the reminder arrive? Use text entry when precision matters.",
+    "The caller supplies the bounds and value. Arrow keys change it by one.",
+    "Show the quantity and unit beside the slider and allow only two-day increments.",
+    "Reach both endpoints by keyboard. Keep the starting value aligned with the step."],
+  "Link and action menu": ["LinkSample", "stations",
+    "Open a record or choose an action? Leave a single frequent action visible.",
+    "The caller supplies a name, context and destination. This link opens a focused dialogue.",
+    "Preview the same record from its name and move the direct dialogue action to the panel menu.",
+    "Dismiss each route with Escape. Compare allowed, rejected and concealed URLs below."],
+  Metric: ["MetricSample", "summary",
+    "What is the current position? Use plain text for an incidental count.",
+    "Label and value form a ruled summary. A measured zero remains visible.",
+    "Mark partial coverage explicitly and state the cut-off beside the value.",
+    "Compare partial and missing data below. Never infer a favourable change from direction alone."],
+  "Key-value list": ["FactSample", "stations",
+    "Which facts describe one record? Use a table to compare several records.",
+    "Ordered pairs show a name and its supplied value with no calculation.",
+    "Add measurements with units and format a zero and an absent value separately.",
+    "Compare the readings. Check wrapped labels and try an inspectable value below."],
+  Table: ["TableSample", "station-returns",
+    "Which site needs a follow-up? Use a list if the only task is opening a name.",
+    "Supply approved rows, stable keys and columns. Search and sort work without a preference key.",
+    "Identify each row by its site preview and mark visits as a primary numeric field. Filtering out the site closes its record.",
+    "Filter, clear, then sort. Try grouping and paging below. Enable advanced tools explicitly."],
+  Status: ["StatusSample", "returns",
+    "Is the outcome routine or exceptional? Omit a badge when the text already answers that.",
+    "A tone and a word produce an icon and text.",
+    "Use a quiet check for routine success. Keep stronger cues for exceptions.",
+    "Compare compact, unknown and critical states in both themes."],
+  Progress: ["ProgressSample", "summary",
+    "How much work remains? Show loading feedback until the total is known.",
+    "A value, positive maximum and series colour draw a decorative bar. It needs accompanying text.",
+    "Use ProgressSummary to pair the count and percentage with a labelled progress bar.",
+    "Compare zero and complete below. Never use a zero maximum to represent missing data."],
+  List: ["ListSample", "stations",
+    "Which item should open? Use plain prose for a single static fact.",
+    "The group names a list of titles. Rows without actions are static.",
+    "Add a count and update the current title when a row is selected.",
+    "Choose another site and compare selection with the record previews below."],
+  "Protected value": ["ProtectedSample", "stations",
+    "Is disclosure permitted? Omit restricted data before it reaches the component.",
+    "An unclassified value stays hidden.",
+    "Show a session alias beside its field name. Supply only a permitted replacement.",
+    "Try the temporary value below. Check timeout and remasking. Hiding text cannot enforce permission."],
+  Timeline: ["TimelineSample", "history",
+    "What happened and when? Use a line for measurements at regular intervals.",
+    "Each dated event follows the supplied order. Static events have no action.",
+    "Add a machine-readable date, outcome and explanation to the milestone.",
+    "Inspect an event below. Compare an empty period and check date order on a phone."],
+  Document: ["DocumentSample", "stations",
+    "Which instructions changed? Use a sentence for a short isolated correction.",
+    "Markdown renders as formatted text. External links default to HTTPS.",
+    "Group a sectioned reader and a named comparison of original and revised Markdown.",
+    "Try changes only, unchanged content and concealment below. Keep source permissions with the caller."],
+  "Analytical interactions": ["AnalysisSample", "analysis",
+    "Compare, trace, explain, explore or investigate? Choose the question before choosing a plot.",
+    "The reference lists are data. They render nothing alone. Here the first question is Compare.",
+    "Use the selected interaction to display its guidance and matching chart families.",
+    "Follow a question below to its working task. Reference entries alone do not register a renderer."],
+  "Line and area chart": ["LineSample", "samples",
+    "How did a measure change? Use a metric for just the latest value.",
+    "An analytical line connects known values without area fill. The caller supplies labels, values, period, unit, base and formatter.",
+    "Name the plot and exact-value table and allow display settings.",
+    "Find zero and the gap by keyboard. Try a shorter period, area shading and an empty series."],
+  "Bar chart": ["BarSample", "analysis",
+    "How do two measures compare? Use a single value if there is no comparison.",
+    "Two labelled values per category appear beside each other on a shared scale.",
+    "Group the plot under a heading and stack the two sites because their samples add up.",
+    "Hide one series and check View data. Percentage shares require a meaningful positive total."],
+  "Linked views": ["LinkedSample", "samples",
+    "Where is the same observation in another view? Keep unrelated plots independent.",
+    "Matching keys link transient chart and row readings. The coordinator owns the hover state.",
+    "Use a responsive pair and keep Bay selected between readings.",
+    "Sort the table and follow a mark. Never use row positions as shared identities."],
+  "Explorable chart": ["ChartSample", "finance",
+    "Does a long history need closer inspection? Use Trend for a short sequence.",
+    "A named history uses dates and aligned series with an exact-value table.",
+    "Add zoom controls and a dated event explaining the final zero.",
+    "Adjust the range, switch to a composition and return from a nested part."],
+  "Additional ECharts": ["EChartSample", "stations",
+    "Is a native chart family missing? Prefer a built-in comparison for simple shares.",
+    "Register the required parts and derive the plot, keyboard readings and table from the same rows.",
+    "Add a shared chart heading and persistent labelled amounts so colour is never the only cue.",
+    "Compare marks to View data. Only the demonstrated additions have live examples here."],
+  "Waterfall chart": ["WaterfallSample", "processing",
+    "How does the opening count reconcile to the end? Use a delta for just one change.",
+    "Typed steps separate the opening count, signed changes and closing total.",
+    "Name the table, supply the unit and compare the final amount to a target.",
+    "Try a missing adjustment and a recount. Check the balance before plotting.", "Reconciliation"],
+  "Sankey diagram": ["SankeySample", "processing",
+    "Where does a quantity flow? Use a relationship diagram for unweighted connections.",
+    "Columns, stable node identifiers and weighted links describe the stages.",
+    "State the unit and give the flow table a task-specific name.",
+    "Inspect thin links by keyboard and check conservation across stages.", "Flow"],
+  "Target bar": ["TargetSample", "processing",
+    "How close is the actual reading to plan? Use a metric without a target.",
+    "The actual and target determine the scale. No forecast or judgement is inferred.",
+    "Supply a separate forecast and state how the result compares to plan.",
+    "Try an absent forecast, then an above-plan result. Check both against the exact values.", "Performance"],
+  "Scatter plot": ["ScatterSample", "processing",
+    "Do two measures vary together? Use a list for one observation.",
+    "Named points use two labelled numeric axes. Each known pair is one observation.",
+    "Add a reference target to each axis. The caller chooses both thresholds.",
+    "Check missing pairs and optional bubble size. Association cannot establish a cause.", "Turnaround"],
+  Matrix: ["MatrixSample", "stations",
+    "Which categories have gaps across periods? Use a list for a single comparison.",
+    "Cell coordinates match row and column identifiers. Values and colour show coverage.",
+    "Fix a common scale and add units to the readings.",
+    "Compare zero with a missing cell, then check totals and rates against View data."],
+  "Allocation bar": ["AllocationSample", "analysis",
+    "What makes up a single total? Show an amount alone if there are no parts.",
+    "Identified amounts, series colours and a formatter produce labelled shares.",
+    "Name the composition and include units in each exact amount.",
+    "Try a zero total and a negative part. Neither supplies a valid split."],
+  "Range bar": ["IntervalSample", "analysis",
+    "Where does an interval fall within a fixed span? Use a date for one milestone.",
+    "Start and length are percentages. The inline mark clips to the available span.",
+    "Use a named standalone track to show the complete scale.",
+    "Compare a point with a clipped interval. Length denotes the duration."],
+  "Relationship diagram": ["NetworkSample", "stations",
+    "Which sites connect to this hub? A short list may make direct links clearer.",
+    "Supply hub and node descriptions. A controlled identifier tracks the selected node.",
+    "Add a heading and a description that follows selection.",
+    "Include partner sites below. Check the narrow list retains the same connections."],
+  Message: ["MessageSample", "configuration",
+    "Does a limitation change the decision? Place it beside the affected task.",
+    "A neutral notice holds its message in place.",
+    "Give a review warning a title and an explicit corrective step.",
+    "Compare quiet and critical messages below. Resolve the blocked action and check the warning clears."],
+  "Content state": ["FeedbackSample", "stations",
+    "Why is information unavailable? Use a count for a valid zero.",
+    "An empty result describes a successful read without records.",
+    "Use an error only for failure. Offer Retry when the caller can recover. Here it simulates success.",
+    "Compare loading, no match, partial, stale, failure, hidden and restricted states below."],
+  Notification: ["ToastSample", "configuration",
+    "Did an action succeed? Keep information requiring attention in a persistent message.",
+    "The frame hosts temporary confirmations. A local action supplies the message.",
+    "Add a success tone and the affected reporting period.",
+    "Repeat the action, then test a failure below. Never put private values in a transient message."],
+  Disclosure: ["DisclosureSample", "stations",
+    "Can the reader defer this detail? Leave decision-critical evidence visible.",
+    "A short summary controls a section that starts closed.",
+    "Open the supporting method initially and add a quiet presentation and subtitle.",
+    "Toggle by keyboard. Check that the summary stays usable in a narrow view."],
+  "Tooltip and popover": ["PopoverSample", "summary",
+    "Is the reader asking for detail? Keep a tooltip to a short, optional hint.",
+    "A trigger opens a centred popover above it when space permits.",
+    "Add a hint, title and close action for a longer explanation.",
+    "Try another placement beside the window edge. Dismiss with Escape and check focus."],
+  Workspace: ["WorkspaceSample", "station-returns",
+    "How will readers move between tasks? Keep one destination for one coherent job.",
+    "The surrounding frame supplies navigation, appearance, search and help. A new consumer starts masked.",
+    "Place the help action in the task heading. The copied source includes the frame and Settings.",
+    "Search, open a second page and return with Back. Studio starts revealed for fictional inputs."],
+  "Privacy state": ["PrivacySample", "stations",
+    "May this reading be shown now? Remove unapproved content before rendering.",
+    "Local privacy starts masked on each load. It changes presentation only.",
+    "Add a reveal control, five-minute idle timeout and scoped document. An enclosing mask still wins.",
+    "Reveal a local value, then mask the workspace. Check labels, plots and clipboard access separately."],
+  Overlays: ["OverlaySample", "returns",
+    "How much context does a record need? Use a dedicated page for sustained work.",
+    "A record title opens a preview or compact dialogue. The workspace coordinates inspection.",
+    "Put a labelled trigger beside a pending state and keep the same evidence behind it.",
+    "Move from preview to inspector where space permits. Close and check focus, then filter out the record."],
+  "Sidebar and toolbar": ["SidebarSample", "station-returns",
+    "How does a reader find the next task? Use one destination definition across routes.",
+    "A labelled sidebar takes sections, an active identifier and a navigation callback.",
+    "Add a toolbar that shows or hides this embedded menu and display the active page. The outer shell handles the rail and drawer.",
+    "Group the destinations below and try a misspelling. Compare the outer navigation at phone width."],
+  Tabs: ["TabsSample", "analysis",
+    "Which related panel should be visible? Use a segment for an option within one view.",
+    "Labelled tabs follow keyboard focus. The caller supplies the active identifier and content.",
+    "Link the active tab and its focusable panel using a unique identifier.",
+    "Change tabs with arrows and Tab into the panel. Keep the relationship valid on repeated pages."],
+  Breadcrumbs: ["TrailSample", "stations",
+    "Where am I in this hierarchy? Use Back for visit history.",
+    "An ordered path ends with a non-interactive current location.",
+    "Name the path and supply an action to reach the parent and a route back to the site.",
+    "Follow the parent and reopen the site. Check long names wrap."],
+  Pagination: ["PaginationSample", "history",
+    "Are there more results than fit? Leave a short set together.",
+    "The caller supplies a zero-based page and page count. A single page needs no controls.",
+    "Show the active month as a heading and add named navigation with first and last actions.",
+    "Reach both ends and check the bounds. Reset an invalid page after filtering."],
+  Panel: ["PanelSample", "summary",
+    "Which evidence belongs together? Use a single heading when no boundary is needed.",
+    "A panel is open on the page. Its parent owns the surrounding gap.",
+    "Place supporting evidence on an inset surface beside the task in an equal grid.",
+    "Compare all four treatments below and resize. Only a distinct task needs a contained surface."],
+};
+
+// Vite includes the same short functions Studio renders. Extract before
+// minification so names and formatting survive standalone offline builds.
+// The catalogue test type-checks each delivered module in an extracted starter.
+const bodies = new Map(Array.from(usageSource.matchAll(/^export function (\w+)\([\s\S]*?^\}/gm),
+  match => [match[1], match[0]]));
+const imports = Array.from(usageSource.matchAll(/^import \{([^}]+)\} from "([^"]+)";/gm));
+
+function publicModule(name: Guide[0], task: boolean) {
+  const body = [
+    bodies.get(name),
+    bodies.get("SurveyApp"),
+    'createRoot(document.getElementById("app")!).render(\n  <SurveyApp><' +
+      name + (task ? " task" : "") + " /></SurveyApp>\n);",
+  ].join("\n\n");
+  const names = new Set(body.match(/\b\w+\b/g));
+  const lines = imports.flatMap(([, list, from]) => {
+    const parts = list.trim().split(/[,\s]+/).filter(item => names.has(item));
+    return parts.length ? ['import { ' + parts.join(", ") + ' } from "' + from + '";'] : [];
+  });
+  return [
+    'import { createRoot } from "react-dom/client";',
+    'import "@meridian/design-system/meridian.css";',
+    ...lines, "", body, "",
+  ].join("\n");
+}
+
+function Source({ name, task }: { name: Guide[0]; task: boolean }) {
+  const code = publicModule(name, task);
+  const [status, report] = useState("");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      report("Copied");
+    } catch {
+      report("Select the source below and copy it manually.");
+    }
+  };
+  return <div className="m-showcase-grid">
+    <div className="m-showcase-row">
+      <Button emphasis="secondary" onClick={copy}>Copy TSX</Button>
+      <span role="status">{status}</span>
+    </div>
+    <CollapsibleSection quiet summary="Read source">
+      <FormField label="src/main.tsx" multiline readOnly value={code} rows={12} />
+    </CollapsibleSection>
+  </div>;
+}
+
+function Specimen({ title, group, masked, example, onJump }: {
+  title: string;
+  group: Category;
+  masked: boolean;
+  example: ReactNode;
+  onJump?: (section: string, labView?: string) => void;
+}) {
+  const [name, section, question, defaults, recommendation, check, labView] = guides[title];
+  const Sample = specimens[name];
+  const [open, disclose] = useState(false);
+  const [task, choose] = useState(false);
+  const [revision, reset] = useState(0);
+  const origin = componentOrigin[title];
+  const chart = group === "Charts";
+  const preview = <Sample key={revision} task={task} />;
+  const content = <>
+    <p>{question}</p>
+    <CollapsibleSection quiet summary="Defaults and usage" open={open} onOpenChange={disclose}>
+      {open && <div className="m-usage">
+        <div className="m-showcase-row">
+          <ToggleChoice label={title + " example"} options={["Default", "Recommended"]}
+            value={task ? "Recommended" : "Default"} onChange={v => choose(v === "Recommended")} />
+          <Button emphasis="text" onClick={() => { choose(false); reset(revision + 1); }}>Reset example</Button>
+        </div>
+        <p>{task ? recommendation : defaults}</p>
+        {masked ? <p>Show figures to try the example and copy its fictional inputs.</p> : <>
+          <div data-example={name}>
+            {chart ? <ChartGroup heading="Public example">{preview}</ChartGroup> : preview}
+          </div>
+          <p><strong>{task ? "Default" : "Recommended"}</strong> · {task ? defaults : recommendation}</p>
+          <Source key={String(task)} name={name} task={task} />
+        </>}
+        <p><strong>Check</strong> · {check}</p>
+        {onJump && <div className="m-showcase-row" data-task={section}>
+          <Button emphasis="text" onClick={() => onJump(section, labView)}>
+            Open {tasks[section]}{labView && " · " + labView}
+          </Button>
+        </div>}
+        <CollapsibleSection quiet summary={"Reproduce and verify · Meridian " + version}>
+          <p>In a fresh matching starter, replace src/main.tsx with the copied source. Run npm run build, open the result and choose Show figures.</p>
+          <p>The catalogue test renders both choices and compiles the examples against the portable package. Check permissions, keyboard access and narrow layouts in your own application.</p>
+          <p>Use PORTABLE.md and DESIGN.md in the archive for this version. The <ExternalLink
+            href={"https://github.com/andrewallen/meridian/blob/meridian-v" + version + "/DESIGN.md"}
+            concealed={false}>published design contract</ExternalLink> matches this release.</p>
+        </CollapsibleSection>
+      </div>}
+    </CollapsibleSection>
+    <Fragment key={revision}>{example}</Fragment>
+    <div className="m-specimen-origin">
+      <span className="m-specimen-source">{origin.source}</span>
+      <code className="m-specimen-api">{origin.api}</code>
+    </div>
+  </>;
+  return chart
+    ? <ChartGroup heading={title}>{content}</ChartGroup>
+    : <Panel title={title}>{content}</Panel>;
+}
+
 const index = entries();
 export const componentIndex = names.flatMap((group) =>
   index[group].map(([label, aliases]) => {
@@ -1547,6 +1921,7 @@ export function Catalogue({
   masked,
   preferences,
   onActiveComponent,
+  onStart,
   onJumpCatalogue,
   onJumpSurvey,
 }: {
@@ -1555,6 +1930,7 @@ export function Catalogue({
   masked: boolean;
   preferences: StudioPreferences;
   onActiveComponent?: (label: string) => void;
+  onStart: () => void;
   onJumpCatalogue?: (title: string) => void;
   onJumpSurvey?: (section: string, labView?: string) => void;
 }) {
@@ -1601,16 +1977,12 @@ export function Catalogue({
     >
       {visited.map(group => (
         <Activity key={group} mode={!hidden && group === active ? "visible" : "hidden"}>
-          <h1>{group}</h1>
+          <header className="m-context-heading m-page-heading">
+            <h1>{group}</h1>
+            <Button emphasis="primary" onClick={onStart}>Build an app <ArrowRight aria-hidden="true" /></Button>
+          </header>
           <div className="m-specimens">
           {specimens[group].map(([title, , example, wide]) => {
-            const origin = componentOrigin[title];
-            const provenance = origin && (
-              <div className="m-specimen-origin">
-                <span className="m-specimen-source">{origin.source}</span>
-                <code className="m-specimen-api">{origin.api}</code>
-              </div>
-            );
             return (
               <div
                 key={title}
@@ -1619,10 +1991,8 @@ export function Catalogue({
                 tabIndex={-1}
                 data-wide={wide}
               >
-                {group === "Charts" ? <ChartGroup heading={title}>
-                  {provenance}
-                  {example}
-                </ChartGroup> : <Panel title={title}>{provenance}{example}</Panel>}
+                <Specimen title={title} group={group} masked={masked} example={example}
+                  onJump={onJumpSurvey} />
               </div>
             );
           })}

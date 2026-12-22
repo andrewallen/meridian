@@ -66,7 +66,7 @@ try {
       ms: results,
       issues: await scan("html"),
     };
-    for (const title of ["Settings", "About Meridian Studio"]) {
+    for (const title of ["Settings", "About Meridian Studio", "Build an app"]) {
       await page.getByRole("button", { name: title, exact: true }).click();
       const target = "dialog[open]";
       await page.locator(target).waitFor();
@@ -103,6 +103,21 @@ try {
         );
         console.log(panel, report[name][panel]);
       }
+      await page.goto("file://" + process.cwd() + "/" + path + "#station-returns");
+      const main = page.getByRole("main");
+      const action = name => main.getByRole("button", {name, exact:true});
+      const checkTask = async name => {
+        await main.getByRole("heading", { level: 1, name, exact: true }).waitFor();
+        report[pageKey][name] = await scan("html");
+        console.log(name, report[pageKey][name]);
+      };
+      const pageKey = name;
+      await checkTask("Station returns");
+      await action("Brook").click();
+      await click("View station");
+      await checkTask("Brook");
+      await action("Field note").click();
+      await checkTask("Brook field note");
     }
     await page.close();
   }

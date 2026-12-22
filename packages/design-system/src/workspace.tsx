@@ -105,7 +105,7 @@ const qualities = {
 
 export function MetricBand({
   items,
-  treatment = "contained",
+  treatment = "ruled",
 }: {
   items: readonly Metric[];
   treatment?: "contained" | "ruled";
@@ -215,6 +215,7 @@ export function ComparisonChart({
   aLabel,
   bLabel,
   formatVal,
+  categoryLabel = "Period",
   onSelect,
   concealed: concealedProp,
   initialKey,
@@ -238,6 +239,8 @@ export function ComparisonChart({
   aLabel: string;
   bLabel: string;
   formatVal: (value: number) => string;
+  /** Label the first column and its keyboard control in the caller’s terms. */
+  categoryLabel?: string;
   onSelect?: (point: ComparisonPoint) => void;
   concealed?: boolean;
   initialKey?: string;
@@ -420,7 +423,7 @@ export function ComparisonChart({
       <GridTable aria-label={label}>
         <TableHeader>
           <TableRow>
-            <TableHead scope="col">Period</TableHead>
+            <TableHead scope="col">{categoryLabel}</TableHead>
             {visible.a && <TableHead scope="col" data-number>
               {aLabel}
             </TableHead>}
@@ -548,7 +551,7 @@ export function ComparisonChart({
       {gaps.length > 0 && <small>Missing · {gaps.join(", ")}</small>}
       <Field
         ref={origin}
-        aria-label={label + " period"}
+        aria-label={label + " " + categoryLabel.toLocaleLowerCase()}
         aria-keyshortcuts={pointPreview || onSelect ? "Enter Space" : undefined}
         onFocus={e=>setHover(e.currentTarget.matches(":focus-visible"))}
         onBlur={()=>setHover(false)}
@@ -574,14 +577,14 @@ export function ComparisonChart({
       />
       {configurable ? pointPreview && <>
         <div className="m-legend m-chart-guidance">
-          <small className="m-key-hint">← → Period{visible.a && visible.b && " · ↑ ↓ Series"} · Enter for details</small>
+          <small className="m-key-hint">← → {categoryLabel}{visible.a && visible.b && " · ↑ ↓ Series"} · Enter for details</small>
           <small className="m-touch-hint">Tap a bar for details</small>
         </div>
-      </> : <Disclosure summary="Compare periods · a dash means unavailable">
+      </> : <Disclosure summary={"Compare values · " + categoryLabel + " · a dash means unavailable"}>
         {table}
       </Disclosure>}
       </>}
-      {percent && <small>Share of visible series · No percentage for incomplete periods or zero totals.{reference && " Reference hidden in this view."}</small>}
+      {percent && <small>Share of visible series · No percentage for incomplete data or zero totals.{reference && " Reference hidden in this view."}</small>}
     </div>
   );
 }

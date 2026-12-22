@@ -56,6 +56,16 @@ try {
     }`;
   put("src/main.tsx", app);
   check();
+  for (const link of [false, true]) {
+    const lock = v => put("package-lock.json", JSON.stringify({ packages: {
+      [installed]: link ? { resolved: "meridian", link } : { version: v },
+      ...(link ? { meridian: { version: v } } : {}),
+    }}));
+    lock("3.4.1");
+    check(/package-lock.json must record/);
+    lock(version);
+    check();
+  }
 
   put("index.html", '<link rel="stylesheet" href="outside.css"><button style="color:red"></button><script src="/other.ts"></script>');
   check(/public Meridian stylesheet/, /controls and drawings/, /scripts from src/);

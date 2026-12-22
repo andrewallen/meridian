@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, LayoutGrid, PanelLeft, Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, LayoutGrid, PanelLeft, Search, Star } from "lucide-react";
 import { Action } from "./primitives";
 import { BreadcrumbTrail, HelpTip } from "./surfaces";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
@@ -45,10 +45,15 @@ export type WorkspaceSidebarItem<Id extends string = string> = {
   title?: string;
   description?: string;
   dataView?: string;
+  aliases?: string;
+  /** One level of child destinations, each with its own canonical ID. */
+  children?: readonly Omit<WorkspaceSidebarItem<Id>, "children" | "icon">[];
 };
 export type WorkspaceSidebarSection<Id extends string = string> = {
   title?: string;
   items: readonly WorkspaceSidebarItem<Id>[];
+  /** Compact rail icon. Falls back to the first destination's icon. */
+  icon?: ReactNode;
   /** Render a titled section header as a hairline-separated chevron disclosure row. */
   collapsible?: boolean;
   /** Controlled expansion state when `collapsible` is true. */
@@ -68,6 +73,8 @@ export type WorkspaceSidebarProps<Id extends string = string> = {
     title?: string;
   };
   sections: readonly WorkspaceSidebarSection<Id>[];
+  /** Ordered shortcuts referencing the same IDs as the hierarchy. */
+  pinned?: readonly Id[];
   current: Id;
   onNavigate: (id: Id) => void;
   compact?: boolean;
@@ -84,11 +91,23 @@ export type WorkspaceSidebarProps<Id extends string = string> = {
   footer?: ReactNode;
 };
 
+export function sidebarRoutes<Id extends string>(
+  sections: readonly WorkspaceSidebarSection<Id>[],
+) {
+  return sections.flatMap(section => section.items.flatMap(item => [
+    { section, item, parent: undefined },
+    ...(item.children ?? []).map(child => ({
+      section, item: { ...child, icon: null } as WorkspaceSidebarItem<Id>, parent: item,
+    })),
+  ]));
+}
+
 export function WorkspaceSidebar<Id extends string>({
   label,
   identity,
   sections,
   current,
+  pinned,
   onNavigate,
   compact = false,
   search,
@@ -96,7 +115,22 @@ export function WorkspaceSidebar<Id extends string>({
   footer,
 }: WorkspaceSidebarProps<Id>) {
   const nav = useRef<HTMLElement>(null);
-  const [sectionState, setSectionState] = useState<Record<string, boolean>>({});
+  const [disclosures, setDisclosures] = useState<Record<string, boolean>>({});
+  const [active, setActive] = useState(current);
+  const routes = sidebarRoutes(sections);
+  const selected = routes.find(route => route.item.id === current);
+  // A route change opens its ancestry even if the user previously closed it.
+  if (active !== current) {
+    setActive(current);
+    if (selected) setDisclosures(prev => ({
+      ...prev,
+      ["section:" + sections.indexOf(selected.section)]: true,
+      ["item:" + (selected.parent ?? selected.item).id]: true,
+    }));
+  }
+  function toggle(key: string, open: boolean) {
+    setDisclosures(prev => ({ ...prev, [key]: open }));
+  }
   const expanded = directoryToggle?.expanded ?? true;
   const directoryStart = directoryToggle?.afterSection ?? 1;
   const directoryLabel = expanded
@@ -108,16 +142,15 @@ export function WorkspaceSidebar<Id extends string>({
   ) => {
     if (!section.collapsible || !section.title) return true;
     if (section.expanded !== undefined) return section.expanded;
-    const key = section.title || String(index);
-    return sectionState[key] ?? (section.defaultExpanded ?? true);
+    return disclosures["section:" + index] ?? (selected?.section === section || (section.defaultExpanded ?? true));
   };
   const sectionExpansionKey = sections
     .map((section, index) => (isSectionExpanded(section, index) ? "1" : "0"))
-    .join("");
+    .join("") + String(selected?.parent && disclosures["item:" + selected.parent.id]);
   useLayoutEffect(() => {
     const el = nav.current?.closest<HTMLElement>(".m-nav-scroll") ?? nav.current;
     const active = nav.current?.querySelector<HTMLElement>(
-      'button[aria-current="page"]',
+      '.nav-btn[aria-current="page"]:not([data-pin])',
     );
     if (!el || !active) return;
     // Scroll only the navigation pane minimally when the active item is out of
@@ -136,6 +169,7 @@ export function WorkspaceSidebar<Id extends string>({
     reveal();
     const observer = new ResizeObserver(reveal);
     observer.observe(el);
+    if (nav.current) observer.observe(nav.current);
     return () => observer.disconnect();
   }, [current, expanded, compact, sectionExpansionKey]);
 
@@ -148,6 +182,44 @@ export function WorkspaceSidebar<Id extends string>({
       button
     );
 
+  function button(item: WorkspaceSidebarItem<Id>, pin = false) {
+    return (
+      <Fragment key={(pin ? "pin:" : "route:") + item.id}>
+        {railTip(item.label,
+          <Action
+            aria-label={compact ? item.label : undefined}
+            title={item.title}
+            onPointerEnter={(e) => {
+              if (item.title || compact) return;
+              const text = e.currentTarget.querySelector<HTMLElement>(".nav-label > span:last-child");
+              e.currentTarget.title = text && text.scrollWidth > text.clientWidth ? item.label : "";
+            }}
+            aria-description={item.description}
+            data-view={item.dataView}
+            data-pin={pin || undefined}
+            aria-current={current === item.id ? "page" : undefined}
+            className={current === item.id ? "nav-btn active" : "nav-btn"}
+            onClick={() => onNavigate(item.id)}
+          >
+            <span className="nav-btn-inner">
+              <span className="nav-label">
+                {item.icon && <span className="nav-ico" aria-hidden="true">{item.icon}</span>}
+                <span>{item.label}</span>
+              </span>
+              {item.count != null && (
+                <span className={`nav-count ${item.countTone ?? ""}`}>{item.count}</span>
+              )}
+            </span>
+          </Action>
+        )}
+      </Fragment>
+    );
+  }
+
+  const shortcuts = [...new Set(pinned)].flatMap(id => {
+    const route = routes.find(entry => entry.item.id === id);
+    return route ? [button({ ...route.item, icon: <Star size={16} /> }, true)] : [];
+  });
   const identityContent = identity && (
     <>
       {identity.mark ?? <BrandMark />}
@@ -183,6 +255,12 @@ export function WorkspaceSidebar<Id extends string>({
         ))}
       {search &&
         railTip(search.label ?? search.title ?? "Search", <SearchTrigger {...search} />)}
+      {shortcuts.length > 0 && (
+        <div role="group" aria-label="Pinned">
+          <div className="nav-section">Pinned</div>
+          {shortcuts}
+        </div>
+      )}
       {sections.map((section, index) => (
         <Fragment key={section.title || index}>
           {index === directoryStart &&
@@ -195,7 +273,7 @@ export function WorkspaceSidebar<Id extends string>({
                     ? "m-directory-toggle m-directory-disclosure"
                     : "btn m-directory-toggle"
                 }
-                data-current-group={!expanded && sections.slice(directoryStart).some(s => s.items.some(item => item.id === current))}
+                data-current-group={!expanded && sections.slice(directoryStart).some(s => s === selected?.section)}
                 aria-label={directoryLabel}
                 title={directoryLabel}
                 aria-expanded={expanded}
@@ -221,52 +299,37 @@ export function WorkspaceSidebar<Id extends string>({
           {(index < directoryStart || expanded) &&
             (() => {
               const sectionOpen = isSectionExpanded(section, index);
-              const navItems = section.items.map((item) => (
-                <Fragment key={item.id}>
-                  {railTip(
-                    item.label,
-                    <Action
-                      aria-label={compact ? item.label : undefined}
-                      title={item.title}
-                      onPointerEnter={(e) => {
-                        if (item.title || compact) return;
-                        const text = e.currentTarget.querySelector<HTMLElement>(
-                          ".nav-label > span:last-child",
-                        );
-                        e.currentTarget.title =
-                          text && text.scrollWidth > text.clientWidth ? item.label : "";
-                      }}
-                      aria-description={item.description}
-                      data-view={item.dataView}
-                      aria-current={current === item.id ? "page" : undefined}
-                      className={current === item.id ? "nav-btn active" : "nav-btn"}
-                      onClick={() => onNavigate(item.id)}
-                    >
-                      <span className="nav-btn-inner">
-                        <span className="nav-label">
-                          <span className="nav-ico" aria-hidden="true">
-                            {item.icon}
-                          </span>
-                          <span>{item.label}</span>
-                        </span>
-                        {item.count != null && (
-                          <span className={`nav-count ${item.countTone ?? ""}`}>
-                            {item.count}
-                          </span>
-                        )}
-                      </span>
-                    </Action>,
-                  )}
-                </Fragment>
-              ));
+              const navItems = section.items.map(item => {
+                if (!item.children?.length) return button(item);
+                if (compact) return [button(item), ...item.children.map(child =>
+                  button({ ...child, icon: item.icon }))];
+                const key = "item:" + item.id;
+                const ancestor = selected?.parent === item;
+                const open = disclosures[key] ?? (ancestor || item.id === current);
+                const hint = (open ? "Collapse " : "Expand ") + item.label;
+                return (
+                  <Collapsible key={item.id} open={open} onOpenChange={value => toggle(key, value)}>
+                    <div className="m-branch" data-current-group={ancestor}>
+                      {button(item)}
+                      <HelpTip side="right" label={hint} delay={400}>
+                        <CollapsibleTrigger className="m-branch-toggle" aria-label={hint}>
+                          {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                        </CollapsibleTrigger>
+                      </HelpTip>
+                    </div>
+                    <CollapsibleContent className="m-branch-items">
+                      {item.children.map(child => button({ ...child, icon: null }))}
+                    </CollapsibleContent>
+                  </Collapsible>
+                );
+              });
               if (section.title && section.collapsible && !compact) {
                 return (
                   <Collapsible
                     open={sectionOpen}
                     onOpenChange={(next) => {
                       if (section.expanded === undefined) {
-                        const key = section.title || String(index);
-                        setSectionState((prev) => ({ ...prev, [key]: next }));
+                        toggle("section:" + index, next);
                       }
                       section.onExpandedChange?.(next);
                     }}
@@ -275,7 +338,7 @@ export function WorkspaceSidebar<Id extends string>({
                       className="m-section-disclosure"
                       data-current-group={
                         !sectionOpen &&
-                        section.items.some((item) => item.id === current)
+                        selected?.section === section
                       }
                       title={section.title}
                     >

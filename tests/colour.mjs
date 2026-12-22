@@ -36,12 +36,14 @@ try {
           .locator(selector)
           .first()
           .evaluate((el, key) => getComputedStyle(el)[key], property);
-      const accent = await style(".m-nav-identity .mark");
+      const accent = await style("main button.primary", "backgroundColor");
+      assert.equal(await style(".m-nav-identity .mark"), "rgb(245, 248, 255)");
+      assert.equal(await style(".m-nav-dock", "backgroundColor"),
+        colorScheme === "dark" ? "rgb(9, 19, 34)" : "rgb(13, 27, 50)");
       accents.add(accent);
-      assert.equal(
-        await style("main button.primary", "backgroundColor"),
-        accent,
-      );
+      const paletteValue = await page.locator(".frame").first().evaluate(el =>
+        getComputedStyle(el).getPropertyValue("--accent").trim());
+      assert.equal(accent, "rgb(" + paletteValue.slice(1).match(/../g).map(part => parseInt(part, 16)).join(", ") + ")");
       assert.notEqual(await style(".m-action-footer button.text"), accent);
       await page.locator("button[data-bookmark]").first().click();
       assert.equal(

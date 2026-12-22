@@ -157,6 +157,15 @@ try {
         assert.ok(Math.abs(middle - (start + end) / 2) < .005, choice);
         if (start !== end) assert.ok(Math.abs(segment.width / track.width - (end - start)) < .005, choice);
       }
+      // The inline variant must occupy its own row. An absolutely positioned
+      // mark used to cover the entire specimen and block unrelated clicks.
+      await click(interval, "Defaults and usage");
+      const inline = interval.locator("[data-example] .m-interval-inline");
+      const bounds = await inline.boundingBox();
+      assert(bounds.height > 0 && bounds.height <= 20, "inline range is contained");
+      await click(interval, "Read source");
+      await interval.getByRole("textbox", { name: "src/main.tsx" }).waitFor();
+      await click(interval, "Defaults and usage");
       const diagram = page.locator("#component-Relationship-diagram");
       await diagram.getByRole("checkbox").click();
       await diagram.getByRole("button", {name:/West/}).press("Enter");

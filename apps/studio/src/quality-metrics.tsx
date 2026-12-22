@@ -7,7 +7,6 @@ export function QualityMetrics() {
     <div className="m-showcase-grid">
       <p>Simulated weekly lab checks · compared with last week</p>
       <ToggleChoice
-        className="m-gallery-options"
         label="Review scenario"
         options={["Verified", "Partial", "Missing"]}
         value={scenario}

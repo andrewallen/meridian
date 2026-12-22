@@ -85,6 +85,36 @@ try {
     await page.getByText("Submission ready").waitFor();
     await control("checkbox", "Allow retry").click();
     assert.equal(await control("button", "Retry").count(), 0);
+    const states = page.locator("#component-Content-state");
+    async function scenario(name) {
+      await states.getByRole("combobox", { name: "Content state" }).click();
+      await control("option", name).click();
+    }
+    for (const [state, message, recovery] of [
+      ["Loading", "Loading readings…"],
+      ["Empty", "No readings yet."],
+      ["No matches", "No matching readings", "Clear filters"],
+      ["Partial", "Provisional result", "Include late returns"],
+      ["Stale", "Outdated log", "Refresh readings"],
+      ["Restricted", "Access restricted"],
+      ["Masked", "Readings hidden", "Show sample"],
+    ]) {
+      await scenario(state);
+      await states.getByText(message, { exact: true }).waitFor();
+      if (state === "Restricted") {
+        assert.equal(await states.getByRole("button", { name: /Retry|Show sample/ }).count(), 0);
+      }
+      if (state === "Masked") {
+        await page.keyboard.press("Shift+m");
+        await states.getByText("Show figures in the workspace first.").waitFor();
+        assert.equal(await control("button", recovery).count(), 0);
+        await page.keyboard.press("Shift+m");
+      }
+      if (recovery) {
+        await press(recovery);
+        await states.getByText("12 readings loaded").waitFor();
+      }
+    }
     const notices = page.getByRole("region", { name: "Notifications" });
     const toasts = notices.locator("[data-slot=toast]");
     await press("Save preferences");

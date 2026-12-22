@@ -1,7 +1,7 @@
 import { useConcealed } from "./portal";
 import { horizontalEdges } from "./primitives";
-import { Minus, Plus, RotateCcw, SlidersHorizontal, X } from "lucide-react";
-import { Action, HelpTip, GridTable, Picker, SortAction, sortOrder } from "./primitives";
+import { Minus, Plus, RotateCcw, SlidersHorizontal, Table2, X } from "lucide-react";
+import { Action, Disclosure, HelpTip, GridTable, Picker, SortAction, sortOrder } from "./primitives";
 import { PageNav, PopoverPanel, SearchInput } from "./surfaces";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "./ui/table";
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Fragment, useContext, useId, useState, useMemo, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -29,11 +29,16 @@ import {
   type Row,
 } from "@tanstack/react-table";
 import { Feedback } from "./workspace";
+import { InlineRecord, Records, RegisterOriginContext } from "./records";
+import { KeyValueList } from "./workspace-shell";
 import { useLinkedRow } from "./linking";
 import { compareValues, tableMatches, tableValue } from "./table-model";
 
 export type DataColumn<T> = {
   label: string;
+  /** One identifier opts into the register. Primary fields answer the task,
+   * secondary fields add context and other fields move into short evidence. */
+  priority?: "identifier" | "primary" | "secondary" | "detail";
   numeric?: boolean;
   /** Provide only caller-approved values for filtering, sorting and totals. */
   value: (row: T) => string | number | null;
@@ -53,6 +58,14 @@ export type DataTableProps<T> = {
   linkKey?: (row: T) => string | undefined;
   /** Add column controls, grouping and paging. Preferences are opt-in. */
   advanced?: boolean;
+  /** Enable paging independently of column tools. Reset restores this size. */
+  pageSize?: number;
+  /** Initial sort column label and direction. Reset restores this order. */
+  defaultSort?: { id: string; desc?: boolean };
+  /** Change when an external filter changes, to return to the first page. */
+  filterKey?: string;
+  /** Retain a selected row by stable row key on return from related evidence. */
+  selectedKey?: string;
   /** Toggle column tools without remounting or changing pagination. */
   columnControls?: boolean;
   filters?: ReactNode;
@@ -115,12 +128,14 @@ const sameRows = (a: RecordRow[], b: RecordRow[]) =>
  */
 export function DataTable<T>(props: DataTableProps<T>) {
   // Never carry a previous configuration's local preferences into another.
-  const advanced = props.advanced ?? !!props.storageKey;
+  const advanced = props.advanced ?? false;
   return (
     <TableView
       key={JSON.stringify([
         advanced,
-        props.storageKey,
+        advanced ? props.storageKey : null,
+        props.pageSize,
+        props.defaultSort?.id, props.defaultSort?.desc,
         props.columns.map((c) => c.label),
       ])}
       {...props}
@@ -129,8 +144,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
   );
 }
 
-function LinkedRow({ linkKey, children }: { linkKey?: string; children: ReactNode }) {
-  return <TableRow {...useLinkedRow(linkKey)}>{children}</TableRow>;
+function LinkedRow({ linkKey, selected, list, children }: {
+  linkKey?: string; selected: boolean; list: boolean; children: ReactNode;
+}) {
+  const props = {
+    ...useLinkedRow(linkKey),
+    "data-state": selected ? "selected" : undefined,
+    "aria-current": selected || undefined,
+  };
+  return list ? <li {...props}>{children}</li> : <TableRow {...props}>{children}</TableRow>;
 }
 
 function TableView<T>({
@@ -140,7 +162,7 @@ function TableView<T>({
   rowKey,
   linkKey,
   storageKey,
-  advanced,
+  advanced, pageSize, defaultSort, filterKey, selectedKey,
   columnControls = true,
   filters, featureOptions, onReset, optionsChanged, onClearFilters,
   totalRows = rows.length, compactOrder, concealed: concealedProp,
@@ -150,31 +172,45 @@ function TableView<T>({
   onFilteredKeys,
 }: DataTableProps<T>) {
   const concealed = useConcealed(concealedProp);
+  const identifier = columns.find(c => c.priority === "identifier")?.label;
+  const id = useId();
+  const records = useContext(Records);
+  const release = records?.release;
+  const active = records?.current?.register?.id === id ? records.current : undefined;
+  const selection = active?.register?.row ?? selectedKey;
   const tools = advanced && columnControls;
-  const optionsLabel = featureOptions ? "Table options" : "Columns & grouping";
+  const initialSize = pageSize && pageSize > 0 && Number.isInteger(pageSize) ? pageSize : 25;
+  const paged = !!advanced || pageSize !== undefined;
+  const columnLabel = featureOptions ? "Table options" : "Columns & grouping";
   const ids = columns.map((c) => c.label);
-  const [defaults] = useState<Prefs>(() =>
-    advanced && storageKey
-      ? read(storageKey, ids)
-      : { visibility: {}, sizes: {}, pin: "" },
-  );
+  const [defaults] = useState<Prefs>(() => {
+    const prefs: Prefs = advanced && storageKey ? read(storageKey, ids) : { visibility: {}, sizes: {}, pin: "" };
+    if (identifier) delete prefs.visibility[identifier];
+    return prefs;
+  });
   const [visibility, setVisibility] = useState(defaults.visibility),
     [sizes, setSizes] = useState(defaults.sizes),
     [pin, setPin] = useState(defaults.pin);
+  const [initialSort] = useState<SortingState>(() =>
+    defaultSort && ids.includes(defaultSort.id) ? [{ id: defaultSort.id, desc: !!defaultSort.desc }] : []);
   const [query, filter] = useState(""),
     [group, groupBy] = useState(""),
-    [sort, sortBy] = useState<SortingState>([]);
+    [sort, sortBy] = useState(() => initialSort.filter(s => defaults.visibility[s.id] !== false));
   const customised = Boolean(group || pin || ids.some(id => visibility[id] === false || sizes[id] != null));
   const [widthColumn, selectWidthColumn] = useState("");
-  const [pagination, paginate] = useState({ pageIndex: 0, pageSize: 25 });
+  const [pagination, paginate] = useState({ pageIndex: 0, pageSize: initialSize });
+  const [comparison, compare] = useState(false);
+  useLayoutEffect(() => {
+    paginate(p => p.pageIndex ? { ...p, pageIndex: 0 } : p);
+  }, [filterKey]);
   const built = useMemo(
     () =>
-      rows.map((row, index) => ({
+      concealed ? [] : rows.map((row, index) => ({
         id: rowKey(row),
         index,
         values: columns.map((c) => tableValue(c.value(row))),
       })),
-    [rows, columns, rowKey],
+    [rows, columns, rowKey, concealed],
   );
   // Callers often pass fresh rows, columns and keys on each render. Keep the
   // previous data while its contents are unchanged. A change of visibility,
@@ -191,19 +227,39 @@ function TableView<T>({
   // Reserve room for the inspector action and size wide registers to the
   // reference workspace. Explicit user sizes still take precedence.
   const detailsWidth = onInspect ? 100 : 0;
-  const defaultWidth = Math.floor(
-    (1060 - detailsWidth) / Math.max(1, columns.length),
-  );
   const host = useRef<HTMLDivElement>(null);
-  const [compact, setCompact] = useState(false);
+  const [width, setWidth] = useState(Infinity);
+  const compact = width <= 510;
+  const compactFilters = !!identifier && compact && !!filters;
+  const optionsLabel = compactFilters ? "Filters" : columnLabel;
+  const available = identifier && !comparison ? Math.min(width, 1060) : 1060;
+  const defaultWidth = Math.floor((available - detailsWidth) / Math.max(1, columns.length));
   const coarse = compact || (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches);
-  const responsive = advanced && !concealed;
+  const responsive = (advanced || !!identifier) && !concealed;
+  const restoreSelection = useRef(false);
   useLayoutEffect(() => {
     if (!responsive || !host.current) return;
-    const observer = new ResizeObserver(([entry]) => setCompact(entry.contentRect.width <= 510));
+    function measure(width: number) {
+      // Hidden destinations are retained for Back. Keep their last useful size.
+      if (width <= 0) return;
+      const active = document.activeElement;
+      restoreSelection.current = !!active && !!host.current?.contains(active) &&
+        active.matches('[aria-current="true"] [data-record-preview]');
+      setWidth(Math.round(width));
+    }
+    measure(host.current.clientWidth);
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width));
     observer.observe(host.current);
     return () => observer.disconnect();
   }, [responsive]);
+  useLayoutEffect(() => {
+    if (restoreSelection.current && document.activeElement === document.body) {
+      const current = host.current?.querySelector<HTMLElement>('[aria-current="true"] [data-record-preview]');
+      current?.focus({ preventScroll: true });
+      current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+    restoreSelection.current = false;
+  }, [width]);
   // Rebuild column definitions only when their shape changes, building them
   // from that shape. Sorting reads the caller's latest comparison.
   const latest = useRef(columns);
@@ -257,7 +313,7 @@ function TableView<T>({
     onSortingChange: sortBy,
     enableSorting: sortable,
     onPaginationChange: paginate,
-    manualPagination: !advanced,
+    manualPagination: !paged,
     enableSortingRemoval: advanced,
     enableMultiSort: advanced,
     autoResetPageIndex: false,
@@ -286,22 +342,52 @@ function TableView<T>({
   }, [advanced, storageKey, visibility, sizes, pin, resizing]);
   const filtered = table.getFilteredRowModel().rows;
   const count = filtered.length;
-  const previous = useRef<string[]>([]);
+  const previous = useRef<string[]>(undefined);
   useLayoutEffect(() => {
-    if (!onFilteredKeys) return;
+    if (!onFilteredKeys || concealed) {
+      previous.current = undefined;
+      return;
+    }
     const keys = filtered.map(row => row.id);
-    if (previous.current.length === keys.length && keys.every((key,i) => previous.current[i] === key)) return;
+    const last = previous.current;
+    if (last?.length === keys.length && keys.every((key, i) => last[i] === key)) return;
     previous.current = keys;
     onFilteredKeys(keys);
-  }, [filtered, onFilteredKeys]);
+  }, [filtered, onFilteredKeys, concealed]);
   const pages = table.getPageCount();
-  useEffect(() => {
-    if (pagination.pageIndex >= pages && pagination.pageIndex)
+  useLayoutEffect(() => {
+    if (!concealed && pagination.pageIndex >= pages && pagination.pageIndex)
       paginate((p) => ({ ...p, pageIndex: Math.max(0, pages - 1) }));
-  }, [pages, pagination.pageIndex]);
-  const dirty = customised || optionsChanged || query || sort.length || onClearFilters ||
-    pagination.pageIndex || pagination.pageSize !== 25;
+  }, [pages, pagination.pageIndex, concealed]);
+  const sortChanged = sort.length !== initialSort.length ||
+    sort.some((entry, i) => entry.id !== initialSort[i].id || entry.desc !== initialSort[i].desc);
+  const dirty = customised || optionsChanged || query || onClearFilters || comparison ||
+    sortChanged || pagination.pageIndex || pagination.pageSize !== initialSize;
   const visible = table.getVisibleLeafColumns();
+  const partial = !!identifier && !group && width < Math.max(700, visible.length * 125 + detailsWidth);
+  const inline = partial && !comparison;
+  const list = inline && compact;
+  const priority = (key: string) => columns[ids.indexOf(key)].priority ?? "detail";
+  const displaced = inline ? visible.filter(c => priority(c.id) === "detail") : [];
+  const shown = visible.filter(c => !displaced.includes(c));
+  const displayed = table.getRowModel().rows;
+  function focusFilter() {
+    const control = host.current?.querySelector<HTMLElement>('input[type="search"],button:enabled');
+    (control ?? host.current)?.focus({ preventScroll: true });
+  }
+  useLayoutEffect(() => () => release?.(id), [release, id]);
+  useLayoutEffect(() => {
+    // Only the table that opened this evidence can revoke it. A detached
+    // preview has no anchor, but a dock may compare records across pages.
+    const key = active?.register?.row;
+    if (key == null) return;
+    if (concealed || !(active?.mode === "preview" ? displayed : filtered).some(r => r.id === key)) {
+      release?.(id);
+      if (!concealed) queueMicrotask(() => {
+        if (document.activeElement === document.body) focusFilter();
+      });
+    }
+  }, [active, concealed, displayed, filtered, id, release]);
   // Let one descriptive column absorb extra width before expanding numeric columns.
   const flexibleColumn = visible.find(c => !columns[ids.indexOf(c.id)].numeric && sizes[c.id] == null);
   const sizing = visible.find((c) => c.id === widthColumn) ?? visible[0];
@@ -314,20 +400,247 @@ function TableView<T>({
   const first = () => table.setPageIndex(0);
   function reset() {
     onReset?.();
+    if (onClearFilters !== onReset) onClearFilters?.();
+    compare(false);
     setVisibility({});
     setSizes({});
     selectWidthColumn("");
     setPin("");
     filter("");
     groupBy("");
-    sortBy([]);
+    sortBy(initialSort);
     table.resetExpanded();
-    paginate({ pageIndex: 0, pageSize: 25 });
+    paginate({ pageIndex: 0, pageSize: initialSize });
   }
   if (concealed) return null;
+  function cell(r: Row<RecordRow>, key: string) {
+    const col = columns[ids.indexOf(key)];
+    const value = r.getValue<Cell>(key);
+    const row = rows[r.original.index];
+    if (r.getIsGrouped()) {
+      if (key === group)
+        return (
+          <Action type="button" aria-expanded={r.getIsExpanded()} onClick={r.getToggleExpandedHandler()}>
+            {value ?? "Unknown"} ({r.subRows.length})
+          </Action>
+        );
+      if (!col.sum) return "—";
+      if (typeof value !== "number" || !Number.isFinite(value)) return "Incomplete";
+      return <>Σ {col.aggregateFormat ? col.aggregateFormat(value) : col.format ? col.format(value, row) : value}</>;
+    }
+    if (value == null) return <><span aria-hidden="true">—</span><span className="sr-only">Not recorded</span></>;
+    const content = col.format ? col.format(value, row) : value;
+    if (key !== identifier) return content;
+    return (
+      <RegisterOriginContext.Provider value={{ id, row: r.id, inline }}>
+        {content}
+      </RegisterOriginContext.Provider>
+    );
+  }
+
+  function renderRow(r: Row<RecordRow>) {
+    const row = rows[r.original.index];
+    const selected = !r.getIsGrouped() && r.id === selection;
+    const detail = inline && active?.mode === "preview" && active.register?.row === r.id && (
+      <InlineRecord>
+        {!!displaced.length && <KeyValueList rows={displaced.map(c => [c.id, cell(r, c.id)])} />}
+      </InlineRecord>
+    );
+    const inspect = onInspect && !r.getIsGrouped() && (
+      <Action emphasis="text" onClick={() => onInspect(row)}>Inspect</Action>
+    );
+    const rowProps = {
+      selected, list, linkKey: r.getIsGrouped() ? undefined : linkKey?.(row),
+    };
+    if (list && identifier) {
+      const fields = (kind: "secondary" | "primary") =>
+        shown.filter(c => priority(c.id) === kind).map(c => (
+          <div key={c.id} className="m-task-field">
+            <span>{c.id} </span>{cell(r, c.id)}
+          </div>
+        ));
+      return (
+        <LinkedRow key={r.id} {...rowProps}>
+          <div className="m-task-line">
+            <div>
+              {cell(r, identifier)}
+              {fields("secondary")}
+            </div>
+            <div>
+              {fields("primary")}
+              {inspect}
+            </div>
+          </div>
+          {detail}
+        </LinkedRow>
+      );
+    }
+    return (
+      <Fragment key={r.id}>
+        <LinkedRow {...rowProps}>
+          {shown.map(c => {
+            const col = columns[ids.indexOf(c.id)];
+            return (
+              <TableCell key={c.id} data-pin={!inline && pin === c.id}
+                data-num={col.numeric} data-number={col.numeric}>
+                {cell(r, c.id)}
+              </TableCell>
+            );
+          })}
+          {onInspect && <TableCell>{inspect}</TableCell>}
+        </LinkedRow>
+        {detail && (
+          <TableRow className="m-register-detail">
+            <TableCell colSpan={shown.length + Number(!!onInspect)}>{detail}</TableCell>
+          </TableRow>
+        )}
+      </Fragment>
+    );
+  }
+  const columnTools = (
+    <>
+      {featureOptions}
+      {tools && <>
+      <div className="m-col-list">
+        {table.getAllLeafColumns().map((c) => (
+          <label key={c.id} className="m-col-item">
+            <Checkbox
+              aria-label={c.id}
+              checked={c.getIsVisible()}
+              disabled={c.id === identifier || (c.getIsVisible() && visible.length === 1)}
+              onCheckedChange={() => {
+                if (pin === c.id) setPin("");
+                if (group === c.id) groupBy("");
+                sortBy((s) => s.filter((x) => x.id !== c.id));
+                c.toggleVisibility();
+                first();
+              }}
+            />
+            <span>{c.id}</span>
+          </label>
+        ))}
+      </div>
+      <div className="m-col-controls">
+        <label>
+          <span>Pin column</span>
+          <Picker
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+          >
+            <option value="">None</option>
+            {visible.map((c) => (
+              <option key={c.id}>{c.id}</option>
+            ))}
+          </Picker>
+        </label>
+        <label>
+          <span>Group by</span>
+          <Picker
+            value={group}
+            onChange={(e) => {
+              groupBy(e.target.value);
+              table.resetExpanded();
+              first();
+            }}
+          >
+            <option value="">None</option>
+            {visible
+              .filter((c) => !columns[ids.indexOf(c.id)].numeric)
+              .map((c) => (
+                <option key={c.id}>{c.id}</option>
+              ))}
+          </Picker>
+        </label>
+        {sizing && (
+          <>
+            <label>
+              <span>Column width</span>
+              <Picker
+                value={sizing.id}
+                onChange={(e) => selectWidthColumn(e.target.value)}
+              >
+                {visible.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.id}
+                  </option>
+                ))}
+              </Picker>
+            </label>
+            <div className="m-column-width-actions">
+              <HelpTip label="Narrower" delay={400}>
+                <Button className="m-icon-only" aria-label="Narrower"
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={sizing.getSize() <= 100}
+                  onClick={() =>
+                    adjustWidth(sizing.id, sizing.getSize() - 10)
+                  }
+                >
+                  <Minus aria-hidden="true" />
+                </Button>
+              </HelpTip>
+              <output>{sizing.getSize()}px</output>
+              <HelpTip label="Wider" delay={400}>
+                <Button className="m-icon-only" aria-label="Wider"
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  disabled={sizing.getSize() >= 520}
+                  onClick={() =>
+                    adjustWidth(sizing.id, sizing.getSize() + 10)
+                  }
+                >
+                  <Plus aria-hidden="true" />
+                </Button>
+              </HelpTip>
+              <HelpTip label="Reset width" delay={400}>
+                <Button className="m-icon-only" aria-label="Reset width"
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => sizing.resetSize()}
+                >
+                  <RotateCcw aria-hidden="true" />
+                </Button>
+              </HelpTip>
+            </div>
+          </>
+        )}
+      </div>
+      </>}
+    </>
+  );
+  const sortPicker = sortable && (list || (inline && sort.some(s => priority(s.id) === "detail"))) && (
+    <label className="m-task-sort">
+      Sort
+      <Picker
+        value={sort[0] ? JSON.stringify([sort[0].id, sort[0].desc]) : ""}
+        onChange={(event) => {
+          const [id, desc] = JSON.parse(event.target.value || "[]");
+          sortBy(id ? [{ id, desc }] : []);
+          first();
+        }}
+      >
+        <option value="">Original order</option>
+        {visible.flatMap(c => [false, true].map(desc => (
+          <option key={JSON.stringify([c.id, desc])} value={JSON.stringify([c.id, desc])}>
+            {c.id} {desc ? "descending" : "ascending"}
+          </option>
+        )))}
+      </Picker>
+    </label>
+  );
+  const results = (
+    <Badge variant="secondary" role="status">
+      {count === totalRows ? count : count + " of " + totalRows} {totalRows === 1 ? "record" : "records"}
+    </Badge>
+  );
   return (
-    <div ref={host} className={advanced ? "m-analysis" : "m-table"}>
-      {(tools || searchable || !!group || filters || featureOptions || onReset) && (
+    <div ref={host} className={advanced ? "m-analysis" : "m-table"}
+      data-register={identifier ? list ? "list" : inline ? "split" : "table" : undefined}
+      tabIndex={identifier ? -1 : undefined}>
+      {(identifier || tools || searchable || !!group || filters || featureOptions || onReset) && (
         <div
           className={advanced ? "m-options m-analysis-toolbar" : "m-table-bar"}
         >
@@ -344,7 +657,8 @@ function TableView<T>({
               />
             </div>
           )}
-          {filters}
+          {!compactFilters && filters}
+          {!list && sortPicker}
           {group && (
             <Button type="button" variant="ghost" className="m-group-chip" size="sm"
               aria-label={"Clear grouping by " + group}
@@ -357,12 +671,22 @@ function TableView<T>({
               Grouped by {group} <X aria-hidden="true" />
             </Button>
           )}
-          <Badge variant="secondary" role="status">
-            {count === totalRows ? count : count + " of " + totalRows} {totalRows === 1 ? "record" : "records"}
-          </Badge>
-          {(tools || featureOptions || onReset) && (
+          {!list && results}
+          {(identifier || tools || featureOptions || onReset || onClearFilters) && (
             <div className="m-context-actions">
-              {(tools || featureOptions) && <PopoverPanel
+              {partial && (
+                <HelpTip label={comparison ? "Show priority fields" : "Show full table"} delay={400}>
+                  <Button type="button" variant="ghost" className="m-icon-only"
+                    aria-label="Show full table" aria-pressed={comparison}
+                    onClick={() => {
+                      if (active?.mode === "preview") release?.(id);
+                      compare(!comparison);
+                    }}>
+                    <Table2 aria-hidden="true" />
+                  </Button>
+                </HelpTip>
+              )}
+              {(tools || featureOptions || compactFilters) && <PopoverPanel
                 closable
                 title={optionsLabel}
                 triggerHint={optionsLabel}
@@ -370,126 +694,20 @@ function TableView<T>({
                   sortable && !coarse &&
                     "Shift-click headings to sort by multiple columns.",
                   tools && !coarse && "Focus a column divider and use Left or Right to resize.",
-                  storageKey && "Only column preferences are saved.",
+                  advanced && storageKey && "Only column preferences are saved.",
                 ]
                   .filter(Boolean)
                   .join(" ")}
                 trigger={
-                  <Button type="button" variant="ghost" size="sm" className="m-icon-only" data-customised={customised || undefined} aria-label={optionsLabel}>
+                  <Button type="button" variant="ghost" size="sm" className="m-icon-only" data-customised={customised || (compactFilters && !!onClearFilters) || undefined} aria-label={optionsLabel}>
                     <SlidersHorizontal aria-hidden="true" />
                   </Button>
                 }
               >
-                {featureOptions}
-                {tools && <>
-                <div className="m-col-list">
-                  {table.getAllLeafColumns().map((c) => (
-                    <label key={c.id} className="m-col-item">
-                      <Checkbox
-                        aria-label={c.id}
-                        checked={c.getIsVisible()}
-                        disabled={c.getIsVisible() && visible.length === 1}
-                        onCheckedChange={() => {
-                          if (pin === c.id) setPin("");
-                          if (group === c.id) groupBy("");
-                          sortBy((s) => s.filter((x) => x.id !== c.id));
-                          c.toggleVisibility();
-                          first();
-                        }}
-                      />
-                      <span>{c.id}</span>
-                    </label>
-                  ))}
-                </div>
-                <div className="m-col-controls">
-                  <label>
-                    <span>Pin column</span>
-                    <Picker
-                      value={pin}
-                      onChange={(e) => setPin(e.target.value)}
-                    >
-                      <option value="">None</option>
-                      {visible.map((c) => (
-                        <option key={c.id}>{c.id}</option>
-                      ))}
-                    </Picker>
-                  </label>
-                  <label>
-                    <span>Group by</span>
-                    <Picker
-                      value={group}
-                      onChange={(e) => {
-                        groupBy(e.target.value);
-                        table.resetExpanded();
-                        first();
-                      }}
-                    >
-                      <option value="">None</option>
-                      {visible
-                        .filter((c) => !columns[ids.indexOf(c.id)].numeric)
-                        .map((c) => (
-                          <option key={c.id}>{c.id}</option>
-                        ))}
-                    </Picker>
-                  </label>
-                  {sizing && (
-                    <>
-                      <label>
-                        <span>Column width</span>
-                        <Picker
-                          value={sizing.id}
-                          onChange={(e) => selectWidthColumn(e.target.value)}
-                        >
-                          {visible.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.id}
-                            </option>
-                          ))}
-                        </Picker>
-                      </label>
-                      <div className="m-column-width-actions">
-                        <HelpTip label="Narrower" delay={400}>
-                          <Button className="m-icon-only" aria-label="Narrower"
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            disabled={sizing.getSize() <= 100}
-                            onClick={() =>
-                              adjustWidth(sizing.id, sizing.getSize() - 10)
-                            }
-                          >
-                            <Minus aria-hidden="true" />
-                          </Button>
-                        </HelpTip>
-                        <output>{sizing.getSize()}px</output>
-                        <HelpTip label="Wider" delay={400}>
-                          <Button className="m-icon-only" aria-label="Wider"
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            disabled={sizing.getSize() >= 520}
-                            onClick={() =>
-                              adjustWidth(sizing.id, sizing.getSize() + 10)
-                            }
-                          >
-                            <Plus aria-hidden="true" />
-                          </Button>
-                        </HelpTip>
-                        <HelpTip label="Reset width" delay={400}>
-                          <Button className="m-icon-only" aria-label="Reset width"
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            onClick={() => sizing.resetSize()}
-                          >
-                            <RotateCcw aria-hidden="true" />
-                          </Button>
-                        </HelpTip>
-                      </div>
-                    </>
-                  )}
-                </div>
-                </>}
+                {compactFilters && <div className="m-register-filters">{filters}</div>}
+                {compactFilters && (tools || featureOptions)
+                  ? <Disclosure summary={columnLabel}>{columnTools}</Disclosure>
+                  : columnTools}
               </PopoverPanel>}
               <HelpTip label="Reset table" delay={400}>
                 <Button type="button" variant="ghost" size="sm" disabled={!dirty} onClick={reset} className="m-icon-only" aria-label="Reset table">
@@ -498,6 +716,7 @@ function TableView<T>({
               </HelpTip>
             </div>
           )}
+          {list && <div className="m-task-order">{sortPicker}{results}</div>}
         </div>
       )}
       {!count ? (
@@ -508,12 +727,14 @@ function TableView<T>({
                 filter("");
                 onClearFilters?.();
                 first();
+                focusFilter();
               }}>Clear filters</Action>
             </>
           ) : "No records available."}
         </Feedback>
+      ) : list ? (
+        <ul className="m-task-list" aria-label={label}>{displayed.map(renderRow)}</ul>
       ) : (
-        <>
           <div
             ref={horizontalEdges} className="m-scroll"
             tabIndex={0}
@@ -523,7 +744,7 @@ function TableView<T>({
             <GridTable
               aria-label={label}
               style={
-                advanced
+                advanced && !inline
                   ? {
                       width:
                         visible.reduce((sum, c) => sum + c.getSize(), 0) +
@@ -536,7 +757,7 @@ function TableView<T>({
                 <TableRow>
                   {table
                     .getHeaderGroups()[0]
-                    .headers.map((h) => {
+                    .headers.filter(h => shown.includes(h.column)).map((h) => {
                       const c = h.column,
                         order = c.getIsSorted();
                       return (
@@ -547,8 +768,8 @@ function TableView<T>({
                           aria-sort={sortOrder(order)}
                           data-num={columns[ids.indexOf(c.id)].numeric}
                           data-number={columns[ids.indexOf(c.id)].numeric}
-                          style={advanced && c.id !== flexibleColumn?.id ? { width: c.getSize() } : undefined}
-                          data-pin={pin === c.id}
+                          style={advanced && !inline && c.id !== flexibleColumn?.id ? { width: c.getSize() } : undefined}
+                          data-pin={!inline && pin === c.id}
                         >
                           {sortable ? (
                             <SortAction
@@ -567,7 +788,7 @@ function TableView<T>({
                           ) : (
                             <span className="m-sort-static">{c.id}</span>
                           )}
-                          {tools && (
+                          {tools && !inline && (
                             <span
                               role="separator"
                               aria-orientation="vertical"
@@ -603,70 +824,17 @@ function TableView<T>({
                   )}
                 </TableRow>
               </TableHeader>
-              <TableBody>
-                {table.getRowModel().rows.map((r) => (
-                  <LinkedRow key={r.id} linkKey={r.getIsGrouped() || concealed ? undefined : linkKey?.(rows[r.original.index])}>
-                    {visible.map((c) => {
-                      const col = columns[ids.indexOf(c.id)],
-                        v = r.getValue<Cell>(c.id);
-                      return (
-                        <TableCell
-                          key={c.id}
-                          data-pin={pin === c.id}
-                          data-num={col.numeric}
-                          data-number={col.numeric}
-                        >
-                          {r.getIsGrouped() ? (
-                            c.id === group ? (
-                              <Action
-                                type="button"
-                                aria-expanded={r.getIsExpanded()}
-                                onClick={r.getToggleExpandedHandler()}
-                              >
-                                {v ?? "Unknown"} ({r.subRows.length})
-                              </Action>
-                            ) : !col.sum ? (
-                              "—"
-                            ) : typeof v !== "number" || !Number.isFinite(v) ? (
-                              "Incomplete"
-                            ) : (
-                              <>
-                                Σ{" "}
-                                {col.aggregateFormat
-                                  ? col.aggregateFormat(v)
-                                  : col.format
-                                    ? col.format(v, rows[r.original.index])
-                                    : v}
-                              </>
-                            )
-                          ) : v == null ? (
-                            "—"
-                          ) : col.format ? (
-                            col.format(v, rows[r.original.index])
-                          ) : (
-                            v
-                          )}
-                        </TableCell>
-                      );
-                    })}
-                    {onInspect && (
-                      <TableCell>
-                        {!r.getIsGrouped() && (
-                          <Action emphasis="text" onClick={() => onInspect(rows[r.original.index])}>
-                            Inspect
-                          </Action>
-                        )}
-                      </TableCell>
-                    )}
-                  </LinkedRow>
-                ))}
-              </TableBody>
+              <TableBody>{displayed.map(renderRow)}</TableBody>
             </GridTable>
           </div>
-        </>
       )}
-      {advanced && count > 0 && (
+      {paged && count > 0 && (advanced || pages > 1) && (
         <div className="m-options m-analysis-footer">
+          {identifier && !group && (
+            <span className="m-page-range">
+              {pagination.pageIndex * pagination.pageSize + 1}–{Math.min(count, (pagination.pageIndex + 1) * pagination.pageSize)} of {count}
+            </span>
+          )}
           <PageNav
             compact
             label={label + " pagination"}
@@ -674,19 +842,29 @@ function TableView<T>({
             totalPages={Math.max(1, pages)}
             previousLabel="Previous page"
             nextLabel="Next page"
-            onPageChange={(next) => table.setPageIndex(next)}
+            onPageChange={(next) => {
+              table.setPageIndex(next);
+              // A new page may be shorter, disabling the current pager button.
+              const origin = document.activeElement;
+              if (identifier) requestAnimationFrame(() => {
+                if (document.activeElement !== origin && document.activeElement !== document.body) return;
+                const first = host.current?.querySelector<HTMLElement>("[data-record-preview]");
+                first?.focus({ preventScroll: true });
+                first?.scrollIntoView({ block: "nearest", inline: "nearest" });
+              });
+            }}
           />
-          <label>
+          {advanced && <label>
             <span>Page size</span>
             <Picker
               value={pagination.pageSize}
               onChange={(e) => table.setPageSize(Number(e.target.value))}
             >
-              {[10, 25, 50, 100].map((n) => (
+              {[...new Set([10, 25, 50, 100, initialSize])].sort((a, b) => a - b).map((n) => (
                 <option key={n}>{n}</option>
               ))}
             </Picker>
-          </label>
+          </label>}
         </div>
       )}
     </div>

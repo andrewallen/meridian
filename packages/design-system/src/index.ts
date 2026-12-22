@@ -1,5 +1,5 @@
 import "./foundation.css";
-export { WorkspacePage, type WorkspacePageProps } from "./workspace-page";
+export { WorkspacePage, usePageHistory, ProgressSummary, FormGroup, FormActions, type WorkspacePageProps } from "./workspace-page";
 export { WorkspaceSettings } from "./workspace-settings";
 export { ApplicationFrame, PrivacyScope, useAppearance, usePrivacy } from "./appearance";
 export {
@@ -22,6 +22,8 @@ export {
 export {
   ExternalLink,
   DocumentView,
+  DocumentReader,
+  type DocumentSection,
   DiffView,
   type ExternalLinkProps,
   type DocumentLinkTarget,

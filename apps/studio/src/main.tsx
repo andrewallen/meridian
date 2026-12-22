@@ -19,6 +19,9 @@ import {
   ApplicationFrame,
   BrandMark,
   Button,
+  KeyValueList,
+  Status,
+  usePageHistory,
   useAppearance,
   usePrivacy,
   RecordWorkspace,
@@ -34,7 +37,9 @@ import {
   names,
   type Category,
 } from "./catalogue";
+import { GettingStarted } from "./getting-started";
 import { Example } from "./example";
+import { StationReturns, stationPages, stationPeriods, type StationPage } from "./station-returns";
 import { Finance, financeSections } from "./finance";
 
 const survey = [
@@ -49,18 +54,27 @@ const survey = [
   { id: "configuration", label: "Survey configuration", icon: <SlidersHorizontal /> },
 ];
 const finance = { id: "finance", label: "Observatory funding", icon: <PiggyBank /> };
+const equipment = {
+  id: "station-returns", label: stationPages["station-returns"], icon: <ClipboardList />,
+  aliases: "equipment checks partners overdue",
+};
 const examplePages = [
   { id: "survey", label: "Coastal survey", icon: <Gauge /> },
   finance,
 ];
-const places = [...survey, finance];
+const places = [...survey, finance, equipment];
+const exampleView = (section: string) =>
+  section === "finance" || section === equipment.id ? section : "survey";
+const exampleHash = (section: string) =>
+  section === "finance" || section === equipment.id ? section : "example";
 // Each view scrolls its own page.
 const pages: Record<string, string> = {
-  survey: "main.m-workspace-main:not(#finance)",
+  survey: "main#coastal-survey",
+  "station-returns": "main.m-workspace-main:not([hidden], #coastal-survey, #finance)",
   finance: "main.m-workspace-main#finance",
 };
 const pageOf = (view: string) => document.querySelector<HTMLElement>(pages[view] ?? "main.m-catalogue");
-const isExample = () => location.hash === "#example" || location.hash === "#finance";
+const isExample = () => ["#example", "#finance", "#station-returns"].includes(location.hash);
 const guidance: Record<Category, string> = {
   Foundations:
     "See how colour, type and spacing work together. Switch between light and dark mode to check the same colours against different surfaces.",
@@ -99,6 +113,11 @@ function Studio() {
   });
   const masked = privacy.masked;
   const [prefs, setPrefs] = useState(false);
+  const [intro, setIntro] = useState(location.hash === "#start");
+  function closeIntro() {
+    setIntro(false);
+    if (location.hash === "#start") window.history.replaceState(null, "", "#catalogue");
+  }
   const [example, setExample] = useState(isExample);
   // Preserve table, chart and form state only after the first survey visit.
   const [active, choose] = useState<Category>(
@@ -113,10 +132,20 @@ function Studio() {
           firstInGroup(link.group))
       : firstInGroup("Controls");
   });
-  const [section, setSection] = useState(location.hash === "#finance" ? "finance" : "summary");
+  const [section, setSection] = useState(location.hash === "#finance" ? "finance" : location.hash === "#station-returns" ? equipment.id : "summary");
+  const journey = usePageHistory(stationPages, "station-returns");
+  const [month, setMonth] = useState(stationPeriods[0]);
+  const previousMask = useRef(masked);
+  useLayoutEffect(() => {
+    if (previousMask.current !== masked) {
+      previousMask.current = masked;
+      journey.reset();
+    }
+  }, [masked, journey]);
   const [financeSection, setFinanceSection] = useState<string>(financeSections[0].id);
   const [labView, setLabView] = useState<{ name: string; token: number }>();
-  const view = !example ? active : section === "finance" ? "finance" : "survey";
+  const view = !example ? active : exampleView(section);
+  const equipmentOpen = view === equipment.id;
   const [visited, setVisited] = useState<string[]>([]);
   if (!visited.includes(view)) setVisited([...visited, view]);
   const [history, setHistory] = useState<Array<{example: boolean; active: Category; section: string; top: number}>>([]);
@@ -169,9 +198,11 @@ function Studio() {
   useEffect(() => {
     const route = () => {
       setPrefs(false);
+      setIntro(location.hash === "#start");
       setExample(isExample());
       if (location.hash === "#finance") setSection("finance");
-      else if (location.hash === "#example") setSection((s) => s === "finance" ? "summary" : s);
+      else if (location.hash === "#station-returns") setSection(equipment.id);
+      else if (location.hash === "#example") setSection(s => exampleView(s) !== "survey" ? "summary" : s);
       const link = catalogueLink();
       if (link) {
         choose(link.group);
@@ -192,8 +223,8 @@ function Studio() {
     }
     setPrefs(false);
     if (toExample === example) requestFocus({ id: "", from: view });
-    const hash = !toExample ? "catalogue" : (target ?? section) === "finance" ? "finance" : "example";
-    if (location.hash !== "#" + hash && (toExample !== example || hash === "finance" || view === "finance"))
+    const hash = !toExample ? "catalogue" : exampleHash(target ?? section);
+    if (location.hash !== "#" + hash && (toExample !== example || toExample))
       location.hash = hash;
     if (toExample !== example) setExample(toExample);
   }
@@ -210,8 +241,9 @@ function Studio() {
     go(true, id);
     setSection(id);
     if (id === "finance") setFinanceSection(financeSections[0].id);
+    if (id === equipment.id) journey.open("station-returns");
     if (viewName) setLabView((prev) => ({ name: viewName, token: (prev?.token ?? 0) + 1 }));
-    requestFocus({ id: id === "finance" ? "" : id, from: view });
+    requestFocus({ id: exampleView(id) === "survey" ? id : "", from: view });
   }
   function jumpFinance(id: string) {
     go(true, "finance");
@@ -256,6 +288,8 @@ function Studio() {
     if (focus) revealRef.current(focus);
   }, [focus]);
   const commands = [
+    { id: "start", label: "Build an app", aliases: "start setup install guide starter source notebook",
+      tag: "Meridian", sub: "Try the application or install the matching release", run: () => setIntro(true) },
     ...componentIndex.map(({ group, label, source, aliases }) => ({
       id: "component-" + label,
       label,
@@ -270,10 +304,10 @@ function Studio() {
       tag: "Catalogue",
       run: () => catalogue(group),
     })),
-    ...survey.map((item) => ({
+    ...[...survey, equipment].map((item) => ({
       ...item,
       tag: "Example",
-      aliases: "Moonlight Pier survey",
+      aliases: "Moonlight Pier survey " + ("aliases" in item ? item.aliases : ""),
       sub: "Moonlight Pier",
       run: () => jump(item.id),
     })),
@@ -288,9 +322,22 @@ function Studio() {
   const sidebar = example
     ? {
         label: "Observatory",
-        current: view === "finance" ? "finance" : "survey",
-        sections: [{ items: examplePages }],
-        onNavigate: (id: string) => (id === "finance" ? jump("finance") : jump("summary")),
+        current: equipmentOpen ? journey.current : view === "finance" ? "finance" : "survey",
+        sections: [
+          { items: examplePages },
+          { title: "Operations", collapsible: true, items: [{
+            ...equipment, children: masked ? [] : Object.entries(stationPages)
+              .filter(([id]) => id !== equipment.id).map(([id, label]) => ({ id, label })),
+          }] },
+        ],
+        onNavigate: (id: string) => {
+          if (!Object.hasOwn(stationPages, id)) return jump(id === "finance" ? "finance" : "summary");
+          if (!equipmentOpen) {
+            go(true, equipment.id);
+            setSection(equipment.id);
+          }
+          journey.open(id as StationPage);
+        },
       }
     : {
         label: "Components",
@@ -308,12 +355,12 @@ function Studio() {
   return (
     <ApplicationFrame layout="workspace" settings={settings}>
       <RecordWorkspace
-        scope={view}
+        scope={equipmentOpen ? view + "/" + journey.current + "/" + month : view}
         privacy={{
           ...privacy.control,
           title: masked ? "Show figures" : "Hide figures",
         }}
-        back={previous && {
+        back={equipmentOpen && journey.back ? journey.back : previous && {
           label: previous.example ? (places.find(item => item.id === previous.section)?.label ?? "Moonlight Pier") : previous.active,
           onClick: () => {
             setHistory(items => items.slice(0, -1));
@@ -321,9 +368,9 @@ function Studio() {
             setExample(previous.example);
             choose(previous.active);
             setSection(previous.section);
-            window.history.replaceState(null, "", !previous.example ? "#catalogue" : previous.section === "finance" ? "#finance" : "#example");
+            window.history.replaceState(null, "", !previous.example ? "#catalogue" : "#" + exampleHash(previous.section));
             requestAnimationFrame(() => {
-              const page = pageOf(!previous.example ? previous.active : previous.section === "finance" ? "finance" : "survey");
+              const page = pageOf(!previous.example ? previous.active : exampleView(previous.section));
               page?.scrollTo({top: previous.top, behavior: "instant"});
               page?.focus({preventScroll: true});
             });
@@ -346,7 +393,7 @@ function Studio() {
           </nav>
         }
         sidebar={sidebar}
-        indexContent={
+        indexContent={equipmentOpen ? null :
           <div className="m-nav-index">
             <h3>On this page</h3>
             {!example
@@ -391,15 +438,19 @@ function Studio() {
         dark={settings.dark}
         toggleTheme={settings.toggle}
         help={{
-          title: view === "finance" ? "Help · Observatory funding" : example ? "Help · Moonlight Pier" : "Help · " + active,
-          whyUse: view === "finance"
+          title: equipmentOpen ? "Help · Station returns" : view === "finance" ? "Help · Observatory funding" : example ? "Help · Moonlight Pier" : "Help · " + active,
+          whyUse: equipmentOpen ? "Review overdue equipment checks. Inspect Brook, read the field note and use Back to restore the filtered register." : view === "finance"
             ? "Trace how Moonlight Pier Coastal Trust funds fieldwork, holds reserves and models its twenty-year stewardship outlook. Every figure reconciles across all six ECharts views."
             : example
             ? "Explore the fictional Moonlight Pier Coastal Observatory annual review. Move across sampling, analysis, laboratory review, station coverage, fieldwork and observatory funding."
             : guidance[active],
           understanding: {
-            heading: view === "finance" ? "Reading the stewardship charts" : example ? "Reading the observatory review" : "Finding a component",
-            body: view === "finance"
+            heading: equipmentOpen ? "Following a return" : view === "finance" ? "Reading the stewardship charts" : example ? "Reading the observatory review" : "Finding a component",
+            body: equipmentOpen ? [
+              "Select Review overdue to narrow the register. Choose a station to see its status, lead and reporting deadline. On smaller screens, details open in the list.",
+              "View station opens the handover form. Saved notes appear in the field note for this station and period during this session. Reloading clears them.",
+              "Open the field note and find Logger faults. Follow the linked record and use Back to return to the same paragraph.",
+            ] : view === "finance"
               ? [
                   "Point at a mark for its value, or press Tab to reach a chart and use the arrow keys. Press Enter to drill into a reserve fund or filter the daily fieldwork calendar by spending category, and Backspace to go up a level. On the reserve history, + and − zoom in and out.",
                   "The table button shows exact figures. Open any row in the fund ledger for full stewardship notes. Hide figures removes every chart until you show them again.",
@@ -410,7 +461,8 @@ function Studio() {
                   "Select a month or station for a preview, then choose View details or Open in inspector. Jump to Observatory funding to see how grants and reserves support the same fieldwork year.",
                 ]
               : [
-                  "Every catalogue card names its underlying engine (such as Apache ECharts, Base UI, TanStack Table, react-markdown, jsdiff or Fuse.js) alongside its public Meridian export. Search by engine, component name, analytical interaction or task — try “Apache ECharts”, “Base UI”, “DocumentView”, “spakline” or “graph”.",
+                  "Open Defaults and usage under a question to compare the default with a recommended composition. Copy TSX gives you a complete example for a matching starter.",
+                  "Search by component, task or engine. Try “table”, “station returns”, “graph” or “Build an app”.",
                 ],
           },
           currentTab: example ? { label: places.find(item => item.id === section)?.label ?? "Survey", summary: view === "finance" ? "Moonlight Pier Coastal Trust · 2026" : "Moonlight Pier Observatory · 2026" } : undefined,
@@ -460,6 +512,7 @@ function Studio() {
           preferences={settings.values}
           masked={masked}
           active={active}
+          onStart={() => setIntro(true)}
           hidden={example}
           onActiveComponent={(label) => {
             if (spyActive()) setActiveComponent(label);
@@ -479,6 +532,12 @@ function Studio() {
             />
           </Activity>
         )}
+        {visited.includes(equipment.id) && (
+          <Activity mode={equipmentOpen ? "visible" : "hidden"}>
+            <StationReturns route={journey} masked={masked} period={month}
+              setPeriod={setMonth} goToSurvey={() => jump("summary")} />
+          </Activity>
+        )}
         {visited.includes("finance") && (
           <Activity mode={view === "finance" ? "visible" : "hidden"}>
             <Finance
@@ -490,9 +549,13 @@ function Studio() {
             />
           </Activity>
         )}
+        {intro && <GettingStarted close={closeIntro}
+          example={() => { closeIntro(); jump(equipment.id); }}
+          foundations={() => { closeIntro(); catalogue("Foundations"); }} />}
         {prefs && (
           <WorkspaceSettings
             settings={settings}
+            preview={<KeyValueList rows={[["Example return", <Status tone="ok">Received</Status>], ["Review", <Status tone="review">Pending</Status>]]} />}
             idle={idle}
             onIdleChange={setIdle}
             close={() => setPrefs(false)}

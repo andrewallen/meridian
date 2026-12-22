@@ -63,7 +63,7 @@ try {
     const button = (name, scope = page) =>
       scope.getByRole("button", { name, exact: true });
     const escape = () => page.keyboard.press("Escape");
-    const survey = page.locator("main.m-workspace-main");
+    const survey = page.locator("main#coastal-survey");
     await page.goto(
       new URL("../dist/index.html#example", import.meta.url).href,
     );
@@ -92,8 +92,8 @@ try {
       // Example matches Catalogue's exact sidebar model: headline pages on top,
       // and "On this page" sections in exact reading order underneath.
       assert.deepEqual(
-        await page.locator(".m-nav-scroll nav button").allTextContents(),
-        ["Coastal survey", "Observatory funding"],
+        await page.locator(".m-nav-scroll nav.sidebar .nav-btn").allTextContents(),
+        ["Coastal survey", "Observatory funding", "Station returns"],
       );
       assert.deepEqual(
         await page.locator(".m-nav-index button").allTextContents(),
@@ -352,11 +352,10 @@ try {
       await register.getByRole("searchbox").fill("MP-01-05");
       await button("Hide figures").click();
       assert.equal(await survey.locator("#register table:visible, #analysis .m-bars:visible").count(), 0);
-      // The open Monthly samples table stays open in its concealed form.
-      assert.deepEqual(
-        [...new Set(await survey.locator("#samples table tbody td:not(:first-child)").allInnerTexts())],
-        ["••••••"],
-      );
+      // Preserve the chosen view without exposing labels, table length or geometry.
+      await survey.getByText("Trend hidden while masking is on.").waitFor();
+      assert.equal(await survey.locator("#samples :is(table, .m-engine, .plot)").count(), 0);
+      assert.doesNotMatch(await survey.locator("#samples .trend").innerHTML(), /Jan|Feb|2026|\d+ samples/);
       await button("Show figures").click();
       await page.locator("#samples table").waitFor();
       assert.equal(await register.getByRole("searchbox").inputValue(), "MP-01-05");
@@ -455,8 +454,10 @@ try {
     await page.getByRole("tab", { name: "Data quality" }).click();
     await survey.getByRole("progressbar").waitFor();
     await button("Hide figures").click();
-    await button("Catalogue").click();
-    await button("Example").click();
+    for (const destination of ["Catalogue", "Example"]) {
+      if (await button("Open navigation").isVisible()) await button("Open navigation").click();
+      await button(destination).click();
+    }
     await button("Show figures").waitFor();
     assert.equal(
       await page

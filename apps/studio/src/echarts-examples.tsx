@@ -396,7 +396,6 @@ export function AnalyticalInteractionsGuide({
         Start from the analytical interaction the reader needs — Compare, Trace, Explain, Explore or Investigate — then choose a built-in Meridian ECharts component or adopt an ECharts option through EChart.
       </p>
       <ToggleChoice
-        className="m-gallery-options"
         label="Analytical interaction"
         options={analyticalInteractions.map((item) => item.label)}
         value={mode.label}
@@ -669,7 +668,6 @@ export function EChartsAdditions({ masked }: { masked: boolean }) {
       <ChartGroup
         heading={
           <ToggleChoice
-            className="m-gallery-options"
             label="EChart addition example"
             options={["Radar profile", "Turnaround boxplot", "Station network"]}
             value={specimen}
