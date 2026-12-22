@@ -89,10 +89,8 @@ try {
     // Offscreen navigation labels must never make the outer window scroll.
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight), page.viewportSize().height);
     if (width === 1440) {
-      const entries = await page
-        .locator(".m-nav-index button")
-        .allTextContents();
-      assert.deepEqual(entries.sort(), [...Object.values(coverage).flat(), ...household].sort());
+      // Example's sidebar stays focused on Observatory sections without leaking Catalogue's index.
+      assert.equal(await page.locator(".m-nav-index").count(), 0);
       for (const section of Object.keys(coverage))
         await page.locator(section).first().waitFor();
       await survey.locator(".m-reveal").first().waitFor();
@@ -453,6 +451,37 @@ try {
       await survey.evaluate((el) => el.scrollWidth > el.clientWidth + 1),
       false,
     );
+    if (width === 1440) {
+      // Verify all 48 Catalogue entries appear in their group's "On this page" index
+      // and every single card declares its engine/foundation provenance and public API.
+      await button("Show figures").click();
+      await button("Catalogue").click();
+      const entries = [];
+      for (const group of [
+        "Foundations",
+        "Controls",
+        "Information",
+        "Charts",
+        "Feedback",
+        "Layout and navigation",
+      ]) {
+        await page.locator(".m-nav-scroll nav").getByRole("button", { name: group, exact: true }).click();
+        const groupEntries = await page.locator(".m-nav-index button").allTextContents();
+        assert.ok(groupEntries.length > 0, group + " has On this page entries");
+        entries.push(...groupEntries);
+        const cards = page.locator("main.m-catalogue .m-specimens > div:visible");
+        const count = await cards.count();
+        assert.equal(count, groupEntries.length, group + " card count matches On this page");
+        for (let i = 0; i < count; i++) {
+          const card = cards.nth(i);
+          const source = (await card.locator(".m-specimen-source").innerText()).trim();
+          const api = (await card.locator(".m-specimen-api").innerText()).trim();
+          assert.ok(source.length > 0 && api.length > 0, group + " card " + i + " declares provenance");
+          if (group === "Charts") assert.match(source, /Apache ECharts/);
+        }
+      }
+      assert.deepEqual(entries.sort(), [...Object.values(coverage).flat(), ...household].sort());
+    }
     assert.deepEqual(errors, []);
     console.log(width, "Moonlight Pier passed");
     await page.close();

@@ -18,7 +18,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `BooleanField` | Standard | checked, disabled, kind, label, onChange | checked, disabled, kind, label, onChange | name |
 | `BrandMark` | Standard | ✓ | ✓ | className, kind |
 | `BreadcrumbTrail` | Standard | items | items | label |
-| `Button` | Standard | aria-expanded, aria-label, aria-live, aria-pressed, data-bookmark, data-save, disabled, emphasis, key, onClick, onPointerEnter | aria-label, aria-pressed, data-bookmark, disabled, emphasis, key, onClick, onPointerEnter | — |
+| `Button` | Standard | aria-current, aria-expanded, aria-label, aria-live, aria-pressed, data-bookmark, data-save, disabled, emphasis, key, onClick, onPointerEnter | aria-current, aria-label, aria-pressed, data-bookmark, disabled, emphasis, key, onClick, onPointerEnter | — |
 | `Chart` | Standard | concealed, height, key, … | days, formatAxis, formatVal, kind, label, onSelect, selected, series, year, … | — |
 | `ChartGroup` | Standard | heading | heading | — |
 | `CollapsibleSection` | Standard | count, defaultOpen, onOpenChange, open, quiet, subtitle, summary | onOpenChange, open, summary | className |

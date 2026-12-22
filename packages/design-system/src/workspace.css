@@ -1074,7 +1074,12 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .m-navigation-drawer dialog.side {
   margin: 0 auto 0 0;
 }
-.m-navigation-drawer .sidebar {
+.frame .m-navigation-drawer .sidebar {
+  position: static;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  background: none;
   padding: 0;
   border: 0;
 }
@@ -1279,7 +1284,8 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   overflow: auto;
   overscroll-behavior: contain;
 }
-.m-nav-scroll .sidebar {
+.frame .m-nav-scroll .sidebar {
+  position: static;
   padding: 8px;
   width: 100%;
   border: 0;
@@ -1393,7 +1399,8 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   background: var(--hover);
 }
 .frame .m-nav-pin button[aria-pressed="true"],
-.frame .m-nav-scroll .sidebar .nav-btn.active {
+.frame .m-nav-scroll .sidebar .nav-btn.active,
+.frame .m-nav-index button[aria-current="location"] {
   font-weight: 500;
   background: color-mix(in srgb, var(--ink) 6%, var(--rail-paper));
   color: var(--ink);
@@ -1417,7 +1424,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 }
 .frame .m-nav-scroll .sidebar .nav-btn:not(.active):hover,
 .frame .m-nav-pin button:not([aria-pressed="true"]):hover,
-.frame .m-nav-index button:hover {
+.frame .m-nav-index button:not([aria-current="location"]):hover {
   background: color-mix(in srgb, var(--ink) 4%, var(--rail-paper));
 }
 

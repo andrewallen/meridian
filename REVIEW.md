@@ -4,7 +4,7 @@ Review the Studio build matching your source snapshot. Open [Meridian Studio liv
 
 ## Scope
 
-The six catalogue groups cover 48 entries. The repository’s survey map pairs every entry with a working section or the shared shell, including the integrated Observatory funding chapter for Explorable chart. The catalogue isolates choices and frames charts by analytical interaction (**Compare**, **Trace**, **Explain**, **Explore**, **Investigate**). The observatory review applies them in one connected coastal narrative.
+The six catalogue groups cover 48 entries. Every catalogue card calls out its underlying engine or foundation (Apache ECharts, Base UI / shadcn Base Nova, TanStack Table, react-markdown, diff/jsdiff, Fuse.js, Lucide, native HTML dialog or Meridian composition) alongside its public `@meridian/design-system` exports. The repository’s survey map pairs every entry with a working section or the shared shell, including the integrated Observatory funding chapter for Explorable chart. The catalogue isolates choices and frames charts by analytical interaction (**Compare**, **Trace**, **Explain**, **Explore**, **Investigate**). The observatory review applies them in one connected coastal narrative — from April’s planned deck-inspection zero and June’s calibration protocol upgrade through October’s harbour storm and Trust funding reconciliation to 2027 cycle configuration.
 
 [The generated inventory](COVERAGE.md) covers the single public API. Check it for the current export count, classifications and directly exercised options.
 

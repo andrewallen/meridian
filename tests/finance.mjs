@@ -186,6 +186,11 @@ async function explored() {
   await page.getByRole("dialog", { name: "Endowment" }).waitFor();
   await page.keyboard.press("Escape");
 
+  // Left sidebar "On this page" jumps cleanly to funding sections and marks the active section.
+  assert.equal(await page.locator(".m-nav-index button").count(), 6);
+  await page.locator(".m-nav-index").getByRole("button", { name: "Go to Stewardship outlook", exact: true }).click();
+  await page.locator('.m-nav-index button[aria-current="location"]').filter({ hasText: "Stewardship outlook" }).waitFor();
+
   // Return to the survey and back without losing either page.
   const go = (name) => page.locator(".sidebar").getByRole("button", { name, exact: true }).click();
   await go("Sample analysis");

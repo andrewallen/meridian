@@ -271,3 +271,25 @@
   .m-panel-samples :is(.grid-2,.grid-4,.overview-pair) {grid-template-columns:minmax(0,1fr)}
 }
 .m-measures strong {font-weight:600}
+.m-specimen-origin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--m-compact-size);
+  line-height: 1.333;
+}
+.m-specimen-source {
+  color: var(--ink);
+  font-weight: 500;
+}
+.m-specimen-api {
+  font-family: var(--font-mono);
+  font-size: var(--m-compact-size);
+  font-weight: 400;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}

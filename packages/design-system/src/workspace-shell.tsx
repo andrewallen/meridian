@@ -120,13 +120,18 @@ export function WorkspaceSidebar<Id extends string>({
       'button[aria-current="page"]',
     );
     if (!el || !active) return;
-    // Scroll only the navigation pane, leaving the workspace's position intact.
+    // Scroll only the navigation pane minimally when the active item is out of
+    // view, and never yank away while the user is interacting with the index.
     const reveal = () => {
-      const top =
-        active.getBoundingClientRect().top - el.getBoundingClientRect().top;
-      const inset = el === nav.current ? 0 : 32;
-      if (top < inset || top + active.offsetHeight > el.clientHeight - inset)
-        el.scrollTop += top - el.clientHeight / 2;
+      if (document.activeElement?.closest(".m-nav-index")) return;
+      const box = el.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      const top = item.top - box.top;
+      const bottom = item.bottom - box.top;
+      const inset = el === nav.current ? 0 : 24;
+      if (top < inset) el.scrollTop += top - inset;
+      else if (bottom > el.clientHeight - inset)
+        el.scrollTop += bottom - (el.clientHeight - inset);
     };
     reveal();
     const observer = new ResizeObserver(reveal);

@@ -220,6 +220,10 @@ try {
   await search.fill("graph");
   const topGraph = await page.getByRole("option").first().innerText();
   assert.match(topGraph, /Additional ECharts|Relationship diagram/);
+  await search.fill("TanStack Table");
+  await page.getByRole("option", { name: /Table/ }).first().waitFor();
+  await search.fill("Apache ECharts");
+  await page.getByRole("option", { name: /Apache ECharts/ }).first().waitFor();
   await search.fill("DocumentView");
   await page.getByRole("option", { name: /Document/ }).first().waitFor();
   await search.fill("ExternalLink");
@@ -408,6 +412,8 @@ try {
   await press("Escape");
   await page.waitForFunction(el => el === document.activeElement, await action("Project completed").elementHandle());
   const docEntry = page.locator("#component-Document");
+  await page.locator(".m-nav-index").getByRole("button", { name: "Go to Document", exact: true }).click();
+  await page.locator('.m-nav-index button[aria-current="location"]').filter({ hasText: "Document" }).waitFor();
   await docEntry.getByText("Verify tide gauge calibration").waitFor();
   // Safe in-document GFM footnote link does not clobber Studio hash routing.
   const hashBeforeFootnote = await page.evaluate(() => location.hash);

@@ -519,6 +519,15 @@ export function WorkspaceNavigation<Id extends string>({
                 sidebar.onNavigate(id);
               }}
             />
+            {indexContent && (
+              <div
+                onClick={(event) => {
+                  if ((event.target as HTMLElement).closest("button")) close();
+                }}
+              >
+                {indexContent}
+              </div>
+            )}
             <div className="m-nav-footer">{preferences}</div>
           </Modal>
         </div>

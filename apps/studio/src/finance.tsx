@@ -80,12 +80,23 @@ function fundRecord(row: (typeof fundLedger)[number], masked: boolean): RecordIt
   };
 }
 
+export const financeSections = [
+  { id: "finance-history", label: "Reserve history" },
+  { id: "finance-movement", label: "2026 movement" },
+  { id: "finance-flow", label: "Funding flow" },
+  { id: "finance-calendar", label: "Daily fieldwork" },
+  { id: "finance-composition", label: "Reserve holdings" },
+  { id: "finance-projection", label: "Stewardship outlook" },
+] as const;
+
 export function Finance({
   masked,
   onReturnSurvey,
+  onSection,
 }: {
   masked: boolean;
   onReturnSurvey?: () => void;
+  onSection?: (id: string) => void;
 }) {
   const [category, choose] = useState<string>();
   const [monthly, setMonthly] = useState(1800);
@@ -107,8 +118,22 @@ export function Finance({
         </Button>
       )}
       summary={masked
-          ? "Six Apache ECharts perspectives covering long-term observatory reserves, annual funding flows, daily field expenditure and twenty-year stewardship."
-          : "Totals agree arithmetically across all six views — linking ten-year reserve growth, annual grants and daily fieldwork spending. December's sensor recalibration invoice remains provisional and three October storm bank-feed days await reconciliation."}
+          ? "Six Apache ECharts perspectives covering ten-year observatory reserves, annual grant flows, daily field expenditure and twenty-year stewardship."
+          : "Moonlight Pier Coastal Trust funds the pier, Coastal Lab and field crews from research grants, partner station fees and endowment income. Totals reconcile arithmetically across all six Apache ECharts views — connecting ten-year reserve growth, 2026 funding flows, daily field spending and October’s storm deck repairs."}
+      onScroll={onSection ? (event) => {
+        const main = event.currentTarget;
+        const y = main.getBoundingClientRect().top + 96;
+        const atEnd =
+          main.scrollTop > 0 &&
+          main.scrollHeight - main.clientHeight - main.scrollTop < 2;
+        const sections = Array.from(
+          main.querySelectorAll<HTMLElement>(":scope > div[id][data-section]"),
+        );
+        const active = sections
+          .filter((section) => section.getBoundingClientRect().top <= y)
+          .pop();
+        onSection(atEnd ? "finance-projection" : (active?.id ?? "finance-history"));
+      } : undefined}
     >
       <MetricBand
         treatment="ruled"
@@ -155,18 +180,23 @@ export function Finance({
           ? "Operational repairs and bank-feed gaps align with the fieldwork timeline."
           : "October's storm damaged the pier deck (−£7,800) and interrupted the harbour bank feed for three days (12–14 October) — the same month Moonlight Pier missed its sample return."}
       </Notice>
+      <div data-section id="finance-history" tabIndex={-1}>
       <Panel title="Explore ten-year reserve history">
         <ChartGroup heading="How did the observatory reserve grow?">
           {!masked && <p>Drag the handles below the chart, or press + and −, to zoom into a shorter period. Numbered markers track major pier and lab milestones.</p>}
           <Chart {...financeCharts.History} />
         </ChartGroup>
       </Panel>
+      </div>
+      <div data-section id="finance-movement" tabIndex={-1}>
       <Panel title="Explain the 2026 movement">
         <ChartGroup heading="What changed reserves this year?">
           <p>{masked ? "Reserve additions, debt repayment, investment return and storm repairs." : "Endowment return added " + pounds(16800) + ", while grant transfers added " + pounds(21600) + " — more than offsetting October storm repairs."}</p>
           <Chart {...financeCharts.Movement} />
         </ChartGroup>
       </Panel>
+      </div>
+      <div data-section id="finance-flow" tabIndex={-1}>
       <Panel title="Trace funding into daily fieldwork">
         <ChartGroup heading="Where did 2026 funding go?">
           {!masked && <p>Choose any expenditure category to filter the daily fieldwork calendar below.</p>}
@@ -177,6 +207,8 @@ export function Finance({
           />
         </ChartGroup>
       </Panel>
+      </div>
+      <div data-section id="finance-calendar" tabIndex={-1}>
       <Panel title="Explore daily fieldwork spending">
         <ChartGroup heading="When did field spending occur?">
           <div className="m-context-heading">
@@ -199,6 +231,8 @@ export function Finance({
           />
         </ChartGroup>
       </Panel>
+      </div>
+      <div data-section id="finance-composition" tabIndex={-1}>
       <Panel title="Explore and inspect reserve holdings">
         <ChartGroup heading="What do reserves hold?">
           {!masked && <p>Select any block to drill down into sub-funds. Use the trail above the chart or Backspace to return.</p>}
@@ -242,6 +276,8 @@ export function Finance({
           />
         </div>
       </Panel>
+      </div>
+      <div data-section id="finance-projection" tabIndex={-1}>
       <Panel title="Explain twenty-year stewardship assumptions">
         <ChartGroup heading="Where could the reserve go?">
           {masked ? <p>An illustration based on steady yearly reserve transfers and return ranges.</p> : (
@@ -266,6 +302,21 @@ export function Finance({
           <p>Assumes annual returns of 1%, 4% or 7% before inflation. Real returns and storm maintenance costs vary from year to year.</p>
         </ChartGroup>
       </Panel>
+      </div>
+      {onReturnSurvey && (
+        <Notice
+          quiet
+          tone="info"
+          title="Part of the Moonlight Pier 2026 annual review"
+          action={
+            <Button emphasis="text" onClick={onReturnSurvey}>
+              Return to coastal survey
+            </Button>
+          }
+        >
+          Every operational figure in the survey — including April’s planned pier inspection, June’s calibration update and October’s storm outage — connects directly to the stewardship reserves and daily field expenditure above.
+        </Notice>
+      )}
     </WorkspacePage>
   );
 }

@@ -35,7 +35,7 @@ import {
   type Category,
 } from "./catalogue";
 import { Example } from "./example";
-import { Finance } from "./finance";
+import { Finance, financeSections } from "./finance";
 
 const surveyAnalysis = [
   { id: "summary", label: "Survey summary", icon: <Gauge /> },
@@ -107,7 +107,17 @@ function Studio() {
   const [active, choose] = useState<Category>(
     catalogueLink()?.group ?? "Controls",
   );
+  const firstInGroup = (group: Category) =>
+    componentIndex.find((item) => item.group === group)?.label ?? "";
+  const [activeComponent, setActiveComponent] = useState<string>(() => {
+    const link = catalogueLink();
+    return link
+      ? (componentIndex.find((item) => "component-" + item.label.replaceAll(" ", "-") === link.id)?.label ??
+          firstInGroup(link.group))
+      : firstInGroup("Controls");
+  });
   const [section, setSection] = useState(location.hash === "#finance" ? "finance" : "summary");
+  const [financeSection, setFinanceSection] = useState<string>(financeSections[0].id);
   const [labView, setLabView] = useState<{ name: string; token: number }>();
   const view = !example ? active : section === "finance" ? "finance" : "survey";
   const [visited, setVisited] = useState<string[]>([]);
@@ -115,6 +125,30 @@ function Studio() {
   const [history, setHistory] = useState<Array<{example: boolean; active: Category; section: string; top: number}>>([]);
   const previous = history.at(-1);
   const positions = useRef(new Map<string, number>());
+  const jumpLock = useRef<{ until: number; cleanup?: () => void }>({ until: 0 });
+  const lockScrollSpy = (page: HTMLElement | null) => {
+    jumpLock.current.cleanup?.();
+    const until = performance.now() + 750;
+    const release = () => {
+      jumpLock.current.until = 0;
+      jumpLock.current.cleanup?.();
+      jumpLock.current.cleanup = undefined;
+    };
+    const timer = window.setTimeout(release, 750);
+    const events = ["wheel", "pointerdown", "touchstart", "keydown"] as const;
+    for (const type of events)
+      page?.addEventListener(type, release, { passive: true, once: true });
+    page?.addEventListener("scrollend", release, { once: true });
+    jumpLock.current = {
+      until,
+      cleanup: () => {
+        window.clearTimeout(timer);
+        for (const type of events) page?.removeEventListener(type, release);
+        page?.removeEventListener("scrollend", release);
+      },
+    };
+  };
+  const spyActive = () => performance.now() >= jumpLock.current.until;
   const [focus, requestFocus] = useState<
     { id: string; from: string } | undefined
   >(() => {
@@ -131,6 +165,10 @@ function Studio() {
     page.addEventListener("scroll", remember, { passive: true });
     return () => page.removeEventListener("scroll", remember);
   }, [view]);
+  useLayoutEffect(() => {
+    document.querySelector<HTMLElement>(".m-nav-scroll")?.scrollTo({ top: 0 });
+  }, [example]);
+  useEffect(() => () => jumpLock.current.cleanup?.(), []);
   useEffect(() => {
     const route = () => {
       setPrefs(false);
@@ -140,6 +178,10 @@ function Studio() {
       const link = catalogueLink();
       if (link) {
         choose(link.group);
+        const match = componentIndex.find(
+          (item) => "component-" + item.label.replaceAll(" ", "-") === link.id,
+        );
+        setActiveComponent(match?.label ?? firstInGroup(link.group));
         requestFocus({ id: link.id, from: "" });
       }
     };
@@ -161,6 +203,7 @@ function Studio() {
   function catalogue(group: Category, title?: string) {
     go(false, title ?? group);
     choose(group);
+    setActiveComponent(title ?? firstInGroup(group));
     requestFocus({
       from: view,
       id: title ? "component-" + title.replaceAll(" ", "-") : "",
@@ -169,36 +212,57 @@ function Studio() {
   function jump(id: string, viewName?: string) {
     go(true, id);
     setSection(id);
+    if (id === "finance") setFinanceSection(financeSections[0].id);
     if (viewName) setLabView((prev) => ({ name: viewName, token: (prev?.token ?? 0) + 1 }));
     requestFocus({ id: id === "finance" ? "" : id, from: view });
+  }
+  function jumpFinance(id: string) {
+    go(true, "finance");
+    setSection("finance");
+    setFinanceSection(id);
+    requestFocus({ id, from: view });
   }
   // Act on each focus request once; a change of view alone does not re-run it.
   const revealRef = useRef((request: { id: string; from: string }) => {
     void request;
   });
   revealRef.current = (request) => {
-    const target = request.id
-      ? document.getElementById(request.id)
-      : pageOf(view);
-    if (!target) return;
-    const behavior =
+    const page = pageOf(view);
+    const target = request.id ? document.getElementById(request.id) : page;
+    if (!target || !page) return;
+    const behavior: ScrollBehavior =
       request.from === view &&
       !target.closest('[data-motion="Reduced"]') &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "smooth"
         : "instant";
-    if (!request.id || request.id === "summary")
-      pageOf(view)?.scrollTo({ top: 0, behavior });
-    else target.scrollIntoView({ block: "start", behavior });
+    lockScrollSpy(page);
+    if (!request.id || request.id === "summary") {
+      page.scrollTo({ top: 0, behavior });
+    } else {
+      const pad = parseFloat(getComputedStyle(page).scrollPaddingTop) || 36;
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      const offset = Math.max(pad, margin, 24);
+      const top = Math.max(
+        0,
+        page.scrollTop +
+          target.getBoundingClientRect().top -
+          page.getBoundingClientRect().top -
+          offset,
+      );
+      page.scrollTo({ top, behavior });
+    }
+    positions.current.set(view, Math.max(0, page.scrollTop));
     if (request.from) target.focus({ preventScroll: true });
   };
   useLayoutEffect(() => {
     if (focus) revealRef.current(focus);
   }, [focus]);
   const commands = [
-    ...componentIndex.map(({ group, label, aliases }) => ({
+    ...componentIndex.map(({ group, label, source, aliases }) => ({
       id: "component-" + label,
       label,
+      sub: source,
       tag: group,
       aliases,
       run: () => catalogue(group, label),
@@ -290,22 +354,41 @@ function Studio() {
         }
         sidebar={sidebar}
         indexContent={
-          <div className="m-nav-index">
-            <h3>Component index</h3>
-            {componentIndex.map(({ group, label }) => (
-              <Button
-                key={label}
-                aria-label={"Go to " + label}
-                onPointerEnter={(e) => {
-                  const el = e.currentTarget;
-                  el.title = el.scrollWidth > el.clientWidth ? label : "";
-                }}
-                onClick={() => catalogue(group, label)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
+          !example ? (
+            <div className="m-nav-index">
+              <h3>On this page</h3>
+              {componentIndex
+                .filter(({ group }) => group === active)
+                .map(({ group, label }) => (
+                  <Button
+                    key={label}
+                    aria-label={"Go to " + label}
+                    aria-current={activeComponent === label ? "location" : undefined}
+                    onPointerEnter={(e) => {
+                      const el = e.currentTarget;
+                      el.title = el.scrollWidth > el.clientWidth ? label : "";
+                    }}
+                    onClick={() => catalogue(group, label)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+            </div>
+          ) : view === "finance" ? (
+            <div className="m-nav-index">
+              <h3>On this page</h3>
+              {financeSections.map(({ id, label }) => (
+                <Button
+                  key={id}
+                  aria-label={"Go to " + label}
+                  aria-current={financeSection === id ? "location" : undefined}
+                  onClick={() => jumpFinance(id)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+          ) : undefined
         }
         commands={commands}
         dark={settings.dark}
@@ -330,7 +413,7 @@ function Studio() {
                   "Select a month or station for a preview, then choose View details or Open in inspector. Jump to Observatory funding to see how grants and reserves support the same fieldwork year.",
                 ]
               : [
-                  "Choose a group in the sidebar, or search by analytical interaction, exported component name, natural-language task or ECharts chart type. Search tolerates typos — try “DocumentView”, “spakline”, “graph” or “download”.",
+                  "Every catalogue card names its underlying engine (such as Apache ECharts, Base UI, TanStack Table, react-markdown, jsdiff or Fuse.js) alongside its public Meridian export. Search by engine, component name, analytical interaction or task — try “Apache ECharts”, “Base UI”, “DocumentView”, “spakline” or “graph”.",
                 ],
           },
           currentTab: example ? { label: places.find(item => item.id === section)?.label ?? "Survey", summary: view === "finance" ? "Moonlight Pier Coastal Trust · 2026" : "Moonlight Pier Observatory · 2026" } : undefined,
@@ -381,17 +464,33 @@ function Studio() {
           masked={masked}
           active={active}
           hidden={example}
+          onActiveComponent={(label) => {
+            if (spyActive()) setActiveComponent(label);
+          }}
           onJumpCatalogue={(title) => catalogue("Charts", title)}
           onJumpSurvey={jump}
         />
         {visited.includes("survey") && (
           <Activity mode={view === "survey" ? "visible" : "hidden"}>
-            <Example masked={masked} onSection={setSection} onJump={jump} requestedLabView={labView} />
+            <Example
+              masked={masked}
+              onSection={(next) => {
+                if (spyActive()) setSection(next);
+              }}
+              onJump={jump}
+              requestedLabView={labView}
+            />
           </Activity>
         )}
         {visited.includes("finance") && (
           <Activity mode={view === "finance" ? "visible" : "hidden"}>
-            <Finance masked={masked} onReturnSurvey={() => jump("summary")} />
+            <Finance
+              masked={masked}
+              onReturnSurvey={() => jump("summary")}
+              onSection={(next) => {
+                if (spyActive()) setFinanceSection(next);
+              }}
+            />
           </Activity>
         )}
         {prefs && (

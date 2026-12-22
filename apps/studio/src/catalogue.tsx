@@ -1471,15 +1471,82 @@ function Explorable({ masked }: { masked: boolean }) {
     </ChartGroup>
   );
 }
+const componentOrigin: Record<string, { source: string; api: string }> = {
+  // Foundations
+  Colour: { source: "Meridian CSS tokens", api: "meridian.css · useAppearance" },
+  Typography: { source: "Meridian CSS tokens", api: "meridian.css · system font scale" },
+  "Spacing and surfaces": { source: "Meridian CSS tokens", api: "meridian.css · density & surfaces" },
+  "Icons and motion": { source: "Lucide icons · Meridian CSS tokens", api: "lucide-react · motion tokens" },
+  // Controls
+  Button: { source: "Base UI Button · shadcn Base Nova", api: "Button · IconButton" },
+  "Checkbox, switch and radio": { source: "Base UI Checkbox, Switch & RadioGroup · shadcn Base Nova", api: "BooleanField · RadioField" },
+  "Segmented control": { source: "Base UI ToggleGroup · shadcn Base Nova", api: "ToggleChoice" },
+  Select: { source: "Base UI Select · shadcn Base Nova", api: "SelectMenu" },
+  "Text field": { source: "Base UI Field · shadcn Base Nova Input & Textarea", api: "FormField" },
+  Search: { source: "Base UI Input · Fuse.js · shadcn Base Nova InputGroup", api: "SearchInput · searchEntries" },
+  Slider: { source: "Base UI Slider · shadcn Base Nova", api: "RangeSlider" },
+  "Link and action menu": { source: "Base UI Menu · Meridian URL governance", api: "EntityLink · ExternalLink · Actions" },
+  // Information
+  Metric: { source: "Meridian composition", api: "MetricBand" },
+  "Key-value list": { source: "Meridian composition · Intl formatting", api: "KeyValueList · formatDate · formatNumber" },
+  Table: { source: "TanStack Table · shadcn Base Nova Table", api: "DataTable" },
+  Status: { source: "shadcn Base Nova Badge · Meridian tokens", api: "Status" },
+  Progress: { source: "Base UI Progress · shadcn Base Nova", api: "ProportionalBar" },
+  List: { source: "Meridian composition", api: "GroupedList" },
+  "Protected value": { source: "Meridian privacy control", api: "ProtectedField" },
+  Timeline: { source: "Meridian composition", api: "Timeline" },
+  Document: { source: "react-markdown · remark-gfm · diff (jsdiff)", api: "DocumentView · DiffView" },
+  // Charts (100% Apache ECharts)
+  "Analytical interactions": { source: "Apache ECharts · Interaction guide", api: "analyticalInteractions · echartsCatalog" },
+  "Line and area chart": { source: "Apache ECharts · Line & area", api: "Trend · Sparkline" },
+  "Bar chart": { source: "Apache ECharts · Bar", api: "ComparisonChart" },
+  "Linked views": { source: "Apache ECharts · TanStack Table · Meridian coordinator", api: "LinkedViews · Trend · ComparisonChart · DataTable" },
+  "Explorable chart": { source: "Apache ECharts · History, Waterfall, Sankey, Treemap, Calendar & Fan", api: "Chart" },
+  "Additional ECharts": { source: "Apache ECharts · Native tree-shakeable parts", api: "EChart · echarts* · registerEChartMap" },
+  "Waterfall chart": { source: "Apache ECharts · Signed stacked bar", api: "WaterfallChart" },
+  "Sankey diagram": { source: "Apache ECharts · Sankey", api: "SankeyDiagram" },
+  "Target bar": { source: "Apache ECharts · Bar & scatter", api: "TargetBar" },
+  "Scatter plot": { source: "Apache ECharts · Scatter & bubble", api: "ScatterPlot" },
+  Matrix: { source: "Apache ECharts · Heatmap", api: "Matrix" },
+  "Allocation bar": { source: "Apache ECharts · Stacked horizontal bar", api: "AllocationBar" },
+  "Range bar": { source: "Apache ECharts · Bar & scatter", api: "IntervalBar" },
+  "Relationship diagram": { source: "Apache ECharts · Graph", api: "RelationshipDiagram" },
+  // Feedback
+  Message: { source: "shadcn Base Nova Alert · Meridian tokens", api: "Notice" },
+  "Content state": { source: "Meridian composition", api: "Feedback" },
+  Notification: { source: "Base UI Toast · shadcn Base Nova", api: "notify" },
+  Disclosure: { source: "Base UI Collapsible · shadcn Base Nova", api: "CollapsibleSection" },
+  "Tooltip and popover": { source: "Base UI Tooltip & Popover · shadcn Base Nova", api: "HelpTip · PopoverPanel" },
+  // Layout and navigation
+  Workspace: { source: "Meridian shell · Native HTML dialog", api: "ApplicationFrame · RecordWorkspace · WorkspacePage · WorkspaceSettings" },
+  "Privacy state": { source: "Meridian privacy context", api: "PrivacyScope · usePrivacy" },
+  Overlays: { source: "Native HTML dialog · Base UI Popover", api: "Modal · RecordPreview · useRecords" },
+  "Sidebar and toolbar": { source: "Fuse.js · Base UI Input & Collapsible · Native HTML dialog", api: "WorkspaceSidebar · WorkspaceToolbar · CommandSearch · searchEntries" },
+  Tabs: { source: "Base UI Tabs · shadcn Base Nova", api: "SegmentedTabs" },
+  Breadcrumbs: { source: "shadcn Base Nova Breadcrumb", api: "BreadcrumbTrail" },
+  Pagination: { source: "shadcn Base Nova Pagination", api: "PageNav" },
+  Panel: { source: "shadcn Base Nova Card · Meridian grid", api: "Panel · WorkspaceGrid" },
+};
+
 const index = entries();
 export const componentIndex = names.flatMap((group) =>
-  index[group].map(([label, aliases]) => ({ group, label, aliases })),
+  index[group].map(([label, aliases]) => {
+    const origin = componentOrigin[label];
+    return {
+      group,
+      label,
+      source: origin?.source ?? "",
+      api: origin?.api ?? "",
+      aliases: [aliases, origin?.source, origin?.api].filter(Boolean).join(" "),
+    };
+  }),
 );
 export function Catalogue({
   active,
   hidden,
   masked,
   preferences,
+  onActiveComponent,
   onJumpCatalogue,
   onJumpSurvey,
 }: {
@@ -1487,6 +1554,7 @@ export function Catalogue({
   hidden: boolean;
   masked: boolean;
   preferences: StudioPreferences;
+  onActiveComponent?: (label: string) => void;
   onJumpCatalogue?: (title: string) => void;
   onJumpSurvey?: (section: string, labView?: string) => void;
 }) {
@@ -1498,23 +1566,66 @@ export function Catalogue({
   if (!hidden && !visited.includes(active)) setVisited([...visited, active]);
   if (!visited.length) return null;
   return (
-    <main className="m-catalogue" hidden={hidden} tabIndex={0}>
+    <main
+      className="m-catalogue"
+      hidden={hidden}
+      tabIndex={0}
+      onScroll={
+        onActiveComponent
+          ? (event) => {
+              const main = event.currentTarget;
+              const items = Array.from(
+                main.querySelectorAll<HTMLElement>(
+                  '.m-specimens > div[data-component]',
+                ),
+              ).filter((el) => el.offsetParent !== null);
+              if (!items.length) return;
+              const atEnd =
+                main.scrollTop > 0 &&
+                main.scrollHeight - main.clientHeight - main.scrollTop < 2;
+              if (atEnd) {
+                const last = items.at(-1)?.dataset.component;
+                if (last) onActiveComponent(last);
+                return;
+              }
+              const y = main.getBoundingClientRect().top + 96;
+              const current = items
+                .filter((el) => el.getBoundingClientRect().top <= y)
+                .pop();
+              const label =
+                current?.dataset.component ?? items[0]?.dataset.component;
+              if (label) onActiveComponent(label);
+            }
+          : undefined
+      }
+    >
       {visited.map(group => (
         <Activity key={group} mode={!hidden && group === active ? "visible" : "hidden"}>
           <h1>{group}</h1>
           <div className="m-specimens">
-          {specimens[group].map(([title, , example, wide]) => (
-            <div
-              key={title}
-              id={"component-" + title.replaceAll(" ", "-")}
-              tabIndex={-1}
-              data-wide={wide}
-            >
-              {group === "Charts" ? <ChartGroup heading={title}>
-                {example}
-              </ChartGroup> : <Panel title={title}>{example}</Panel>}
-            </div>
-          ))}
+          {specimens[group].map(([title, , example, wide]) => {
+            const origin = componentOrigin[title];
+            const provenance = origin && (
+              <div className="m-specimen-origin">
+                <span className="m-specimen-source">{origin.source}</span>
+                <code className="m-specimen-api">{origin.api}</code>
+              </div>
+            );
+            return (
+              <div
+                key={title}
+                id={"component-" + title.replaceAll(" ", "-")}
+                data-component={title}
+                tabIndex={-1}
+                data-wide={wide}
+              >
+                {group === "Charts" ? <ChartGroup heading={title}>
+                  {provenance}
+                  {example}
+                </ChartGroup> : <Panel title={title}>{provenance}{example}</Panel>}
+              </div>
+            );
+          })}
           </div>
         </Activity>
       ))}

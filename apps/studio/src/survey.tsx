@@ -180,7 +180,7 @@ function StationProtocol({
 
   const markdown = [
     `### ${site.name} · ${site.code}`,
-    `${site.method} Check the [station register](station-register) and [coastal handbook](https://example.org/coastal-protocol) before changing calibration intervals.`,
+    `${site.method}${site.code === "MP" ? " June’s revision raised routine pier sampling from 18 to 20 bottles per month (plus 4 spring-tide checks to meet the 24-sample monthly survey plan) and moved calibration to monthly." : ""} Check the [station register](station-register) and [coastal handbook](https://example.org/coastal-protocol) before changing calibration intervals.`,
     "",
     "- [x] Verify station code on handover sheet",
     "- [x] Confirm tide-gauge baseline",
@@ -188,7 +188,7 @@ function StationProtocol({
     "| Field | Setting |",
     "| --- | ---: |",
     `| Cadence | ${revision.cadence} |`,
-    `| Monthly target | ${masked ? "Masked" : revision.target} |`,
+    `| Routine target | ${masked ? "Masked" : revision.target} |`,
   ].join("\n");
 
   return (
@@ -261,8 +261,7 @@ export function Stations({ masked }: { masked: boolean }) {
     <Panel title="Monitoring stations">
       <div className="m-showcase-grid">
         <p>
-          Coastal lab partners share a collection protocol. Only Moonlight Pier
-          contributes to this survey.
+          Moonlight Pier supplies the primary survey register above, while Lantern Bay (sheltered breakwater) and West Beach (open shoreline) file companion coverage returns into the same Coastal Lab network.
         </p>
         <div className="m-showcase-row">
           <BreadcrumbTrail
@@ -521,8 +520,10 @@ export function Configuration() {
     <Panel title="Survey configuration">
       <div className="m-showcase-grid">
         <Notice tone="info" title="Next survey cycle">
-          Try a schedule for the next field season. Changes stay in this example
-          and no reminders are sent.
+          Apply lessons from the 2026 review — including monthly pre-deployment
+          calibration and post-storm handover checks — to configure the 2027
+          monitoring cycle. Changes stay in this example and no reminders are
+          sent.
         </Notice>
         <div className="m-form-group">
           <h3>Survey details</h3>

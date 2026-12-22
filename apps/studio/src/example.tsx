@@ -68,12 +68,12 @@ function reading(row: {
     details: (
       <p>
         {state === "Missing"
-          ? "No return was submitted for this month. A missing return is excluded from the total."
+          ? "A severe October harbour storm damaged the pier deck and prevented field submission. No return was submitted, so October is excluded from the total rather than counted as zero."
           : state === "Provisional"
-            ? "This count is provisional and may change when the survey log is finalised."
+            ? "Post-storm recovery batch awaiting final Coastal Lab sign-off before the 2026 survey log closes."
             : detail === "0 samples"
-              ? "The survey logged zero samples. This month counts as a reported return."
-              : "Each return counts the samples received during that month."}
+              ? "Planned spring deck inspection closed the pier during the April window. The crew logged a confirmed zero return, which counts as a reported month."
+              : "Verified monthly return counting water and sediment bottles delivered to Coastal Lab."}
       </p>
     ),
   };
@@ -225,8 +225,8 @@ export function Example({
           </>
         }
         summary={masked
-            ? "Annual coastal monitoring review covering monthly sampling, laboratory processing, station coverage and observatory funding. Figures are currently concealed."
-            : `${recorded.length} of ${rows.length} monthly returns logged ${formatNumber(total)} water and sediment samples (${Math.round((100 * total) / (rows.length * 24))}% of the ${formatNumber(rows.length * 24)}-sample plan). ${start === 0 ? "April recorded a storm-closed zero, " : ""}October remains outstanding after the harbour storm, and December’s ${counts[11]} samples await final laboratory sign-off.`}
+            ? "Annual coastal monitoring review covering monthly sampling, Coastal Lab processing, the three-station coastal network and Trust stewardship funding. Figures are currently concealed."
+            : `Moonlight Pier Coastal Observatory tracks water and seabed sediment along the East coast against a 24-sample monthly plan (${formatNumber(rows.length * 24)} for this period). Across ${recorded.length} of ${rows.length} returns, crews logged ${formatNumber(total)} samples (${Math.round((100 * total) / (rows.length * 24))}% of plan): ${start === 0 ? "April recorded a planned deck-inspection zero, " : ""}June tightened calibration protocols, October’s harbour storm left a missing return, and December’s ${counts[11]} catch-up samples await Coastal Lab sign-off.`}
         onScroll={(event) => {
           const main = event.currentTarget;
           // Below where a jump leaves a section: up to 36px each of scroll
@@ -375,14 +375,14 @@ export function Example({
             <Notice
               quiet
               tone="info"
-              title="Follow the 2026 review across five analytical views"
+              title="How the 2026 coastal year unfolded"
               action={
                 <Button emphasis="text" onClick={() => onJump("finance")}>
                   Explore funding & outlook
                 </Button>
               }
             >
-              Explore monthly trends below, compare materials and station profiles, explain the laboratory reconciliation, investigate linked returns, or trace how the Trust funded fieldwork and October storm repairs.
+              Follow one connected narrative down the page: monthly sampling trends (April’s planned inspection zero and October’s storm gap), year-on-year and material comparisons, Coastal Lab reconciliation and turnaround, individual returns and bottle records, the three-station coastal network with June’s protocol diff, fieldwork chronology, 2027 cycle configuration, and how the Trust funded fieldwork and October’s storm repairs.
             </Notice>
           )}
         </div>
@@ -390,7 +390,7 @@ export function Example({
           <ChartGroup heading="Monthly samples">
             {!masked && (
               <p>
-                Explore the monthly collection cadence across the selected period. Point at or step through any month to echo it across the comparison bars and return registers below.
+                Follow monthly bottle collections against the 24-sample plan. Point at or step through any month to echo it across the comparison bars and return registers below.
               </p>
             )}
             <Trend
@@ -406,8 +406,10 @@ export function Example({
             />
             {!masked && (
               <p>
-                {start === 0 ? "April recorded zero samples. " : ""}October has
-                no return.
+                {start === 0
+                  ? "April recorded a confirmed zero during pier deck inspection, before June’s protocol revision lifted summer yields. "
+                  : ""}
+                October has no return after the harbour storm — shown as a gap, never zero — followed by a November–December catch-up surge.
               </p>
             )}
           </ChartGroup>
@@ -416,7 +418,7 @@ export function Example({
           <Panel title="Sample analysis">
             {!masked && (
               <p>
-                Compare 2026 monthly collections against 2025, examine water and sediment mixes, and check collection windows within each month.
+                Compare 2026 collections against 2025, break each month into water and sediment bottles, check material shares, or inspect the days 6–20 tidal collection window.
               </p>
             )}
             <Analysis key={period} start={start} masked={masked} />
@@ -429,7 +431,7 @@ export function Example({
           <Panel title="Monthly returns">
             {!masked && (
               <p>
-                Investigate individual monthly submissions. Select any month to open a summary preview, full dialogue or docked inspector while keeping that month highlighted in the charts above.
+                Review every monthly submission in order — including April’s planned inspection zero, October’s missing storm month, and December’s provisional recovery batch. Select any month to open a summary preview, full dialogue or docked inspector while keeping it highlighted above.
               </p>
             )}
             <DataTable
@@ -540,7 +542,7 @@ export function Example({
             <ChartGroup heading="Moonlight Pier vs Lantern Bay · 2026 annual profile">
               {!masked && (
                 <p>
-                  Illustrative 2026 annual scores (0–100) comparing the two East coast stations across return completeness, tidal access, water clarity, lab speed and sample yield. Annual scores stay fixed across period filters.
+                  Illustrative 2026 annual scores (0–100) comparing Moonlight Pier’s year-round pier access against Lantern Bay’s tide-dependent breakwater across return completeness, tidal access, water clarity, lab speed and sample yield. Annual scores stay fixed across period filters.
                 </p>
               )}
               <StationProfileChart />
@@ -765,8 +767,7 @@ function Register({ start, masked }: { start: number; masked: boolean }) {
     <>
       {!masked && (
         <p>
-          One entry per sample received. The final two digits identify the
-          sample within its month.
+          Every individual water and sediment bottle collected at Moonlight Pier, grouped into Coastal Lab batches and linked by month to the charts above. The final two digits identify the bottle within its month.
         </p>
       )}
       <DataTable
@@ -848,23 +849,27 @@ function Fieldwork({ masked }: { masked: boolean }) {
     [
       "01-06",
       "Survey opened",
-      "The first collection window opened at Moonlight Pier.",
+      "The 2026 monitoring season opened at Moonlight Pier on a monthly tidal schedule.",
     ],
     [
       "04-20",
       masked ? "April return checked" : "No samples collected",
-      masked ? "The field sheet was checked." : "The April field sheet confirms a recorded zero.",
+      masked ? "The April field sheet was checked." : "Planned pier deck inspection closed sampling; the April field sheet confirmed a recorded zero.",
     ],
-    ["05-06", "Sampling resumed", "Field crews returned to the pier."],
+    [
+      "05-06",
+      "Sampling resumed",
+      "Field crews returned to Moonlight Pier ahead of June’s monthly calibration protocol update.",
+    ],
     [
       "10-31",
       "October return overdue",
-      "No field sheet was submitted. The month is excluded from the total.",
+      "The October harbour storm damaged the pier deck and prevented submission. Excluded from totals and linked to storm repairs in Observatory funding.",
     ],
     [
       "12-31",
       "December under review",
-      "The final return is provisional pending laboratory checks.",
+      "Post-storm catch-up batch is provisional pending final Coastal Lab verification.",
     ],
   ];
   return (

@@ -623,6 +623,11 @@ export function Processing({
   const records = useRecords();
   return (
     <Panel title="Laboratory review">
+      <p>
+        {masked
+          ? "Trace how collected bottles move through Coastal Lab across plan progress, reconciliation, material flow and turnaround."
+          : "Trace how Moonlight Pier’s collected bottles move through Coastal Lab: yield against the 24-sample monthly plan, reconciliation into accepted, retest and pending outcomes, material flow into lab benches, and turnaround against the three-day target."}
+      </p>
       <ChartGroup
           heading={
             <ToggleChoice
