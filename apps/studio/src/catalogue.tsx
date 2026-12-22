@@ -1175,7 +1175,7 @@ const entries = (
     ],
     [
       "Additional ECharts",
-      "echarts custom radar boxplot pie polar funnel graph sunburst candlestick parallel reference additions extend",
+      "echarts native radar boxplot pie polar funnel graph sunburst candlestick parallel reference additions extend",
       <EChartsAdditions masked={masked} />,
       true,
     ],
@@ -1231,7 +1231,7 @@ const entries = (
   "Layout and navigation": [
     [
       "Workspace",
-      "privacy hide figures show figures back search sidebar settings density theme dark mode appearance accent motion help about keyboard shortcuts",
+      "WorkspacePage WorkspaceSettings privacy hide figures show figures back search sidebar settings density theme dark mode appearance accent motion help about keyboard shortcuts",
       <>
         <p>Try the eye in the header or press Shift+M. It hides or shows sample figures here and in Moonlight Pier, switching charts to their concealed form.</p>
         <div className="m-record-summary">
@@ -1240,7 +1240,7 @@ const entries = (
             <span aria-live="polite">{masked ? "Masked" : "21 samples"}</span>
           </div>
         </div>
-        <p>Open Settings beside About to change these preferences.</p>
+        <p>Open Settings beside About to change these preferences. The shared WorkspaceSettings dialog also works in independent applications.</p>
         <KeyValueList rows={[
           ["Appearance", preferences?.theme],
           ["Density", preferences?.density],
@@ -1248,7 +1248,7 @@ const entries = (
           ["Motion", preferences?.motion],
         ]} />
         <WorkspaceGuide />
-        <p>Try Search to jump to a component, then use Back to return. Help follows the current section.</p>
+        <p>In Example, WorkspacePage puts the title and reporting period above the summary, analysis and register. Try Search to jump to a component, then use Back to return. Help follows the current section.</p>
       </>,
       true,
     ],

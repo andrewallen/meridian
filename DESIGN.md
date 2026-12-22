@@ -1,6 +1,6 @@
 # Meridian design contract
 
-Meridian 2.4.0
+Use the version and checksum of the matching [portable snapshot](PORTABLE.md).
 
 Meridian has one visual language. Choose the information, its order, the representation and the action. Let components handle spacing, hierarchy, responsive layout and interaction. Studio pairs a searchable component catalogue with one fictional coastal survey at Moonlight Pier.
 
@@ -78,7 +78,7 @@ The Studio Overlays demonstration at `#overlays` uses the May 2026 survey return
 
 Studio has six groups. Foundations shows shared visual decisions. Controls collects input and actions. Information covers values, records and status. Charts shows relationships in data. Feedback demonstrates messages and content states. Layout and navigation covers structure, orientation and inspection.
 
-Use the [core exports](packages/design-system/src/core.ts) for these tasks. Add a separate component only for a distinct interaction or representation that existing components cannot express cleanly. Keep the example and catalogue independent of application-specific data, checks and terminology. Each demonstration owns its state.
+Use the [public exports](COVERAGE.md) for these tasks. Add a separate component only for a distinct interaction or representation that existing components cannot express cleanly. Keep the example and catalogue independent of application-specific data, checks and terminology. Each demonstration owns its state.
 
 ## 01 · Ambition
 
@@ -120,7 +120,7 @@ Registers show persistent labels for search, state and category. Keep the match 
 
 ## 05 · Shell
 
-Use one page anatomy. Lead with the title and relevant actions, then scope, a summary if it helps, primary content and optional supporting evidence. Omit unused regions. Arrange peers in a grid. Give a chart or investigation the main column with related detail alongside. Keep the same typeface in a report and narrow its reading measure. Prefer open sections, reserving boundaries for distinct groups or tasks.
+Use the [application contract](PORTABLE.md#application-contract) and its interaction defaults. WorkspacePage owns the scroll region and header with scope, title and actions. Follow with a relevant summary, primary content and optional evidence. WorkspaceSettings owns shared preferences. Reuse these public components in the integrated example. Keep catalogue-only styling out of application pages. Omit unused regions. Arrange peers in a grid. Give a chart or investigation the main column with related detail alongside. Keep the same typeface in a report and narrow its reading measure. Prefer open sections, reserving boundaries for distinct groups or tasks.
 
 ### Application navigation
 
@@ -128,7 +128,7 @@ Use the [common navigation](#common-navigation) for new interfaces. Preserve per
 
 ## 06 · Priorities and evidence
 
-Surface problems affecting interpretation before dependent findings. Rank outstanding conditions by explainable impact and time. Group common causes and show the scope and date of each comparison. Distinguish build integrity, freshness, coverage, provenance and certainty. For hosts that audit data pipelines, see the [evidence and disclosure guidance](PORTABLE.md#evidence-and-disclosure).
+Surface problems affecting interpretation before dependent findings. Rank outstanding conditions by explainable impact and time. Group common causes and show the scope and date of each comparison. Distinguish build integrity, freshness, coverage, provenance and certainty. For hosts that audit data pipelines, see the [evidence and disclosure guidance](PORTABLE.md#state-visibility-and-disclosure).
 
 ## 07 · Connected exploration
 
@@ -136,7 +136,7 @@ One entity has one identity and multiple routes. Use descriptive contextual link
 
 ## 08 · Charts and comparisons
 
-Choose the chart by the analytical interaction — **Compare**, **Trace**, **Explain**, **Explore** or **Investigate** — rather than multiplying wrapper components for every chart type. Apache ECharts draws every catalogue chart and diagram in Meridian. Use `EChart` to adopt additional Apache ECharts options (such as radar, boxplot, polar, funnel, graph, sunburst or candlestick) while inheriting Meridian's tokens, single-tooltip coordination, keyboard reading, exact-value table and privacy concealment. Consult `analyticalInteractions` and `echartsCatalog` for the canonical mapping from analytical questions to built-in Meridian charts and ECharts additions.
+Choose the chart by the analytical interaction — **Compare**, **Trace**, **Explain**, **Explore** or **Investigate** — rather than multiplying wrapper components for every chart type. Use native Apache ECharts series for every chart and diagram. Compose bars, markers, labels and guides through ECharts options. Keep custom series, hand-drawn overlays and private engine layout APIs out of Meridian. Retain transparent HTML controls where they provide keyboard focus, larger touch targets or record inspection. Use `EChart` to adopt additional Apache ECharts options (such as radar, boxplot, polar, funnel, graph, sunburst or candlestick) while inheriting Meridian's tokens, single-tooltip coordination, keyboard reading, exact-value table and privacy concealment. Consult `analyticalInteractions` and `echartsCatalog` for the canonical mapping from analytical questions to built-in Meridian charts and ECharts additions.
 
 Lines show history, ranked bars compare categories, allocation shows composition and a reconciled waterfall explains movement. Distinguish goals, limits, ranges and qualitative guardrails. Label periods, units, assumptions and comparison bases. Direction of change and desirability are independent. Preserve negative values and gaps. Distinguish missing, zero, partial, projected and masked values. Provide exact accessible data subject to privacy. Reports separate findings, interpretation, method and evidence.
 
@@ -176,12 +176,12 @@ All presentation capabilities originate in Meridian, including one-consumer requ
 
 Test catalogue search, the integrated example, both themes, keyboard paths and reflow. Target a standalone Studio under 2 MiB with no external runtime requests. Verify consumer builds, disclosure, analytical reconciliation, empty and error states, offline use and accessibility separately before stable adoption.
 
-## Information standard · 1.4
+## Information standard
 
 Use the selection rules in PORTABLE.md and the implementation decisions in EVALUATION.md. Meridian owns the vocabulary for evidence, charts, data tables and disclosure. Keep experimental comparisons temporary. Adopt an improvement only when it serves a distinct need, then keep its regression test and retire the alternative. Studio provides the exploration surface. Consumer settings provide local appearance and build conformance.
 
-## Production foundation · 1.6
+## Production foundation
 
 Base Nova (`base-nova`) is the sole production style in `packages/design-system/src/ui` across identities. Record every template adaptation in `src/ui/provenance.json`. Keep alternate upstream specimens out of the supported catalogue.
 
-Follow the four steps in [Foundation ownership](AGENTS.md#foundation-ownership). Reuse a Meridian pattern, wrap a stock Base Nova component, then configure or extend an existing engine as needed. Reserve custom interaction or SVG code for requirements documented with a rationale in `src/foundation.tsx`. Keep domain calculations and access checks in the consumer. Reuse the shared theme and avoid application utility classes.
+For Meridian maintainers, follow the foundation intake sequence. Reuse a Meridian pattern, wrap a stock Base Nova component, then configure or extend an existing engine as needed. Reserve custom interaction or SVG code for requirements documented with a rationale in `src/foundation.tsx`. Keep domain calculations and access checks in the consumer. Reuse the shared theme and avoid application utility classes.

@@ -569,7 +569,7 @@
 .frame .m-flow > .m-chart-actions { margin-bottom: 8px; }
 
 /* Balanced workspace. Keep long prose narrower than charts and tables. */
-.frame .m-workspace-page main:is(.m-catalogue, .m-survey, .m-workspace-main) {
+.frame .m-workspace-page main:is(.m-catalogue, .m-workspace-main) {
   min-width: 0;
   overflow: auto;
   overflow-wrap: anywhere;
@@ -577,11 +577,11 @@
   padding: 12px clamp(16px, 3.5vw, 32px) 32px;
   background: var(--paper);
 }
-.frame .m-workspace-page main:is(.m-catalogue, .m-survey, .m-workspace-main) > * {
+.frame .m-workspace-page main:is(.m-catalogue, .m-workspace-main) > * {
   max-width: var(--m-page-width);
   margin-inline: auto;
 }
-.frame .m-workspace-page main:is(.m-catalogue, .m-survey, .m-workspace-main),
+.frame .m-workspace-page main:is(.m-catalogue, .m-workspace-main),
 .frame .m-workspace-page main .m-panel,
 .frame .m-workspace-page main .m-panel p {
   font-size: var(--m-body-size);
@@ -614,7 +614,7 @@
   font-weight: 600;
   letter-spacing: -0.012em;
 }
-.frame .m-workspace-page .m-panel p {
+.frame .m-workspace-page :is(.m-panel, .m-page-summary) p {
   max-width: 65ch;
   margin: 0;
   text-wrap: pretty;
@@ -655,12 +655,37 @@
 }
 
 
+/* Reflow with the available page width, including when either rail opens. */
 .frame .m-workspace-page main.m-workspace-main {
   min-height: 0;
   margin: 0;
+  container-type: inline-size;
 }
 .frame .m-workspace-page main.m-workspace-main[tabindex="-1"]:focus { outline: none; }
-.frame .m-workspace-main > * + * { margin-top: var(--m-group-gap); }
+.frame .m-workspace-main > * { min-width: 0; }
+.frame .m-workspace-main > [tabindex] {
+  /* Jump targets must land below the main scroll fade. */
+  scroll-margin: 36px 4px 4px;
+}
+.frame .m-workspace-main > [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius);
+}
+.frame .m-workspace-main .m-page-heading h1 { margin: 0; }
+.frame .m-workspace-main .m-page-heading small + h1 { margin-top: 4px; }
+.frame .m-page-heading > .m-context-actions {
+  margin: 0;
+  gap: 8px;
+  max-width: 100%;
+}
+.frame .m-workspace-main :is(small, p) { color: var(--muted); }
+.frame .m-workspace-main > * + * { margin-top: var(--m-section-gap); }
+.frame .m-workspace-main > :is([role=tabpanel], :has(> .seg-tabs), .seg-tabs),
+.frame .m-workspace-main > [data-section] > .m-panel + .m-panel {
+  margin-top: var(--m-group-gap);
+}
+.frame .m-workspace-main > [role=tabpanel] > * + * { margin-top: 16px; }
 .frame .m-workspace-page main.m-workspace-main :is(h2, .panel-title) {
   font-size: var(--m-section-size);
   font-weight: 600;
@@ -725,6 +750,48 @@
   color: var(--ink);
   text-align: start;
   white-space: normal;
+}
+/* Keep short sort labels intact when the inspector shares the page. */
+.frame .m-workspace-main div.m-table { container-type: inline-size; }
+.frame .m-workspace-main .m-table td button { white-space: nowrap; }
+.frame .m-workspace-main .m-table th button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  min-width: max-content;
+}
+@container (max-width: 510px) {
+  .frame .m-workspace-main .m-table :is(th, td) { padding-inline: 5px; }
+}
+.frame .m-analysis-toolbar .m-context-actions { margin: 0; gap: 8px; }
+.frame .m-analysis-toolbar .m-context-actions > button { min-height: 36px; min-width: 36px; }
+@container (max-width: 560px) {
+  .frame .m-workspace-main .m-analysis-search { flex-basis: 100%; max-width: 100%; }
+}
+.frame .m-workspace-page .m-showcase-row { gap: 12px; margin-bottom: 0; }
+.frame .m-workspace-main .m-showcase-row > button.primary { width: auto; }
+.frame .m-workspace-main .m-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
+  margin-bottom: 0;
+}
+.frame .m-workspace-main > [role=tabpanel] > .m-metrics-ruled {
+  border-block: 0;
+  padding: 0;
+  row-gap: 16px;
+}
+.frame .m-workspace-main > [role=tabpanel] > .m-metrics-ruled .hero-cell { padding-block: 0; }
+@container (max-width: 555px) {
+  .frame .m-workspace-main > [role=tabpanel] > .m-metrics:has(> :nth-child(3):last-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .frame .m-workspace-main > [role=tabpanel] > .m-metrics-ruled .hero-cell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-block: 8px;
+    gap: 0 8px;
+  }
+  .frame .m-workspace-main > [role=tabpanel] > .m-metrics-ruled .hc-sub { grid-column: 1 / -1; }
+  .frame .m-workspace-main > [role=tabpanel] .hero-cell .hc-val { font-size: var(--m-highlight-size); }
 }
 /* Share the title track even when a metric comparison wraps. */
 @container (width > 555px) {
@@ -828,24 +895,36 @@
   }
   .frame .m-panel > .m-chart-heading { display: contents; }
   .frame .m-chart-heading > .m-chart-slot { grid-area: 1 / 2; align-self: center; }
+  .frame .m-chart-heading > .m-toggle-choice { grid-column: 1 / -1; }
+  .frame .m-workspace-main :is(.m-chart-heading, .m-panel:has(> .m-chart-heading)) > .m-toggle-choice {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 4px;
+
+    & button {
+      text-align: center;
+      line-height: 1.25;
+      padding: 6px 2px;
+      min-height: 44px;
+    }
+    & button svg { display: none; }
+    & button[aria-pressed=true] {
+      box-shadow: inset 0 -2px var(--ink);
+      font-weight: 600;
+    }
+  }
+}
+@container (max-width: 520px) {
+  .frame .m-workspace-main .m-panel .m-chart-heading > .m-toggle-choice {
+    grid-auto-rows: 1fr;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-/* One record marked across linked views. Marks never take the pointer. */
-.frame :is(.m-linked-line, .m-linked-band) { position: absolute; pointer-events: none; }
-.frame .m-linked-line {
-  top: 8px;
-  bottom: 8px;
-  border-left: 1.5px solid color-mix(in srgb, var(--accent) 60%, transparent);
-}
-/* Behind the bars, so a mark never shifts a series colour. */
-.frame .m-bars { isolation: isolate; }
-.frame .m-linked-band {
-  z-index: -1;
-  top: 0;
-  bottom: 0;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
 .frame tr[data-linked] > :is(td, th) {
   background: color-mix(in srgb, var(--accent) 9%, var(--paper));
 }

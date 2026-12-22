@@ -108,25 +108,34 @@ export function mountEChartHost(
   {
     onTokens,
     onNarrow,
+    onSize,
     onClick,
     onDismiss,
     releaseRef,
   }: {
-    onTokens: (tokens: EChartTokens) => void;
-    onNarrow: (narrow: boolean) => void;
-    onClick: (params: {
+    onSize?: (size: { width: number; height: number }) => void;
+    onTokens?: (tokens: EChartTokens) => void;
+    onNarrow?: (narrow: boolean) => void;
+    onClick?: (params: {
       data?: unknown;
       dataType?: string;
       seriesIndex?: number;
       dataIndex: number;
+      x?: number;
+      y?: number;
     }) => void;
     onDismiss?: () => void;
     releaseRef: { current: (() => void) | undefined };
   },
 ): { engine: EChartsType; cleanup: () => void } {
-  const engine = init(el, null, { renderer: "svg" });
+  const engine = init(el, null, {
+    renderer: "svg",
+    // Hidden catalogue tabs have no dimensions until revealed.
+    width: el.clientWidth || 1, height: el.clientHeight || 1,
+  });
   let prev = "";
   const refresh = () => {
+    if (!onTokens) return;
     const next = readEChartTokens(el);
     const serial = JSON.stringify(next);
     if (serial !== prev) {
@@ -136,11 +145,13 @@ export function mountEChartHost(
   };
   refresh();
   engine.on("click", (p) => {
-    onClick({
+    onClick?.({
       data: p.data,
       dataType: p.dataType,
       seriesIndex: typeof p.seriesIndex === "number" ? p.seriesIndex : undefined,
       dataIndex: p.dataIndex,
+      x: p.event?.offsetX,
+      y: p.event?.offsetY,
     });
   });
   engine.on("showTip", () => {
@@ -155,14 +166,16 @@ export function mountEChartHost(
     releaseRef.current = undefined;
   });
   const resize = new ResizeObserver(() => {
-    if (!el.clientWidth) return;
-    engine.resize();
-    onNarrow(el.clientWidth < 560);
+    const width = el.clientWidth, height = el.clientHeight;
+    if (!width || !height) return;
+    engine.resize({width, height});
+    onNarrow?.(width < 560);
+    onSize?.({width, height});
   });
   resize.observe(el);
   const themeObserver = new MutationObserver(refresh);
   for (
-    let frame = el.closest(".frame");
+    let frame = onTokens ? el.closest(".frame") : null;
     frame;
     frame = frame.parentElement?.closest(".frame") ?? null
   )

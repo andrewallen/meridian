@@ -23,7 +23,7 @@ function accent(palette: string, dark: boolean) {
   return (palettes[palette as keyof typeof palettes] ?? palettes.Indigo)[Number(dark)];
 }
 
-const choices = {
+export const choices = {
   theme: ["System", "Light", "Dark"],
   base: ["Slate", "Neutral", "Zinc", "Gray"],
   palette: Object.keys(palettes),

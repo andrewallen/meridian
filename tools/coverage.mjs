@@ -74,8 +74,8 @@ for (const file of program
 const policy = {
   "index.ts": {
     Standard:
-      "About Actions AllocationBar ApplicationFrame BooleanField BrandMark BreadcrumbTrail Button Chart ChartGroup CollapsibleSection CommandSearch ComparisonChart DataTable EChart EntityLink Feedback FormField GroupedList HelpTip IconButton IntervalBar KeyValueList LinkedViews Matrix MetricBand Modal Notice PageNav Panel PopoverPanel PrivacyScope ProportionalBar ProtectedField RadioField RangeSlider RecordPreview RecordWorkspace RelationshipDiagram SankeyDiagram ScatterPlot SearchInput SearchTrigger SegmentedTabs SelectMenu Status TargetBar Timeline notify ToggleChoice Trend WaterfallChart WorkspaceGrid WorkspaceSidebar WorkspaceToolbar",
-    Composed: "DetailSummary WorkspaceNavigation",
+      "About Actions AllocationBar ApplicationFrame BooleanField BrandMark BreadcrumbTrail Button Chart ChartGroup CollapsibleSection CommandSearch ComparisonChart DataTable EChart EntityLink Feedback FormField GroupedList HelpTip IconButton IntervalBar KeyValueList LinkedViews Matrix MetricBand Notice PageNav Panel PopoverPanel PrivacyScope ProportionalBar ProtectedField RadioField RangeSlider RecordPreview RecordWorkspace RelationshipDiagram SankeyDiagram ScatterPlot SearchInput SearchTrigger SegmentedTabs SelectMenu Status TargetBar Timeline notify ToggleChoice Trend WaterfallChart WorkspaceGrid WorkspaceSettings WorkspaceSidebar WorkspaceToolbar",
+    Composed: "DetailSummary Modal WorkspaceNavigation WorkspacePage",
     Support:
       "analyticalInteractions echartsBoxplot echartsCatalog echartsRadar echartsScatter formatDate formatNumber useAppearance usePrivacy useRecords useWorkspaceHelp",
   },
@@ -85,7 +85,7 @@ const lines = [
   "",
   "Generated with `npm run coverage`. Read alongside [the behaviour audit](REVIEW.md). Types and stylesheets are excluded. Columns show directly supplied JSX attributes or calls. A dash can mean a wrapper renders the control internally. An ellipsis indicates a spread. Shared shell and chart factories count for both views. The Overlays fixture belongs to the catalogue.",
   "",
-  "Standard entries require a live catalogue binding. Composed entries run inside a standard example (DetailSummary in record previews and WorkspaceNavigation in RecordWorkspace). Support entries are utilities and hooks.",
+  "Standard entries require a live catalogue binding. Composed entries run in record previews, Settings, the shared shell or integrated example pages. Support entries are utilities and hooks.",
   "",
   "The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.",
 ];
@@ -107,6 +107,7 @@ for (const file of entries) {
     const seen = uses.get(s) ?? [new Set(), new Set()];
     if (role === "Standard" && !seen[0].size)
       throw Error("Missing catalogue example for " + exp.name);
+    if (exp.name === "WorkspacePage" && !seen[1].size) throw Error("Missing integrated page example");
     const signature = check
       .getTypeOfSymbolAtLocation(s, root)
       .getCallSignatures()[0];

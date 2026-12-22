@@ -2,11 +2,11 @@
 
 Generated with `npm run coverage`. Read alongside [the behaviour audit](REVIEW.md). Types and stylesheets are excluded. Columns show directly supplied JSX attributes or calls. A dash can mean a wrapper renders the control internally. An ellipsis indicates a spread. Shared shell and chart factories count for both views. The Overlays fixture belongs to the catalogue.
 
-Standard entries require a live catalogue binding. Composed entries run inside a standard example (DetailSummary in record previews and WorkspaceNavigation in RecordWorkspace). Support entries are utilities and hooks.
+Standard entries require a live catalogue binding. Composed entries run in record previews, Settings, the shared shell or integrated example pages. Support entries are utilities and hooks.
 
 The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.
 
-## index.ts · 68 runtime exports
+## index.ts · 70 runtime exports
 
 | Export | Role | Catalogue | Moonlight Pier | No direct binding |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `BooleanField` | Standard | checked, disabled, kind, label, onChange | checked, disabled, kind, label, onChange | name |
 | `BrandMark` | Standard | ✓ | ✓ | className, kind |
 | `BreadcrumbTrail` | Standard | items | items | label |
-| `Button` | Standard | aria-expanded, aria-label, aria-live, aria-pressed, className, data-bookmark, data-save, disabled, emphasis, key, onClick, onPointerEnter | aria-label, aria-pressed, className, data-bookmark, disabled, emphasis, key, onClick, onPointerEnter | — |
+| `Button` | Standard | aria-expanded, aria-label, aria-live, aria-pressed, data-bookmark, data-save, disabled, emphasis, key, onClick, onPointerEnter | aria-label, aria-pressed, data-bookmark, disabled, emphasis, key, onClick, onPointerEnter | — |
 | `Chart` | Standard | concealed, height, key, … | days, formatAxis, formatVal, kind, label, onSelect, selected, series, year, … | — |
 | `ChartGroup` | Standard | heading | heading | — |
 | `CollapsibleSection` | Standard | count, defaultOpen, onOpenChange, open, quiet, subtitle, summary | onOpenChange, open, summary | className |
@@ -44,7 +44,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `LinkedViews` | Standard | selected | selected | — |
 | `Matrix` | Standard | cells, columns, formatVal, label, preview, rows, scale, totals | cells, columns, formatVal, label, preview, rows, scale, totals | concealed |
 | `MetricBand` | Standard | items, treatment | items, treatment | — |
-| `Modal` | Standard | allowBackground, close, title, wide | allowBackground, close, title, wide | docked, initialFocus, initialWidth, onInspect, resizable, side, tools, unfold |
+| `Modal` | Composed | — | — | allowBackground, close, docked, initialFocus, initialWidth, onInspect, resizable, side, title, tools, unfold, wide |
 | `Notice` | Standard | action, quiet, role, title, tone | action, quiet, role, title, tone | className |
 | `notify` | Standard | call | call | — |
 | `PageNav` | Standard | compact, label, nextLabel, onPageChange, page, previousLabel, showBounds, totalPages | compact, label, nextLabel, onPageChange, page, previousLabel, showBounds, totalPages | — |
@@ -63,7 +63,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `SearchInput` | Standard | label, onChange, placeholder, value | label, onChange, placeholder, value | className, id |
 | `SearchTrigger` | Standard | label, onClick | — | aria-keyshortcuts, shortcut, title |
 | `SegmentedTabs` | Standard | active, groupId, onChange, panelId, tabs | active, groupId, onChange, panelId, tabs | — |
-| `SelectMenu` | Standard | className, label, onValueChange, options, placeholder, size, value | className, label, onValueChange, options, placeholder, size, value | — |
+| `SelectMenu` | Standard | label, onValueChange, options, placeholder, size, value | label, onValueChange, options, placeholder, size, value | className |
 | `Status` | Standard | compact, quiet, tone | compact, quiet, tone | — |
 | `TargetBar` | Standard | actual, bands, forecast, formatVal, label, max, min, pointPreview, status, target | actual, bands, forecast, formatVal, label, max, min, pointPreview, status, target | concealed |
 | `Timeline` | Standard | events | events | — |
@@ -76,6 +76,8 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `WaterfallChart` | Standard | pointPreview, steps, tableLabel, target, unit | pointPreview, steps, tableLabel, target, unit | concealed, formatVal, height, onSelectStep |
 | `WorkspaceGrid` | Standard | columns, variant | variant | — |
 | `WorkspaceNavigation` | Composed | — | — | about, back, commands, dark, destinations, help, indexContent, inspector, mark, name, onSearch, preferenceKey, privacy, showSettings, sidebar, sidebarShortcutB, toggleSettings, toggleTheme, utilityActions |
+| `WorkspacePage` | Composed | — | actions, headingId, id, onScroll, scope, summary, title | — |
+| `WorkspaceSettings` | Standard | close, idle, onIdleChange, settings | close, idle, onIdleChange, settings | defaultIdle |
 | `WorkspaceSidebar` | Standard | current, directoryToggle, identity, label, onNavigate, sections | — | compact, footer, search |
 | `WorkspaceToolbar` | Standard | actions, breadcrumbs, compact, onToggle | — | back, extra, privacy, search, toggleRef |
 

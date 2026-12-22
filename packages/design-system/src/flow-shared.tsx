@@ -29,12 +29,11 @@ export function useInspection(selected?: string, preview = false) {
       ...(select || preview
         ? {
             ...buttonKeys,
-            onClick: (event: MouseEvent<SVGGElement>) => {
+            onClick: (event: MouseEvent<HTMLElement>) => {
               if (!preview) return select?.(item);
               const mark = event.currentTarget;
-              // A focusable SVG group supports the same focus restoration as a button.
-              origin.current = mark as unknown as HTMLElement;
-              anchor.current = mark.querySelector("rect, path") ?? mark;
+              origin.current = mark;
+              anchor.current = mark;
               flushSync(() => choose(key));
               control.current?.select();
             },
@@ -68,6 +67,7 @@ export function short(label: string, length: number) {
 
 export function FlowFrame({
   children,
+  reading,
   label,
   concealed,
   detail,
@@ -77,6 +77,7 @@ export function FlowFrame({
   tools,
 }: {
   children: ReactNode;
+  reading?: ReactNode;
   label: string;
   concealed?: boolean;
   detail?: string;
@@ -133,13 +134,13 @@ export function FlowFrame({
             toggle={() => toggle(!table)}
           />
         )}
-        {table && !concealed ? data : plot}
+        {table && !concealed ? data : <>{plot}{reading}</>}
       </div>
     );
   }
   return (
     <div className="m-flow">
-      {plot}
+      {plot}{reading}
       <div className="m-flow-note" role="status">
         {concealed
           ? "Values are concealed."

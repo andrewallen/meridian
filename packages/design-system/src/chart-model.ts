@@ -237,7 +237,7 @@ export function describe(
             ...(fixed ? [] : [["Running total", value(end)] as [string, string]]),
             ...(step.detail ? [["Note", step.detail] as [string, string]] : []),
           ],
-          seriesIndex: 0,
+          seriesIndex: 1,
           dataIndex: i,
         })),
         headers: ["Step", "Value", "Running total"],

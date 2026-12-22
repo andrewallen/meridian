@@ -627,7 +627,6 @@ export function Processing({
           heading={
             <ToggleChoice
               label="Laboratory view"
-              className="m-gallery-options"
               options={views}
               value={view}
               onChange={(v) => {

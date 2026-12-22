@@ -67,7 +67,12 @@
   cursor: pointer;
   background: transparent;
 }
-.frame .m-explore button.m-target-control .m-engine > svg {
+/* A chart inside the inspection button must keep its plot dimensions. */
+.frame .m-explore button.m-target-control .m-engine svg {
+  width: 100%;
+  height: 100%;
+}
+.frame .m-explore button.m-target-control .m-engine span {
   pointer-events: auto;
 }
 .frame .m-target-control:focus-visible {
@@ -126,12 +131,6 @@
   border-radius: 0;
   border-top: 2px dashed currentColor;
   background: transparent;
-}
-.m-scatter-plot [data-scatter] circle {
-  pointer-events: none;
-}
-.m-scatter-plot [data-scatter] circle:first-child {
-  pointer-events: all;
 }
 .frame .m-scatter-plot .m-chart-tip {
   width: min(224px, 100%);

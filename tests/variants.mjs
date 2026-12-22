@@ -65,14 +65,32 @@ try {
         "Awaiting count",
         "No forecast",
         "Signed variance",
-      ])
+      ]) {
         await choose(name);
+        const plot = host.locator(".m-target-track:visible");
+        const actual = plot.locator("svg path[fill='var(--series-1)']");
+        const forecast = plot.locator("svg path[fill='var(--paper)']");
+        assert.equal(await actual.count(), Number(name !== "Awaiting count"), name);
+        assert.equal(await forecast.count(), Number(name !== "No forecast"), name);
+        const target = plot.locator("svg path[stroke='var(--ink)'][fill=none]");
+        assert.equal(await target.count(), 1, "The target survives missing values");
+        if (name === "Signed variance") {
+          const bar = await actual.boundingBox();
+          const line = await target.boundingBox();
+          assert.ok(bar.width > 0 && Math.abs(bar.x + bar.width - line.x) < 2,
+            "Negative actual extends to the left of zero");
+        }
+      }
       assert.match(await host.innerText(), /55 below plan/);
     }
     {
       const { host, choose } = await open("Waterfall-chart", "Reconciliation");
       await choose("Late delivery");
       await choose("Missing adjustment");
+      const labels = await host.locator(".m-flow:visible .m-engine svg text").allTextContents();
+      assert.equal(labels.filter(label => label === "Unknown").length, 2,
+        "Unknown balances stay unknown until the recount");
+      assert.ok(labels.includes("213"), "Recount restores the balance");
       await click(host, "View data");
       const table = host.locator("table:visible");
       assert.match(await table.innerText(), /Pending[^\n]*Unknown/);
@@ -104,6 +122,9 @@ try {
         ? host.locator("section").filter({ has: page.locator('[data-chart="matrix"]') })
         : host;
       await choose("Incomplete reports");
+      const labels = await matrixScope.locator(".m-matrix-plot svg text").allTextContents();
+      for (const label of ["Unknown", "—", "None", "0"])
+        assert.ok(labels.includes(label), "Heatmap must display " + label);
       await click(matrixScope, "View data");
       const matrix = host.locator(".m-flow-matrix");
       assert.match(await matrix.innerText(), /Unknown/);
@@ -114,6 +135,34 @@ try {
       assert.match(await matrix.innerText(), /100%/);
       await click(matrixScope, "View chart");
       await host.locator(".m-matrix-plot .m-engine svg").waitFor();
+    }
+    if (!survey) {
+      const allocation = page.locator("#component-Allocation-bar");
+      const track = await allocation.locator(".alloc-bar").boundingBox();
+      for (const [series, share] of [[1, .3], [3, .7]]) {
+        const piece = await allocation.locator(`svg path[fill='var(--series-${series})']`).boundingBox();
+        assert.ok(Math.abs(piece.width - share * track.width) < 1);
+      }
+      for (const choice of ["Zero total", "Negative"]) {
+        await click(allocation, choice);
+        assert.equal(await allocation.locator(".m-engine").count(), 0);
+      }
+      const interval = page.locator("#component-Range-bar");
+      for (const [choice, start, end] of [["Window", .2, .75], ["Point event", .45, .45], ["Clipped", .85, 1]]) {
+        await interval.getByRole("combobox").click();
+        await page.getByRole("option", {name:choice, exact:true}).click();
+        const track = await interval.locator(".m-interval-track").boundingBox();
+        const segment = await interval.locator("svg path[fill='var(--series-1)']").boundingBox();
+        const middle = (segment.x - track.x + segment.width / 2) / track.width;
+        assert.ok(Math.abs(middle - (start + end) / 2) < .005, choice);
+        if (start !== end) assert.ok(Math.abs(segment.width / track.width - (end - start)) < .005, choice);
+      }
+      const diagram = page.locator("#component-Relationship-diagram");
+      await diagram.getByRole("checkbox").click();
+      await diagram.getByRole("button", {name:/West/}).press("Enter");
+      assert.equal(await diagram.getByRole("button", {name:/West/}).getAttribute("aria-pressed"), "true");
+      assert.equal(await diagram.locator(".onto-node").count(), 6);
+      assert.match(await diagram.innerText(), /Showing 6 of 8/);
     }
     assert.deepEqual(errors, []);
     await page.close();

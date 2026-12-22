@@ -8,16 +8,32 @@ import {
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 const design = "packages/design-system/";
-const { version, peerDependencies: dependencies } = JSON.parse(
+const pkg = JSON.parse(
   readFileSync(design + "package.json"),
 );
-const original = (file) => (file === "PORTABLE.md" ? file : design + file);
+const { version, peerDependencies: dependencies } = pkg;
+const original = (file) =>
+  file.startsWith("src/") || ["components.json", "LICENSE.shadcn"].includes(file)
+    ? design + file : file;
 const dir = "dist/meridian-" + version;
 mkdirSync(dir, { recursive: true });
 const hash = (path) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
 const files = [
   "PORTABLE.md",
+  "LICENSE",
+  "CONSUMER.md",
+  "DESIGN.md",
+  "REVIEW.md",
+  "EVALUATION.md",
+  "COVERAGE.md",
+  "tools/consumer-check.mjs",
+  "tools/conformance.mjs",
+  "tools/start.mjs",
+  "starter/main.tsx",
+  "starter/page.tsx",
+  "src/workspace-page.tsx",
+  "src/workspace-settings.tsx",
   "components.json",
   "LICENSE.shadcn",
   "src/tailwind.css",
@@ -67,6 +83,7 @@ const files = [
   "src/flow-shared.tsx",
   "src/sankey.tsx",
   "src/waterfall.tsx",
+  "src/waterfall-series.ts",
   "src/flow-plumbing.tsx",
   "src/flow.css",
   "src/chart.tsx",
@@ -115,11 +132,26 @@ const versions = Object.fromEntries(
     JSON.parse(readFileSync("node_modules/" + name + "/package.json")).version,
   ]),
 );
+// Ship a local npm package with the compiled foundation and public API.
+// Studio's catalogue stylesheet and workspace build scripts stay in the repo.
+const portable = {
+  name: pkg.name, version, private: true, license: pkg.license, type: pkg.type,
+  sideEffects: pkg.sideEffects,
+  exports: Object.fromEntries(Object.entries(pkg.exports).filter(([key]) => key !== "./gallery.css")),
+  dependencies: pkg.dependencies, peerDependencies: pkg.peerDependencies,
+};
+writeFileSync(dir + "/package.json", JSON.stringify(portable, null, 2) + "\n");
+files.push("package.json");
+const starterTools = Object.fromEntries(
+  ["@types/react", "@types/react-dom", "vite", "vite-plugin-singlefile"].map(name =>
+    [name, JSON.parse(readFileSync("node_modules/" + name + "/package.json")).version]),
+);
 const manifest = {
+  starterTools,
   version,
   versions,
   buildTools: JSON.parse(readFileSync(design + "package.json")).devDependencies,
-  files: Object.fromEntries(files.map((f) => [f, hash(original(f))])),
+  files: Object.fromEntries(files.map((f) => [f, hash(dir + "/" + f)])),
 };
 writeFileSync(dir + "/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
 const bundle = "Meridian-Source-" + version + ".tar.gz";

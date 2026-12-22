@@ -227,6 +227,12 @@ for (const owner of workspaces.values()) {
       ))
         check(owner, file, m[1]);
     } else {
+      // Catch custom drawing at source, including nested ECharts media options.
+      // Keep the public option callback compatible with existing integrations.
+      if (!path.startsWith("ui" + sep) && (
+        /\b(?:CustomChart|renderItem)\b|\btype\s*:\s*["']custom["']/.test(text) ||
+        (/from ["'](?:echarts\/|\.\/engine["'])/.test(text) && /<(?:svg|canvas)\b|\bgraphic\s*:|\.getModel\s*\(/.test(text))
+      )) throw Error(file + " must use native ECharts series and public chart APIs");
       if (owner.kind !== "packages" && /[jt]sx$/.test(file)) {
         const key = relative(".", file).split(sep).join("/");
         if (/<(?:svg|canvas)\b/.test(text))

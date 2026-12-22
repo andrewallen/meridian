@@ -1,5 +1,13 @@
 # Meridian changes
 
+## 3.1.0 · 22 December 2026
+
+- Add `WorkspacePage` and `WorkspaceSettings` to the public API. Studio and the independent starter share the page layout and settings. Pages can omit the scope, summary or actions.
+- Ship a local npm package, application starter and `meridian:check` command in the portable source archive. The check verifies the selected snapshot, installed dependencies and presentation rules. See [Start a page](PORTABLE.md#start-a-page) for setup and upgrades.
+- Replace custom ECharts drawing code with native series for target, allocation, range, matrix, relationship and waterfall charts. Both waterfall views share the same signed stacks. Measured zeros remain distinct from missing readings.
+- Move guides, labels and selection marks into ECharts. Remove the second SVG layer and reliance on private Sankey layout details. Keep accessible HTML controls for record inspection, masking and keyboard navigation.
+- Navigate Sankey nodes and forward links with the arrow keys from one tab stop. Press Enter or Space to inspect a record and Escape to return. Narrow relationship diagrams retain a list view.
+
 ## 3.0.0 · 22 December 2026
 
 - **Single public API (`@meridian/design-system`):** Retire the 1.0 compatibility surface (97 legacy exports outside the core catalogue) and collapse `index.ts` and `core.ts` into one clean 68-export API. (`@meridian/design-system/core` remains aliased to `./src/index.ts` for convenience.)

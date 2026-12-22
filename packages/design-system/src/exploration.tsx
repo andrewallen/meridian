@@ -3,8 +3,8 @@ import { chartReading, chartHover } from "./primitives";
 import { horizontalEdges } from "./primitives";
 import { useState, useRef, useMemo, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { CustomChart, ScatterChart } from "echarts/charts";
-import { engineAxis, engineBox, engineGuides, EngineMarks, EnginePlot, enginePoint } from "./engine";
+import { BarChart, LineChart, ScatterChart } from "echarts/charts";
+import { engineAxis, engineBox, engineGuides, EnginePlot, enginePoint } from "./engine";
 import { ChartTools } from "./chart-tools";
 import {
   Field,
@@ -38,7 +38,14 @@ export type TargetBand = {
   label: string;
   tone?: "ok" | "review" | "critical" | "muted";
 };
-const targetParts = [CustomChart];
+const targetParts = [BarChart, ScatterChart];
+const targetGrid = engineBox(9, 9, 6, 6);
+const targetRow = { type: "category", data: [""], show: false };
+const targetStrip = { type: "bar", silent: true, barWidth: 24, barGap: "-100%" };
+const targetTrack = (width: number) => ({
+  ...targetStrip, id: "track", data: [width],
+  itemStyle: { color: "var(--m-selected)", borderRadius: 5 },
+});
 const bandTone = (tone?: TargetBand["tone"]) =>
   tone === "ok"
     ? "var(--ok)"
@@ -96,22 +103,11 @@ export function TargetBar({
               parts={targetParts}
               draw={() => ({
                 option: {
-                  grid: engineBox(9, 9, 0, 0),
+                  grid: targetGrid,
                   xAxis: { type: "value", min: 0, max: 1, show: false },
-                  yAxis: { type: "value", min: 0, max: 44, show: false },
-                  series: [{
-                    id: "track", type: "custom", silent: true, data: [[0, 1]],
-                    renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
-                      const left = api.coord([0, 0])[0], right = api.coord([1, 0])[0];
-                      return {
-                        type: "rect",
-                        shape: { x: left, y: 10, width: Math.max(0, right - left), height: 24, r: 5 },
-                        style: { fill: "var(--m-selected)" },
-                      };
-                    },
-                  }],
+                  yAxis: targetRow,
+                  series: [targetTrack(1)],
                 },
-                measure: () => null,
               })}
             />
           </div>
@@ -145,65 +141,53 @@ export function TargetBar({
   const name = [label, ...rows.map((row) => row.join(" ")), status]
     .filter(Boolean)
     .join(" · ");
+  // Bands stack from the scale minimum. Actuals start at zero, or at
+  // the nearest scale edge if the entire domain lies on one side of zero.
+  const actualAxes = { xAxisIndex: 1, yAxisIndex: 1 };
   const drawTrack = () => ({
     option: {
-      grid: engineBox(9, 9, 0, 0),
-      xAxis: { type: "value", min: lo, max: top, show: false },
-      yAxis: { type: "value", min: 0, max: 44, show: false },
-      series: [{
-        id: "target", type: "custom", silent: true, clip: false,
-        data: [[lo, top, actual ?? zeroVal, target, showForecast && finite(forecast) ? forecast : zeroVal]],
-        renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
-          const px = (n: number) => api.coord([n, 0])[0];
-          const xLo = px(lo), xTop = px(top);
-          const children: object[] = [{
-            type: "rect",
-            shape: { x: xLo, y: 10, width: Math.max(0, xTop - xLo), height: 24, r: 5 },
-            style: { fill: "var(--m-selected)" },
-          }];
-          if (showBands) {
-            zones.forEach((b, i) => {
-              const bx = px(b.from), bw = Math.max(0, px(b.to) - bx);
-              children.push({
-                type: "rect",
-                shape: {
-                  x: bx, y: 10, width: bw, height: 24,
-                  r: [i === 0 ? 5 : 0, i === zones.length - 1 ? 5 : 0, i === zones.length - 1 ? 5 : 0, i === 0 ? 5 : 0],
-                },
-                style: { fill: bandTone(b.tone), fillOpacity: 0.18 },
-              });
-            });
-          }
-          if (finite(actual)) {
-            const z = px(zeroVal), a = px(actual);
-            children.push({
-              type: "rect",
-              shape: { x: Math.min(z, a), y: 17, width: Math.max(3, Math.abs(a - z)), height: 10, r: 3 },
-              style: { fill: "var(--series-1)" },
-            });
-          }
-          if (finite(target)) {
-            const tx = px(target);
-            children.push({
-              type: "rect",
-              shape: { x: tx - 1.5, y: 6, width: 3, height: 32, r: 2 },
-              style: { fill: "var(--ink)" },
-            });
-          }
-          if (showForecast && finite(forecast)) {
-            const fx = px(forecast), cy = 22, half = 7.5;
-            children.push({
-              type: "polygon",
-              shape: { points: [[fx, cy - half], [fx + half, cy], [fx, cy + half], [fx - half, cy]] },
-              style: { fill: "var(--paper)", stroke: "var(--ink)", lineWidth: 2 },
-            });
-          }
-          return { type: "group", children };
+      grid: [targetGrid, targetGrid],
+      xAxis: [
+        { type: "value", min: 0, max: top - lo, show: false },
+        { type: "value", gridIndex: 1, min: lo - zeroVal, max: top - zeroVal, show: false },
+      ],
+      yAxis: [targetRow, { ...targetRow, gridIndex: 1 }],
+      series: [
+        targetTrack(top - lo),
+        // Each band has its own invisible offset so gaps and overlaps survive.
+        ...(showBands ? zones.flatMap((b, i) => {
+          const stack = "band-" + i;
+          const left = b.from === lo ? 5 : 0;
+          const right = b.to === top ? 5 : 0;
+          return [
+            { ...targetStrip, stack, data: [b.from - lo], itemStyle: { color: "transparent" } },
+            {
+              ...targetStrip, stack, data: [b.to - b.from],
+              itemStyle: { color: bandTone(b.tone), opacity: 0.18, borderRadius: [left, right, right, left] },
+            },
+          ];
+        }) : []),
+        {
+          ...actualAxes, id: "actual", type: "bar", silent: true, z: 3,
+          barWidth: 10, barMinHeight: 3, clip: false,
+          data: finite(actual) ? [actual - zeroVal] : [],
+          itemStyle: { color: "var(--series-1)", borderRadius: 3 },
+          markLine: {
+            silent: true, symbol: "none", label: { show: false },
+            lineStyle: { color: "var(--ink)", width: 3, type: "solid", cap: "round" },
+            data: finite(target) ? [{ xAxis: target - zeroVal }] : [],
+          },
         },
-      }],
+        {
+          ...actualAxes, id: "forecast", type: "scatter", silent: true, z: 6,
+          symbol: "diamond", symbolSize: 15, clip: false,
+          data: showForecast && finite(forecast) ? [[forecast - zeroVal, 0]] : [],
+          itemStyle: { color: "var(--paper)", borderColor: "var(--ink)", borderWidth: 2, opacity: 1 },
+        },
+      ],
     },
     measure: (engine: Parameters<typeof enginePoint>[0]) => {
-      const px = (n: number) => enginePoint(engine, n, 0)[0];
+      const px = (n: number) => enginePoint(engine, n - lo, 0)[0];
       return {
         lo: px(lo),
         top: px(top),
@@ -215,6 +199,8 @@ export function TargetBar({
       };
     },
   });
+  const hit = (left: number, top: number, width: number, height: number): CSSProperties =>
+    ({ position: "absolute", left, top, width, height });
   const track = (
     <span
       data-chart-tip={
@@ -231,28 +217,23 @@ export function TargetBar({
         key="visible"
         parts={targetParts}
         draw={drawTrack}
-        signature={[lo, top, actual, target, forecast, showBands, showForecast, zones]}
       >
         {(m) => m && (
-          <EngineMarks>
+          <>
             {showBands &&
               zones.map((b, i) => m.bands[i] && (
-                <rect
+                <span
                   key={i}
                   className="m-target-zone"
                   data-severity={b.tone}
                   data-chart-tip={
                     b.label + " · " + formatVal(b.from) + " – " + formatVal(b.to)
                   }
-                  x={m.bands[i][0]}
-                  y={10}
-                  width={Math.max(0, m.bands[i][1] - m.bands[i][0])}
-                  height={24}
-                  fill="transparent"
+                  style={hit(m.bands[i][0], 10, m.bands[i][1] - m.bands[i][0], 24)}
                 />
               ))}
             {m.actual !== null && (
-              <rect
+              <span
                 className="m-target-fill"
                 data-chart-tip={
                   label +
@@ -261,45 +242,29 @@ export function TargetBar({
                   " · Target " +
                   display(target, formatVal)
                 }
-                x={Math.min(m.zero, m.actual)}
-                y={14}
-                width={Math.max(8, Math.abs(m.actual - m.zero))}
-                height={16}
-                fill="transparent"
+                style={hit(Math.min(m.zero, m.actual), 14, Math.max(8, Math.abs(m.actual - m.zero)), 16)}
               />
             )}
             {m.target !== null && (
-              <rect
+              <span
                 className="m-target-mark"
                 data-chart-tip={"Target · " + display(target, formatVal)}
-                x={m.target - 6}
-                y={4}
-                width={12}
-                height={36}
-                fill="transparent"
+                style={hit(m.target - 6, 4, 12, 36)}
               />
             )}
             {m.forecast !== null && (
-              <rect
+              <span
                 className="m-target-projection"
                 data-chart-tip={"Forecast · " + display(forecast, formatVal)}
-                x={m.forecast - 9}
-                y={13}
-                width={18}
-                height={18}
-                fill="transparent"
+                style={hit(m.forecast - 9, 13, 18, 18)}
               />
             )}
-            <line
+            <span
               className="m-target-anchor"
               ref={(node) => { anchor.current = node; }}
-              x1={m.actual ?? (m.lo + m.top) / 2}
-              x2={m.actual ?? (m.lo + m.top) / 2}
-              y1={10}
-              y2={34}
-              stroke="transparent"
+              style={hit(m.actual ?? (m.lo + m.top) / 2, 10, 0, 24)}
             />
-          </EngineMarks>
+          </>
         )}
       </EnginePlot>
     </span>
@@ -399,7 +364,7 @@ export type ScatterPoint = {
   size?: number | null;
   group?: string;
 };
-const scatterParts = [ScatterChart];
+const scatterParts = [ScatterChart, LineChart];
 export function ScatterPlot({
   label,
   points,
@@ -459,7 +424,6 @@ export function ScatterPlot({
               yAxis: { type: "value", min: 0, max: 1, ...engineAxis(false, true) },
               series: [],
             },
-            measure: () => null,
           })} />
         </div>
         <span className="m-explore-axis m-scatter-x">{xLabel}</span>
@@ -533,6 +497,16 @@ export function ScatterPlot({
               },
             })),
           },
+          {
+            id: "group-dots", type: "scatter", silent: true, z: 3, symbolSize: 4,
+            itemStyle: { color: "var(--paper)", opacity: 1 },
+            data: valid.filter((_, i) => shown[i].group % 2 === 1).map((p) => [p.x, p.y]),
+          },
+          {
+            id: "active", type: "scatter", silent: true, z: 6, clip: false,
+            data: [[current.x, current.y]], symbolSize: shown[active].r * 2 + 6,
+            itemStyle: { color: "transparent", borderColor: "var(--ink)", borderWidth: 1.5, opacity: 1 },
+          },
           engineGuides(lines ? [
             finite(xTarget) && { xAxis: xTarget, dash: [5, 5] },
             finite(yTarget) && { yAxis: yTarget, dash: [5, 5] },
@@ -547,26 +521,24 @@ export function ScatterPlot({
   const mark = ([cx, cy]: [number, number], i: number) => {
     const p = valid[i];
     if (!p) return null;
-    const { group, r } = shown[i];
+    const radius = Math.max(12, shown[i].r);
     return (
-      <g
+      <span
         key={p.id}
         ref={i === active ? (node) => { anchor.current = node; } : undefined}
         data-scatter={p.source}
         data-chart-tip={describe(p)}
-        style={{ cursor: pointPreview ? "pointer" : "crosshair" }}
+        style={{
+          position: "absolute", top: cy - radius, left: cx - radius,
+          width: radius * 2, height: radius * 2, borderRadius: "50%",
+          cursor: pointPreview ? "pointer" : "crosshair",
+        }}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => activate(i)}
         onMouseEnter={() => {
           if (!control.current?.open) setIndex(i);
         }}
-      >
-        <circle cx={cx} cy={cy} r={Math.max(12, r)} fill="transparent" />
-        {i === active && (
-          <circle cx={cx} cy={cy} r={r + 3} fill="none" stroke="var(--ink)" strokeWidth={1.5} />
-        )}
-        {group % 2 === 1 && <circle cx={cx} cy={cy} r={2} fill="var(--paper)" />}
-      </g>
+      />
     );
   };
   return (
@@ -645,7 +617,7 @@ export function ScatterPlot({
               signature={[formatX(current.x!), formatY(current.y!)]}>
               {(marks) => (
                 <>
-                  <EngineMarks>{marks.map(mark)}</EngineMarks>
+                  {marks.map(mark)}
                   {keyboardTip && !hidden.includes("Tooltips") && marks[active] && (
                     <span ref={reading} className="m-chart-tip" role="tooltip" style={{
                       "--point-x": marks[active][0] + "px",

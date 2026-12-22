@@ -231,7 +231,7 @@ async function check(page, url, width, dark) {
   await audit();
   await button("Show figures").click();
   await button("Hide figures").waitFor();
-  await loc(".plot .m-engine > svg").waitFor();
+  await loc(".plot .m-engine > [aria-hidden] svg").waitFor();
   await page.getByRole("table", { name: "Survey counts", exact: true }).waitFor();
   assert.equal(await main.getByText("Hidden", { exact: true }).count(), 0);
   await layout(
@@ -239,7 +239,7 @@ async function check(page, url, width, dark) {
   );
   await layout(".grid-2", { display: "grid" });
   await layout(".plot", { position: "relative" });
-  await layout(".plot .m-engine > svg");
+  await layout(".plot .m-engine > [aria-hidden] svg");
   await audit();
 
   // Navigation closes completely and returns on request.

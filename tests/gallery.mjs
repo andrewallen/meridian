@@ -275,7 +275,7 @@ async function checkExample(page) {
         return rect.left <= target && rect.right >= target && rect.top > 10;
       }, { el: await next.elementHandle(), target: box.x + x });
     }
-    const marker = await trend.locator('circle[r="9"]').boundingBox();
+    const marker = await trend.locator('.m-engine path[fill="var(--series-1)"][stroke="var(--paper)"]').boundingBox();
     const handle = chartMay.locator("[data-move-overlay]");
     await handle.hover();
     const initial = await chartMay.boundingBox();
@@ -285,7 +285,7 @@ async function checkExample(page) {
     await page.mouse.up();
     assert.ok((await chartMay.boundingBox()).x > initial.x + 35);
     const moved = await chartMay.boundingBox();
-    const survey = page.locator("main.m-survey");
+    const survey = page.locator("main.m-workspace-main");
     const before = await survey.evaluate(el => el.scrollTop);
     await page.mouse.wheel(0, 100);
     await page.waitForFunction(({ el, before }) => el.scrollTop > before,
@@ -452,7 +452,7 @@ async function checkSpacing(browser, width) {
       assert.ok(Math.max(...y) - Math.min(...y) <= 1, JSON.stringify(y));
       if (width === 1440) await page.keyboard.press("Escape");
     }
-    const heights = await page.locator("#analysis .m-gallery-options").first()
+    const heights = await page.locator("#analysis .m-toggle-choice").first()
       .locator("button").evaluateAll(items => items.map(el => el.offsetHeight));
     assert.equal(new Set(heights).size, 1, JSON.stringify(heights));
     const form = page.locator("#configuration");

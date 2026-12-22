@@ -14,7 +14,7 @@ Meridian is the only implementation site for controls, visualisations, interacti
 
 ## Interface generation
 
-1. Identify the decision, evidence, unit, time range, uncertainty and approved disclosure before choosing a control. Follow the question table in PORTABLE.md.
+1. Identify the decision, evidence, unit, time range, uncertainty and approved disclosure before choosing a control. Follow [Choose an interaction](PORTABLE.md#choose-an-interaction). Keep the integrated Example usable through the shared stylesheet alone. Preserve the portable starter and conformance tests when changing the public API.
 2. Reuse a Meridian pattern and semantic tokens. Keep domain logic local. If a pattern is missing, extend Meridian first, document the API and demonstrate it with fictional data in Studio.
 3. Compare any proposed upstream component against the existing one on equal inputs. Require a capability or maintenance benefit, dependency and licence review, measured offline cost and tests before promotion.
 4. Test dismissal and focus, context preservation, missing versus zero, masking, light and dark, and narrow and wide layouts. Run npm run check, npm test and npm run audit:ui. Investigate violations and document residual risks. Use COVERAGE.md to review the public API surface.

@@ -105,7 +105,7 @@ try {
     assert.equal(await note.inputValue(), "Test draft");
     assert(
       await page
-        .locator("main.m-survey")
+        .locator("main.m-workspace-main")
         .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     );
     assert.deepEqual(errors, []);

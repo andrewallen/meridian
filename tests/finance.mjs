@@ -83,13 +83,19 @@ async function explored() {
   await tip(finance).waitFor();
   assert.match(await tip(finance).innerText(), /Total[\s\S]*£/);
   // Zoom by dragging the handle. The first date on the axis changes.
-  const before = await kind("history").locator("svg").innerHTML();
+  const historyAxis = kind("history").locator("svg");
+  const waitForZoom = async previous => {
+    // ECharts updates SVG on a later animation frame. Check the actual axis
+    // labels, so a pointer or tooltip change alone cannot satisfy this test.
+    await page.waitForFunction(({ svg, labels }) => svg.textContent !== labels,
+      { svg: await historyAxis.elementHandle(), labels: previous });
+  };
+  const before = await historyAxis.textContent();
   await page.mouse.move(box.x + 12, box.y + box.height - 18);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 18, { steps: 6 });
   await page.mouse.up();
-  await page.waitForTimeout(150);
-  assert.notEqual(await kind("history").locator("svg").innerHTML(), before);
+  await waitForZoom(before);
 
   // The keyboard can leave the zoomed window and take it along, and zoom too.
   await history.focus();
@@ -97,9 +103,9 @@ async function explored() {
   await page.keyboard.press("Home");
   assert.match(await read("history"), /^31 Mar 2017/);
   await tip(finance).waitFor();
-  const wide = await kind("history").locator("svg").innerHTML();
+  const wide = await historyAxis.textContent();
   await page.keyboard.press("+");
-  assert.notEqual(await kind("history").locator("svg").innerHTML(), wide);
+  await waitForZoom(wide);
   await page.keyboard.press("Escape");
 
   // Every kind reads by keyboard, shows the same reading and lets go.
@@ -183,7 +189,7 @@ async function explored() {
   // Return to the survey and back without losing either page.
   const go = (name) => page.locator(".sidebar").getByRole("button", { name, exact: true }).click();
   await go("Sample analysis");
-  await page.locator("main.m-survey #analysis").waitFor();
+  await page.locator("main.m-workspace-main #analysis").waitFor();
   assert.ok(await finance.isHidden());
   await go("Observatory funding");
   await finance.locator(".m-echart svg").first().waitFor();

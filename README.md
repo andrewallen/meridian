@@ -6,7 +6,7 @@ Meridian Studio is the interactive reference for the Meridian design system. Exp
 
 Browse [Meridian Studio live](https://andrewallen.github.io/meridian/) on GitHub Pages — jump straight to the [workspace](https://andrewallen.github.io/meridian/#workspace), [charts](https://andrewallen.github.io/meridian/#charts), [overlays](https://andrewallen.github.io/meridian/#overlays) or [Moonlight Pier survey](https://andrewallen.github.io/meridian/#example).
 
-For offline use, download `Meridian-Studio.html` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) and open it locally. For local development with Node.js 22 and npm, run `npm ci` and `npm run dev` (or `npm run build` and open `dist/index.html`).
+For offline use, download `Meridian-Studio.html` from the [latest release](https://github.com/andrewallen/meridian/releases/latest) and open it locally. For local development with Node.js 22.13+ (22.x) or 24+ and npm, run `npm ci` and `npm run dev` (or `npm run build` and open `dist/index.html`).
 
 ## Review in Studio
 
@@ -22,7 +22,13 @@ The catalogue and the example start with the System typeface and Balanced spacin
 
 Search for **sparkline** to try compact, line, area and interactive presentations of the same readings. Under **Information**, use the switches above **Table** to try search, sorting, column controls and grouping. Under **Controls**, clear the station name to check validation. The integrated survey uses the same table and chart components.
 
-Use the [Workspace entry](PORTABLE.md#start-a-page) for new interfaces. Choose components to suit the information and arrange them in reading order. Meridian has no required page types.
+## Build an independent application
+
+Meridian 3.1.0 includes the same `WorkspacePage` and `WorkspaceSettings` used in Studio’s [Moonlight Pier example](https://andrewallen.github.io/meridian/#example). Download `Meridian-Source-3.1.0.tar.gz` and `SHA256SUMS` from the [3.1.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v3.1.0) and verify the archive before extracting it.
+
+Start with the [portable starter](PORTABLE.md#start-a-page). Extract the reviewed source into `meridian/` in a new project, run `node meridian/tools/start.mjs`, then `npm install` and `npm run build`. The starter installs Meridian as a local package. It provides the shell, shared Settings and an editable page with summary, trend and register. Use the [interaction guide](PORTABLE.md#choose-an-interaction) to adapt it to the question. Keep application work outside this repository.
+
+In the consuming project, `npm run meridian:check` checks the snapshot pin, dependencies and source conformance. Use the [acceptance checks](REVIEW.md#independent-consumer-checks) for behaviour and appearance. The [consumer instructions](CONSUMER.md) become the new project's AGENTS.md. In this checkout use `npm run snapshot` to create the portable files.
 
 ## Which version am I using?
 

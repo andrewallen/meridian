@@ -4,13 +4,11 @@
 // - WorkspaceNavigation uses native scrolling so keyboard, wheel and touch stay
 //   consistent. ResizeObserver tracks overflow for edge fades without custom
 //   scrollbars. MutationObserver finds scrolling surfaces as they mount.
-// - Apache ECharts draws every chart and diagram across Meridian. engine.tsx
-//   keeps a thin Meridian layer above ECharts for hit areas, focus and record
-//   preview anchors, because ECharts shapes are not focusable DOM elements.
-//   Chart keeps ECharts' own pointer handling for zoom, drill-down and flow
-//   highlighting; EChart provides a governed surface for adopting any
-//   additional ECharts chart type with Meridian tokens, keyboard reading, an
-//   exact data table and full removal while concealed.
+// - Native ECharts series draw all charts and diagrams. The shared host
+//   coordinates engine events and tooltips. Transparent HTML targets keep
+//   touch areas, keyboard focus and record anchors stable across redraws.
+//   ECharts marks have no focusable DOM contract. Meridian owns keyboard
+//   readings, exact-value alternatives, linked selection and masking.
 // - usePrivacy listens passively for pointer, key, wheel and touch activity to
 //   re-mask after an idle interval without requiring browser Idle Detection
 //   permissions.

@@ -464,10 +464,10 @@ try {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1040, height: 560 });
   await button("Example");
-  const survey = page.locator("main.m-survey");
+  const survey = page.locator("main.m-workspace-main");
   await survey.evaluate((el) => (el.scrollTop = 168));
   await page.waitForFunction(
-    () => document.querySelector(".m-survey").scrollTop === 168,
+    () => document.querySelector(".m-workspace-main").scrollTop === 168,
   );
   await page.getByRole("tab", {name:"Data quality"}).click();
   await page.getByRole("tabpanel").getByText("October 2026").waitFor();

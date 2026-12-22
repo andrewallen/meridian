@@ -27,6 +27,8 @@ const steps = [
   ["boundaries", node("tests/boundaries.mjs"), false],
   ["snapshot", npm("run", "snapshot"), false],
   ["reproducible", node("tests/reproducible.mjs"), false],
+  ["consumer-check", node("tests/consumer-check.mjs"), false],
+  ["starter", node("tests/starter.mjs"), true],
   ["studio", node("tests/studio.mjs"), true],
   ["csp", node("tests/csp.mjs"), true],
   ["gallery", node("tests/gallery.mjs"), true],

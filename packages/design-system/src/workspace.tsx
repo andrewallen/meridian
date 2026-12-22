@@ -4,8 +4,8 @@ import { chartReading, ChartActions, horizontalEdges } from "./primitives";
 import type { TrendPoint } from "./components";
 import { flushSync } from "react-dom";
 import { useRef, useLayoutEffect, useMemo } from "react";
-import { BarChart, LineChart } from "echarts/charts";
-import { engineAxis, engineBox, engineGuides, engineLine, EngineMarks, EnginePlot, enginePoint, type Box } from "./engine";
+import { BarChart, LineChart, ScatterChart } from "echarts/charts";
+import { engineAxis, engineBox, engineGuides, engineLine, EnginePlot, enginePoint, type Box } from "./engine";
 import { ChartViewToggle, Picker } from "./primitives";
 import { BooleanField, PopoverPanel } from "./surfaces";
 import { AlertCircle, Inbox, SlidersHorizontal } from "lucide-react";
@@ -207,7 +207,7 @@ function plotted(d:ComparisonPoint, key:"a"|"b", percent:boolean, shown:Shown){
   return percent ? shareOf(d,key,shown) : Number.isFinite(n) ? n : null;
 }
 const referenceOf = (d:ComparisonPoint, value?:number) => value ?? d.reference ?? null;
-const barParts = [BarChart, LineChart];
+const barParts = [BarChart, LineChart, ScatterChart];
 type Arrangement = "grouped" | "stacked" | "percentage";
 export function ComparisonChart({
   pointPreview,
@@ -347,7 +347,26 @@ export function ComparisonChart({
             id:"reference", data:observations.map(d=>d.reference), z:3,
             ...engineLine({color:"var(--series-3)", dots:{size:6,ring:2}}),
           }] : []),
-          engineGuides([{yAxis:0, opacity:.65}], [[0,0]]),
+          // A zero has no bar area. Give it a marker at the true baseline,
+          // separating coincident zeros without changing the stack.
+          ...keys.map((key, column) => ({
+            type: "scatter", symbol: "rect", silent: true, clip: false, z: 5,
+            data: observations.flatMap((d, n) => {
+              if (d[key] !== 0) return [];
+              const half = stacked && keys.length === 2;
+              const offset = half ? (column - .5) * thick / 2 : (column - (columns - 1) / 2) * (thick + 4);
+              return [{
+                value: [n, 0], symbolOffset: [offset, 0], symbolSize: [half ? thick / 2 : thick, 4],
+                itemStyle: { color: colours[key], opacity: 1, borderColor: "var(--ink)",
+                  borderWidth: hover && active === n && key === seriesKey ? 1 : 0 },
+              }];
+            }),
+          })),
+          engineGuides([
+            {yAxis:0, opacity:.65},
+            visible.guide && link.index < 0 && { xAxis: active, dash: [3,3] },
+            link.index >= 0 && { xAxis: link.index, color: "var(--accent)", opacity: .12, width: (width - 10) / data.length },
+          ], [[0,0]]),
         ],
       },
       measure:(engine: Parameters<typeof enginePoint>[0]) => observations.flatMap((d,n) =>
@@ -371,10 +390,10 @@ export function ComparisonChart({
     };
   }
   function mark({key,n,zero,...box}:Box & {key:"a"|"b"; n:number; zero:boolean}){
-    const selected = hover && active===n && key===seriesKey;
-    return <g key={key+n} data-bar={key+"-"+n}
+    return <span key={key+n} data-bar={key+"-"+n}
       ref={active === n && key === seriesKey ? node => { anchor.current = node; } : undefined}
-      style={{cursor:pointPreview || onSelect ? "pointer":"default"}}
+      style={{position:"absolute", left:box.x, top:zero ? box.y-12 : box.y,
+        width:box.width, height:zero ? 24 : box.height, cursor:pointPreview || onSelect ? "pointer":"default"}}
       onMouseDown={event=>event.preventDefault()}
       // A reading can close under a stationary pointer, so listen for movement.
       onPointerMove={event => {
@@ -385,12 +404,7 @@ export function ComparisonChart({
         }
       }}
       onMouseLeave={()=>setHover(false)}
-      onClick={()=>activate(n,key)}>
-      {zero ? <>
-        <rect x={box.x} y={box.y-12} width={box.width} height={24} fill="transparent" />
-        <rect x={box.x} y={box.y-2} width={box.width} height={4} fill={colours[key]} stroke={selected?"var(--ink)":"none"} />
-      </> : <rect {...box} fill="transparent" />}
-    </g>;
+      onClick={()=>activate(n,key)} />;
   }
   const current = data[active];
   const summary = (d: ComparisonPoint) =>
@@ -514,12 +528,7 @@ export function ComparisonChart({
       {viewData ? table : <>
       <div ref={plot} aria-hidden="true" className="m-bars" style={{ height, position:"relative" }}>
         <EnginePlot parts={barParts} draw={draw}>
-          {(marks, size) => <EngineMarks>
-            {visible.guide && link.index < 0 && <line pointerEvents="none" y1={5} y2={size.height - (visible.labels ? 30 : 5)}
-              x1={5 + (size.width - 10) * (active + .5) / data.length} x2={5 + (size.width - 10) * (active + .5) / data.length}
-              stroke="var(--muted)" strokeDasharray="3 3" />}
-            {marks.map(box => data[box.n] && mark(box))}
-          </EngineMarks>}
+          {marks => marks.map(box => data[box.n] && mark(box))}
         </EnginePlot>
         {pointPreview && plotValue(current,seriesKey) == null && (
           <span
@@ -528,10 +537,6 @@ export function ComparisonChart({
             style={{position:"absolute", top:"50%", left:((active + .5) / data.length * 100) + "%"}}
           />
         )}
-        {link.index >= 0 && <span aria-hidden="true" className="m-linked-band" style={{
-          left: `calc(5px + (100% - 10px) * ${link.index / data.length})`,
-          width: `calc((100% - 10px) / ${data.length})`,
-        }} />}
         {link.index >= 0 && link.reading && visible.tips && <span aria-hidden="true" data-linked-reading="" className="m-chart-tip" style={{
           top: 0,
           left: `clamp(min(50%, 110px), calc(5px + (100% - 10px) * ${(link.index + .5) / data.length}), max(50%, 100% - 110px))`,

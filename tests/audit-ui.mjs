@@ -99,7 +99,7 @@ try {
       ]) {
         await click(panel);
         report[name][panel] = await scan(
-          { Example: "main.m-survey", "Observatory funding": "main#finance" }[panel] ?? "main.m-catalogue",
+          { Example: "main.m-workspace-main", "Observatory funding": "main#finance" }[panel] ?? "main.m-catalogue",
         );
         console.log(panel, report[name][panel]);
       }

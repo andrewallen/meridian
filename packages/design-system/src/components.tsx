@@ -1,9 +1,9 @@
 import { useLinkedIndex } from "./linking";
 import { useConcealed } from "./portal";
 import { flushSync } from "react-dom";
-import { LineChart } from "echarts/charts";
+import { LineChart, ScatterChart } from "echarts/charts";
 import { observation, observationLabel } from "./chart-series";
-import { engineAxis, engineBox, engineGuides, engineLine, EngineMarks, EnginePlot, enginePoint } from "./engine";
+import { engineAxis, engineBox, engineGuides, engineLine, EnginePlot, enginePoint } from "./engine";
 import { ScrubAreaChart, Sparkline } from "./visuals";
 import { chartReading, ChartDestination, ChartActions, ChartViewToggle } from "./primitives";
 import { scrollBehindOverlay, useDismiss, useOverlayMove, useUnfold, type Unfold } from "./interaction";
@@ -287,7 +287,7 @@ export type TrendPoint = {
   control: React.RefObject<{ open: boolean; select: () => void } | null>;
 };
 
-const trendParts = [LineChart];
+const trendParts = [LineChart, ScatterChart];
 export function Trend({
   series,
   tableLabel = "Observations",
@@ -501,7 +501,7 @@ export function Trend({
               <EnginePlot
                 parts={trendParts}
                 signature={[fmt(lo), fmt(hi)]}
-                draw={() => ({
+                draw={({width}) => ({
                   option: {
                     grid: analytical ? engineBox(axisWidth + 8, 8, 18, 18) : engineBox(8, 8, 8, 6),
                     xAxis: { type: "category", boundaryGap: false, show: false, data: list.map((_, j) => j) },
@@ -518,52 +518,53 @@ export function Trend({
                           dots: options["Data points"] ? { size: 6, ring: 1.75 } : undefined,
                         }),
                       },
+                      {
+                        type: "scatter", silent: true, z: 5, clip: false,
+                        data: [
+                          ...(active != null && options["Data points"] ? [{
+                            value: [i - start, active], symbolSize: 9,
+                            itemStyle: { color: "var(--series-1)", borderColor: "var(--paper)", borderWidth: 2 },
+                          }] : []),
+                          ...(linked >= 0 && values[linked] != null ? [{
+                            value: [linked - start, values[linked]], symbolSize: 10,
+                            itemStyle: { color: "var(--paper)", borderColor: "var(--series-1)", borderWidth: 3 },
+                          }] : []),
+                          ...(endpoint >= 0 && options["End value"] && (analytical || configurable) ? [{
+                            value: [endpoint, list[endpoint]], symbolSize: 0,
+                            label: {
+                              show: true, position: list[endpoint]! < base ? "bottom" : "top",
+                              align: endpoint >= list.length / 2 ? "right" : "left", distance: 6,
+                              color: "var(--series-1)", textBorderColor: "var(--paper)", textBorderWidth: 3,
+                              fontFamily: "inherit", formatter: months[start + endpoint] + " · " + fmt(list[endpoint]),
+                            },
+                          }] : []),
+                        ],
+                      },
                       engineGuides([
-                        options["Reference line"] && { yAxis: base, dash: [5, 5] },
+                        options["Reference line"] && { yAxis: base, dash: [5, 5],
+                          label: {
+                            show: analytical && width > 380,
+                            position: valid[1] < base ? "insideStartTop" : "insideStartBottom",
+                            color: "var(--muted)", fontFamily: "inherit",
+                            textBorderColor: "var(--paper)", textBorderWidth: 3,
+                            formatter: "Reference " + fmt(base),
+                          },
+                        },
                         lo < 0 && hi >= 0 && { yAxis: 0, color: "var(--ink)", opacity: 0.55 },
+                        options.Guide && { xAxis: i - start, dash: [3, 3] },
+                        linked >= 0 && { xAxis: linked - start, color: "var(--accent)", width: 1.5, opacity: 0.6 },
                       ], options["Reference line"] ? [[0, base]] : []),
                     ],
                   },
-                  measure: (engine) => ({
-                    points: list.map((v, j) => enginePoint(engine, j, v ?? base)),
-                    reference: enginePoint(engine, 0, base),
-                  }),
+                  measure: (engine) => enginePoint(engine, i - start, active ?? base),
                 })}
               >
-                {({ points, reference }) => (
-                  <EngineMarks>
-                    {options["Reference line"] && analytical && (
-                      <text className="m-chart-reference" x={reference[0] + 5}
-                        y={reference[1] + (valid[1] < base ? -6 : 15)}
-                        fill="var(--muted)" stroke="var(--paper)" strokeWidth={3} paintOrder="stroke" fontSize={12}>
-                        {"Reference " + fmt(base)}
-                      </text>
-                    )}
-                    {linked >= 0 && list[linked - start] != null && points[linked - start] && (
-                      <circle data-linked-point="" cx={points[linked - start][0]} cy={points[linked - start][1]} r={5}
-                        fill="var(--paper)" stroke="var(--series-1)" strokeWidth={3} />
-                    )}
-                    {active != null && points[i - start] && (
-                      <g opacity={options["Data points"] ? 1 : 0} fill="var(--series-1)">
-                        <circle cx={points[i - start][0]} cy={points[i - start][1]} r={9} fillOpacity={0.16}
-                          ref={(node) => { anchor.current = node; }} />
-                        <circle cx={points[i - start][0]} cy={points[i - start][1]} r={4.5}
-                          stroke="var(--paper)" strokeWidth={2} />
-                      </g>
-                    )}
-                    {options["End value"] && points[endpoint] && (analytical || configurable) && (
-                      <text x={points[endpoint][0]} y={points[endpoint][1]} dy={list[endpoint]! < base ? 16 : -9}
-                        textAnchor={endpoint >= list.length / 2 ? "end" : "start"} fill="var(--series-1)"
-                        stroke="var(--paper)" strokeWidth={3} paintOrder="stroke" fontSize={12}>
-                        {months[start + endpoint]} · {fmt(list[endpoint])}
-                      </text>
-                    )}
-                  </EngineMarks>
+                {([x, y]) => pointPreview && active != null && (
+                  <span ref={node => { anchor.current = node; }}
+                    style={{ position: "absolute", left: x, top: y, pointerEvents: "none" }} />
                 )}
               </EnginePlot>
             </div>
-            {!concealed && options.Guide && <span aria-hidden="true" style={{position:"absolute",pointerEvents:"none",top:8,bottom:8,borderLeft:"1px dashed var(--muted)",left:`calc(${axisWidth + 8}px + (100% - ${axisWidth + 16}px) * ${(i-start)/Math.max(1,last-start)})`}}/>}
-            {linked >= 0 && <span aria-hidden="true" className="m-linked-line" style={{ left: `calc(${axisWidth + 8}px + (100% - ${axisWidth + 16}px) * ${(linked-start)/Math.max(1,last-start)})` }} />}
             {linked >= 0 && link.reading && options.Tooltips && (
               // Beside the line, on the side with more room, so the point stays visible.
               <span aria-hidden="true" data-linked-reading="" className="m-chart-tip" style={{

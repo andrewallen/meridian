@@ -4,6 +4,7 @@ import {
   Button,
   Chart,
   ChartGroup,
+  WorkspacePage,
   DataTable,
   MetricBand,
   Notice,
@@ -95,26 +96,20 @@ export function Finance({
   const now = totalAt(-1), before = totalAt(-5);
   const saved = spending.find((item) => item.id === "saved")!.value;
   return (
-    <main className="m-survey" id="finance" tabIndex={0}>
-      <div className="m-survey-head">
-        <div>
-          <small>Moonlight Pier Coastal Trust · 2026 stewardship</small>
-          <h1>Observatory funding</h1>
-        </div>
-        {onReturnSurvey && (
-          <div className="m-showcase-row">
-            <Button emphasis="text" onClick={onReturnSurvey}>
-              <ArrowLeft aria-hidden="true" />
-              Back to survey
-            </Button>
-          </div>
-        )}
-      </div>
-      <p>
-        {masked
+    <WorkspacePage
+      id="finance"
+      title="Observatory funding"
+      scope="Moonlight Pier Coastal Trust · 2026 stewardship"
+      actions={onReturnSurvey && (
+        <Button emphasis="text" onClick={onReturnSurvey}>
+          <ArrowLeft aria-hidden="true" />
+          Back to survey
+        </Button>
+      )}
+      summary={masked
           ? "Six Apache ECharts perspectives covering long-term observatory reserves, annual funding flows, daily field expenditure and twenty-year stewardship."
           : "Totals agree arithmetically across all six views — linking ten-year reserve growth, annual grants and daily fieldwork spending. December's sensor recalibration invoice remains provisional and three October storm bank-feed days await reconciliation."}
-      </p>
+    >
       <MetricBand
         treatment="ruled"
         items={[
@@ -271,6 +266,6 @@ export function Finance({
           <p>Assumes annual returns of 1%, 4% or 7% before inflation. Real returns and storm maintenance costs vary from year to year.</p>
         </ChartGroup>
       </Panel>
-    </main>
+    </WorkspacePage>
   );
 }

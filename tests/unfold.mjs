@@ -91,7 +91,7 @@ try {
   // With its origin scrolled away, a record still closes.
   await expand(main);
   await finish(dialog);
-  await page.locator("main.m-survey").evaluate((el) => { el.scrollTop = 0; });
+  await page.locator("main.m-workspace-main").evaluate((el) => { el.scrollTop = 0; });
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await dialog.waitFor({ state: "detached" });
 

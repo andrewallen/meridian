@@ -416,7 +416,7 @@ export function AnalyticalInteractionsGuide({
         <KeyValueList
           rows={[
             ["Built-in components", mode.builtIn.join(" · ")],
-            ["EChart additions", mode.additions.join(" · ")],
+            ["EChart additions", mode.additions.join(" · ") || "Use the built-in patterns"],
             ["Key mechanics", mode.mechanics.join(" · ")],
           ]}
         />
@@ -505,7 +505,7 @@ export function EChartsAdditions({ masked }: { masked: boolean }) {
   return (
     <div className="m-showcase-grid">
       <p>
-        Every standard catalogue chart across Meridian uses Apache ECharts. Rather than wrapping every ECharts series type as a separate component, use EChart with tree-shakeable parts to pass any ECharts option while keeping Meridian theme tokens, single-tooltip coordination, keyboard reading, exact-value tables and privacy concealment.
+        Use EChart to combine native Apache ECharts series with Meridian themes, keyboard reading, exact values and privacy controls. Import only the modules your chart needs.
       </p>
       <ChartGroup
         heading={

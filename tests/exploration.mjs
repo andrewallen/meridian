@@ -31,11 +31,18 @@ try {
     assert.equal(await chartEntries.count(), 14);
     for (let i = 0; i < 14; i++) {
       const entry = chartEntries.nth(i);
+      assert.equal(await entry.locator(".m-engine > svg").count(), 0, "No extra SVG drawing layer");
       const title = await entry.locator("h2, h3").first().innerText();
       // Relationship diagram switches to a button list on narrow viewports.
       if (width === 320 && title === "Relationship diagram") continue;
       await entry.locator(".m-engine > [aria-hidden] svg, .m-echart svg").first().waitFor();
     }
+    const target = component("Target-bar");
+    const track = await target.locator(".m-target-track").boundingBox();
+    const fill = await target.locator(".m-engine path[fill='var(--series-1)']").boundingBox();
+    assert.ok(Math.abs(fill.width - (track.width - 18) * 233 / 320) < 2, "Actual fills its share of the target scale");
+    assert.ok(await target.locator(".m-engine svg").evaluate(el => el.getBoundingClientRect().width === el.width.baseVal.value),
+      "Button icon rules must not shrink the target chart");
     // Exercise the analytical interactions catalogue and EChart additions.
     const interactions = component("Analytical-interactions");
     for (const mode of ["Trace", "Explain", "Explore", "Investigate", "Compare"]) {
@@ -94,13 +101,15 @@ try {
       await escape();
       await panel.locator(".m-chart-tip:visible").waitFor({state:"hidden"});
     }
+    const sankeyNode = '.m-flow-mark:visible .m-engine path[d*="A"][fill^="var("]';
+    const sankeyLink = '.m-flow-mark:visible .m-engine path[d*="C"][fill^="var("]';
     const hover = async (host, selector, expected) => {
       const mark = host.locator(selector).first();
       await mark.evaluate((e) =>
         e.scrollIntoView({ block: "center", inline: "center" }),
       );
       await mark.hover();
-      const tip = page.locator(".m-chart-tip:visible");
+      const tip = page.locator(".m-chart-tip:visible, .m-echart-tip:visible");
       await tip.waitFor();
       assert.match(await tip.innerText(), expected, selector);
       assert(
@@ -127,11 +136,11 @@ try {
     for (const [key, selector, expected] of [
       ["Line-and-area-chart", ".plot input", /·/],
       ["Bar-chart", '[data-bar="a-5"]', /Water/],
-      ["Waterfall-chart", ".m-flow-mark rect", /Received · 233 samples/],
-      ["Sankey-diagram", ".m-flow-mark rect", /Water · 153 samples/],
+      ["Waterfall-chart", ".m-flow-mark", /Received · 233 samples/],
+      ["Sankey-diagram", sankeyNode, /Water · 153 samples/],
       [
         "Sankey-diagram",
-        ".m-flow-mark path",
+        sankeyLink,
         /Water → Coastal lab · 153 samples/,
       ],
       ["Target-bar", ".m-target-fill", /233 · Target 288/],
@@ -143,7 +152,7 @@ try {
       ["Range-bar", ".tl-bar", /Monitoring window · 20% – 75%/],
       [
         "Relationship-diagram",
-        width === 320 ? ".m-relationship-list button" : ".onto-node rect",
+        width === 320 ? ".m-relationship-list button" : ".onto-node",
         /East · Measured/,
       ],
     ])
@@ -156,7 +165,7 @@ try {
       await shape.hover();
       await page.mouse.down();
       const outline = await shape.evaluate(
-        (e) => getComputedStyle(e.closest("g[role=button]")).outlineStyle,
+        (e) => getComputedStyle(e.closest(".m-flow-mark,button")).outlineStyle,
       );
       await page.mouse.up();
       assert.equal(outline, "none", selector);
@@ -167,10 +176,10 @@ try {
       }
     }
     if (width === 1440) {
-      await pointerCheck(component("Waterfall-chart"), ".m-flow-mark rect");
-      await pointerCheck(component("Sankey-diagram"), ".m-flow-mark rect");
-      await pointerCheck(component("Sankey-diagram"), ".m-flow-mark path");
-      await pointerCheck(component("Relationship-diagram"), ".onto-node rect");
+      await pointerCheck(component("Waterfall-chart"), ".m-flow-mark");
+      await pointerCheck(component("Sankey-diagram"), sankeyNode);
+      await pointerCheck(component("Sankey-diagram"), sankeyLink);
+      await pointerCheck(component("Relationship-diagram"), ".onto-node");
     } else {
       for (const name of ["Waterfall-chart", "Sankey-diagram", "Matrix"]) {
         const scroll = component(name).locator(".m-flow-scroll").first();
@@ -216,16 +225,32 @@ try {
               getComputedStyle(e).outlineStyle === "solid",
           ),
         );
-        await page.keyboard.press("Tab");
-        await page.locator(".m-floating-reading").waitFor();
-        await escape();
-        await page.locator(".m-floating-reading").waitFor({state:"hidden"});
-        assert(
-          await panel
-            .locator(mark)
-            .nth(1)
-            .evaluate((e) => document.activeElement === e),
-        );
+        if (key === "Sankey-diagram") {
+          for (const key of ["Home", "ArrowRight", "End"]) {
+            await item.press(key);
+            const tip = panel.getByRole("tooltip");
+            await tip.waitFor();
+            assert.equal(await tip.innerText(), await item.getAttribute("aria-valuetext"));
+            const box = await tip.boundingBox();
+            assert.ok(box.x >= 0 && box.x + box.width <= width, "Flow reading fits the viewport");
+          }
+          await item.press("Enter");
+          await pop.waitFor();
+          await escape();
+          await pop.waitFor({state:"hidden"});
+          assert.ok(await item.evaluate(el => document.activeElement === el));
+        } else {
+          await page.keyboard.press("Tab");
+          await page.locator(".m-floating-reading").waitFor();
+          await escape();
+          await page.locator(".m-floating-reading").waitFor({state:"hidden"});
+          assert(
+            await panel
+              .locator(mark)
+              .nth(1)
+              .evaluate((e) => document.activeElement === e),
+          );
+        }
       }
       if (settings) {
         await button(panel, settings).click();
@@ -265,7 +290,7 @@ try {
     await page.goto("about:blank");
     await go("example");
     const lab = page.locator("#processing");
-    const analysisTabs = page.locator("#analysis .m-chart-heading .m-gallery-options");
+    const analysisTabs = page.locator("#analysis .m-chart-heading .m-toggle-choice");
     if (width === 320) {
       for (const panel of [page.locator("#analysis"), lab]) {
         const centres = await panel.evaluate(el =>
@@ -298,7 +323,7 @@ try {
       await rest(page, slider);
       await slider.press("ArrowRight");
       await page.locator("#samples " + direct).waitFor();
-      await page.locator("main.m-survey").evaluate(el => el.scrollTop += 80);
+      await page.locator("main.m-workspace-main").evaluate(el => el.scrollTop += 80);
       await page.locator("#samples " + direct).waitFor({state:"hidden"});
     }
     await hover(lab, ".m-target-fill:visible", /233 · Target 288/);
@@ -307,13 +332,13 @@ try {
     await hover(views, ".tl-bar", /January 2026 · Collection days 6–20/);
     if (width === 1440) {
       await lab.getByText("Reconciliation", { exact: true }).click();
-      await pointerCheck(lab, ".m-flow-mark:visible rect");
+      await pointerCheck(lab, ".m-flow-mark:visible");
       await button(lab, "Waterfall settings").click();
       await page.getByRole("switch", { name: "Target line" }).click();
       await escape();
       await lab.getByText("Flow", { exact: true }).click();
       assert.equal(await lab.locator(".m-chart-slot .m-chart-actions:visible").count(), 1);
-      await pointerCheck(lab, ".m-flow-mark:visible path");
+      await pointerCheck(lab, sankeyLink);
       await lab.getByText("Reconciliation", { exact: true }).click();
       await button(lab, "Waterfall settings").click();
       assert.equal(

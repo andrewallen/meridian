@@ -1,8 +1,8 @@
 import { useConcealed } from "./portal";
 import { chartReading, chartHover } from "./primitives";
 import { observation, observationLabel } from "./chart-series";
-import { CustomChart, LineChart } from "echarts/charts";
-import { engineAxis, engineBox, engineGuides, engineLine, EngineMarks, EnginePlot, enginePoint } from "./engine";
+import { BarChart, LineChart, ScatterChart } from "echarts/charts";
+import { engineAxis, engineBox, engineGuides, engineLine, EnginePlot, enginePoint } from "./engine";
 import { Button } from "./ui/button";
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
@@ -29,7 +29,19 @@ import { flushSync } from "react-dom";
 import React, { useState } from "react";
 
 const lineParts = [LineChart];
-const customBarParts = [CustomChart];
+const scrubParts = [LineChart, ScatterChart];
+const barParts = [BarChart];
+const intervalParts = [BarChart, ScatterChart];
+
+const stripAxes = (max: number) => ({
+  grid: engineBox(0, 0, 0, 0),
+  xAxis: { type: "value", min: 0, max, show: false },
+  yAxis: { type: "category", data: [""], show: false },
+});
+const strip = { type: "bar", silent: true, barWidth: 12, barGap: "-100%" };
+const track = (width: number, color: string) => ({
+  ...strip, id: "track", data: [width], itemStyle: { color, borderRadius: 6 },
+});
 
 export interface SeriesPoint {
   label: string;
@@ -136,7 +148,7 @@ export const ScrubAreaChart: React.FC<{
       onMouseLeave={() => setHoverIdx(null)}
     >
       <EnginePlot
-        parts={lineParts}
+        parts={scrubParts}
         draw={() => ({
           option: {
             grid: engineBox(12, 12, 10, 30),
@@ -157,26 +169,20 @@ export const ScrubAreaChart: React.FC<{
                   dots: data.includes(null) ? { size: 4 } : undefined,
                 }),
               },
-              engineGuides(hasBaseline ? [{ yAxis: baseline, dash: [5, 5] }] : [], hasBaseline ? [[0, baseline]] : []),
+              engineGuides([
+                hasBaseline && { yAxis: baseline, dash: [5, 5] },
+                (cursor?.guide || (!cursor && !!pt)) && { xAxis: active, color: colorVar, dash: [3, 3] },
+              ], hasBaseline ? [[0, baseline]] : []),
+              {
+                id: "cursor", type: "scatter", silent: true, z: 6, symbolSize: 9,
+                data: (cursor?.guide || pt) && data[active] != null ? [[active, data[active]]] : [],
+                itemStyle: { color: colorVar, borderColor: "var(--paper)", borderWidth: 2, opacity: 1 },
+              },
             ],
           },
-          measure: (engine) => data.map((v, j) => enginePoint(engine, j, v ?? 0)),
         })}
         signature={autoLabels}
-      >
-        {(points, size) => points[active] && (cursor?.guide || pt) && (
-          <EngineMarks>
-            {(cursor?.guide || !cursor) && (
-              <line x1={points[active][0]} x2={points[active][0]} y1={10} y2={size.height - 30}
-                stroke={colorVar} strokeDasharray="3 3" />
-            )}
-            {data[active] != null && (
-              <circle cx={points[active][0]} cy={points[active][1]} r={4.5}
-                fill={colorVar} stroke="var(--paper)" strokeWidth={2} />
-            )}
-          </EngineMarks>
-        )}
-      </EnginePlot>
+      />
       {pt && !cursor?.guide && hoverIdx !== null && (
         <div
           className="chart-tip"
@@ -241,7 +247,6 @@ export function Sparkline({
               engineGuides(hasReference ? [{ yAxis: reference, dash: [3, 2] }] : []),
             ],
           },
-          measure: () => null,
         })}
       />
     </div>
@@ -282,10 +287,6 @@ export const AllocationBar: React.FC<{
   }
   const [hoverId, setHoverId] = useState<string | null>(null);
   const reading = React.useMemo(() => chartReading(() => setHoverId(null)), []);
-  const total = items.reduce((sum, item) => sum + item.value, 0);
-  const negative = items.some((item) => item.value < 0);
-  const valid = !negative && Number.isFinite(total) && total > 0;
-  const active = items.find((x) => x.id === hoverId) ?? items[0];
   // One neutral track replaces the shares. Shares, totals, the unavailable
   // reason, tooltips and selection would all reveal the hidden values.
   if (concealed)
@@ -294,25 +295,9 @@ export const AllocationBar: React.FC<{
         <div className="alloc-bar" aria-hidden="true">
           <EnginePlot
             key="concealed"
-            parts={customBarParts}
+            parts={barParts}
             draw={() => ({
-              option: {
-                grid: engineBox(0, 0, 0, 0),
-                xAxis: { type: "value", min: 0, max: 1, show: false },
-                yAxis: { type: "value", min: 0, max: 12, show: false },
-                series: [{
-                  id: "allocation", type: "custom", silent: true, data: [[0, 1]],
-                  renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
-                    const left = api.coord([0, 0])[0], right = api.coord([1, 0])[0];
-                    return {
-                      type: "rect",
-                      shape: { x: left, y: 0, width: Math.max(0, right - left), height: 12, r: 6 },
-                      style: { fill: "var(--well)" },
-                    };
-                  },
-                }],
-              },
-              measure: () => null,
+              option: { ...stripAxes(1), series: [track(1, "var(--well)")] },
             })}
           />
         </div>
@@ -329,6 +314,10 @@ export const AllocationBar: React.FC<{
         </div>
       </div>
     );
+  const total = items.reduce((sum, item) => sum + item.value, 0);
+  const negative = items.some((item) => item.value < 0);
+  const valid = !negative && Number.isFinite(total) && total > 0;
+  const active = items.find((x) => x.id === hoverId) ?? items[0];
   const positive = items.filter((it) => it.value > 0);
   let cursor = 0;
   const segments = positive.map((it) => {
@@ -352,34 +341,21 @@ export const AllocationBar: React.FC<{
         >
           <EnginePlot
             key="visible"
-            parts={customBarParts}
-            signature={[segments, hoverId]}
+            parts={barParts}
             draw={() => ({
               option: {
-                grid: engineBox(0, 0, 0, 0),
-                xAxis: { type: "value", min: 0, max: total, show: false },
-                yAxis: { type: "value", min: 0, max: 12, show: false },
-                series: [{
-                  id: "allocation", type: "custom", silent: true,
-                  data: segments.map((s, i) => [i, s.from, s.to]),
-                  renderItem: (_: unknown, api: { value: (i: number) => number; coord: (v: number[]) => number[] }) => {
-                    const i = api.value(0), seg = segments[i];
-                    if (!seg) return;
-                    const x1 = api.coord([seg.from, 0])[0], x2 = api.coord([seg.to, 0])[0];
-                    const first = i === 0, last = i === segments.length - 1;
-                    return {
-                      type: "rect",
-                      shape: {
-                        x: x1, y: 0, width: Math.max(1, x2 - x1), height: 12,
-                        r: [first ? 6 : 0, last ? 6 : 0, last ? 6 : 0, first ? 6 : 0],
-                      },
-                      style: {
-                        fill: seg.item.color,
-                        opacity: hoverId && hoverId !== seg.item.id ? 0.32 : 1,
-                      },
-                    };
-                  },
-                }],
+                ...stripAxes(total),
+                series: segments.map(({ item }, i) => {
+                  const left = i === 0 ? 6 : 0;
+                  const right = i === segments.length - 1 ? 6 : 0;
+                  return {
+                    ...strip, stack: "allocation", data: [item.value],
+                    itemStyle: {
+                      color: item.color, borderRadius: [left, right, right, left],
+                      opacity: hoverId && hoverId !== item.id ? 0.32 : 1,
+                    },
+                  };
+                }),
               },
               measure: (engine) => segments.map((s) => {
                 const x1 = enginePoint(engine, s.from, 0)[0], x2 = enginePoint(engine, s.to, 0)[0];
@@ -387,23 +363,15 @@ export const AllocationBar: React.FC<{
               }),
             })}
           >
-            {(places) => (
-              <EngineMarks>
-                {segments.map(({ item: it }, i) => places[i] && (
-                  <rect
-                    key={it.id}
-                    className={`alloc-seg ${hoverId === it.id ? "active" : ""}`}
-                    x={places[i].x}
-                    y={0}
-                    width={places[i].width}
-                    height={12}
-                    fill="transparent"
-                    onMouseEnter={() => setHoverId(it.id)}
-                    onClick={(e) => activate(it, e.currentTarget)}
-                  />
-                ))}
-              </EngineMarks>
-            )}
+            {(places) => segments.map(({ item: it }, i) => places[i] && (
+              <span
+                key={it.id}
+                className={`alloc-seg ${hoverId === it.id ? "active" : ""}`}
+                style={{ position: "absolute", top: 0, bottom: 0, left: places[i].x, width: places[i].width }}
+                onMouseEnter={() => setHoverId(it.id)}
+                onClick={(e) => activate(it, e.currentTarget)}
+              />
+            ))}
           </EnginePlot>
         </div>
       )}
@@ -526,34 +494,18 @@ export function IntervalBar({
   const concealed = useConcealed(concealedProp);
   const [keyboardTip, showKeyboardTip] = useState(false);
   const readingClaim = React.useMemo(() => chartReading(() => showKeyboardTip(false)), []);
-  if (concealed) {
+  if (concealed || !Number.isFinite(start) || !Number.isFinite(length)) {
     // The fixed scale stays. The interval and its reading are withheld.
-    const name = [label, "Hidden"].filter(Boolean).join(" · ");
+    const name = [label, concealed ? "Hidden" : "Missing"].filter(Boolean).join(" · ");
     if (!standalone) return <span role="img" aria-label={name} />;
     return (
       <div className="m-interval">
         <div className="m-interval-track" role="img" aria-label={name}>
           <EnginePlot
             key="concealed"
-            parts={customBarParts}
+            parts={barParts}
             draw={() => ({
-              option: {
-                grid: engineBox(0, 0, 0, 0),
-                xAxis: { type: "value", min: 0, max: 100, show: false },
-                yAxis: { type: "value", min: 0, max: 12, show: false },
-                series: [{
-                  id: "track", type: "custom", silent: true, data: [[0, 100]],
-                  renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
-                    const x1 = api.coord([0, 0])[0], x2 = api.coord([100, 0])[0];
-                    return {
-                      type: "rect",
-                      shape: { x: x1, y: 0, width: Math.max(0, x2 - x1), height: 12, r: 6 },
-                      style: { fill: "var(--m-selected)" },
-                    };
-                  },
-                }],
-              },
-              measure: () => null,
+              option: { ...stripAxes(100), series: [track(100, "var(--m-selected)")] },
             })}
           />
         </div>
@@ -561,11 +513,9 @@ export function IntervalBar({
       </div>
     );
   }
-  const rawStart = Number.isFinite(start) ? start : 0;
   const point = length === 0;
-  const rawEnd = point ? rawStart : rawStart + (Number.isFinite(length) ? Math.max(0, length) : 0);
-  const left = clampPercent(rawStart);
-  const right = clampPercent(rawEnd);
+  const left = clampPercent(start);
+  const right = clampPercent(start + Math.max(0, length));
   const width = point ? 0 : Math.max(0, right - left);
   const reading = point ? `Point event at ${+left.toFixed(1)}%`
     : `${+left.toFixed(1)}% – ${+(left + width).toFixed(1)}%`;
@@ -575,75 +525,42 @@ export function IntervalBar({
     : point
       ? reading
       : `Interval from ${left}% to ${left + width}%`;
-  const drawInterval = () => ({
-    option: {
-      grid: engineBox(0, 0, 0, 0),
-      xAxis: { type: "value", min: 0, max: 100, show: false },
-      yAxis: { type: "value", min: 0, max: 12, show: false },
-      series: [{
-        id: "interval", type: "custom", silent: true, clip: false,
-        data: [[left, left + width]],
-        renderItem: (_: unknown, api: { coord: (v: number[]) => number[] }) => {
-          const x0 = api.coord([0, 0])[0], x100 = api.coord([100, 0])[0];
-          const x1 = api.coord([left, 0])[0], x2 = api.coord([left + width, 0])[0];
-          const children: object[] = [];
-          if (standalone) {
-            children.push({
-              type: "rect",
-              shape: { x: x0, y: 0, width: Math.max(0, x100 - x0), height: 12, r: 6 },
-              style: { fill: "var(--m-selected)" },
-            });
-          }
-          if (point) {
-            const cx = Math.max(x0 + 6, Math.min(x100 - 6, x1));
-            children.push({
-              type: "polygon",
-              shape: { points: [[cx, 0.5], [cx + 5.5, 6], [cx, 11.5], [cx - 5.5, 6]] },
-              style: { fill: standalone ? "var(--series-1)" : "var(--accent)" },
-            });
-          } else {
-            children.push({
-              type: "rect",
-              shape: { x: x1, y: 0, width: Math.max(0, x2 - x1), height: 12, r: 6 },
-              style: { fill: standalone ? "var(--series-1)" : "var(--accent)" },
-            });
-          }
-          return { type: "group", children };
-        },
-      }],
-    },
-    measure: (engine: Parameters<typeof enginePoint>[0]) => {
-      const x0 = enginePoint(engine, 0, 0)[0], x100 = enginePoint(engine, 100, 0)[0];
-      const x1 = enginePoint(engine, left, 0)[0], x2 = enginePoint(engine, left + width, 0)[0];
-      return { x0, x100, x1, x2 };
-    },
-  });
+  const color = standalone ? "var(--series-1)" : "var(--accent)";
+  const drawInterval = ({ width: pixels }: { width: number }) => {
+    // Keep the whole symbol and its target inside the track at either end.
+    const x = pixels * left / 100;
+    const cx = Math.max(6, Math.min(pixels - 6, x));
+    return {
+      option: {
+        ...stripAxes(100),
+        series: [
+          ...(standalone ? [track(100, "var(--m-selected)")] : []),
+          ...(point ? [{
+            id: "event", type: "scatter", silent: true, symbol: "diamond", symbolSize: 11,
+            data: [[left, 0]], z: 3, itemStyle: { color, opacity: 1 },
+            symbolOffset: [cx - x, 0],
+          }] : [
+            { ...strip, stack: "window", data: [left], itemStyle: { color: "transparent" } },
+            { ...strip, stack: "window", data: [width], itemStyle: { color, borderRadius: 6 } },
+          ]),
+        ],
+      },
+      measure: () => point
+        ? { left: cx - 6, width: 12 }
+        : { left: x, width: Math.max(1, pixels * width / 100) },
+    };
+  };
   const plot = (
-    <EnginePlot
-      key="visible"
-      parts={customBarParts}
-      draw={drawInterval}
-      signature={[left, width, point, standalone]}
-    >
-      {(m) => {
-        if (!m) return null;
-        const cx = Math.max(m.x0 + 6, Math.min(m.x100 - 6, m.x1));
-        return (
-          <EngineMarks>
-            <rect
-              className="tl-bar"
-              role="img"
-              data-point={point ? "true" : undefined}
-              aria-label={ariaLabel}
-              x={point ? cx - 6 : m.x1}
-              y={0}
-              width={point ? 12 : Math.max(1, m.x2 - m.x1)}
-              height={12}
-              fill="transparent"
-            />
-          </EngineMarks>
-        );
-      }}
+    <EnginePlot key="visible" parts={intervalParts} draw={drawInterval}>
+      {(bounds) => (
+        <span
+          className="tl-bar"
+          role="img"
+          data-point={point ? "true" : undefined}
+          aria-label={ariaLabel}
+          style={{ position: "absolute", top: 0, height: 12, ...bounds }}
+        />
+      )}
     </EnginePlot>
   );
   if (!standalone) return <div className="m-interval-inline">{plot}</div>;

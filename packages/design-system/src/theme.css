@@ -1207,7 +1207,7 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
   position: absolute;
   inset: 0;
 }
-.m-interval-track .tl-bar {
+:is(.m-interval-inline, .m-interval-track) .tl-bar {
   background: transparent;
 }
 .m-interval > div:last-child {
@@ -1238,7 +1238,7 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
   .m-relationship-list small { display: block; color: var(--muted); font-size: 13px; }
 }
 
-/* SVG groups receive a browser outline even on pointer focus. */
+/* A pointer selection keeps the same focus origin for record dismissal. */
 .frame :is(.m-flow-mark, .onto-node):focus:not(:focus-visible) { outline: none; }
 .frame :is(.m-flow-mark, .onto-node):focus-visible {
   outline: 2px solid var(--accent);

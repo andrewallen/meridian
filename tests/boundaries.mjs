@@ -83,6 +83,13 @@ try {
   verify("apps/first/src/new.tsx",'import "recharts"',/unapproved UI dependency/);
   verify("apps/first/src/new.tsx",'import "@meridian/design-system/ui/button"',/private Meridian path/);
   const src = "packages/design-system/src/";
+  for (const sample of [
+    'import { CustomChart as Make } from "echarts/charts"',
+    'const opts = { media: [{ option: { series: [{type:"custom"}] } }] }',
+    'import { EnginePlot } from "./engine"; const plot = <svg/>',
+    'import { init } from "echarts/core"; init(host).getModel()',
+  ]) verify(src + "chart.tsx", sample, /native ECharts series/);
+  verify(src + "chart.tsx", 'const plot = {series: [{type:"bar", stack:"steps"}]}', null);
   const ui = src + "ui/";
   mkdirSync(join(cwd, ui));
   const registry = "https://ui.shadcn.com/r/styles/base-nova";

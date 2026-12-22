@@ -62,7 +62,7 @@ try {
     const button = (name, scope = page) =>
       scope.getByRole("button", { name, exact: true });
     const escape = () => page.keyboard.press("Escape");
-    const survey = page.locator("main.m-survey");
+    const survey = page.locator("main.m-workspace-main");
     await page.goto(
       new URL("../dist/index.html#example", import.meta.url).href,
     );

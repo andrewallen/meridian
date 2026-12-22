@@ -16,9 +16,14 @@ const controls = new Set([
   "meter",
   "style",
 ]);
-export function inventory(root) {
+// The portable check reports every exception with a source location. Studio
+// keeps its existing reviewed inventory and fails on new exceptions.
+export function inventory(root, {
+  design = "packages/design-system/src",
+  report,
+  inspect,
+} = {}) {
   const result = {};
-  const design = "packages/design-system/src";
   const classes = new Set();
   if (existsSync(design))
     for (const file of readdirSync(design).filter((name) =>
@@ -75,15 +80,17 @@ export function inventory(root) {
     return false;
   }
   for (const name of readdirSync(root + "/src", { recursive: true }).sort()) {
-    if (!/\.(?:css|[cm]?[jt]sx?)$/.test(name)) continue;
+    if (!/\.(?:css|s[ac]ss|less|styl|pcss|[cm]?[jt]sx?)$/i.test(name)) continue;
     const path = root + "/src/" + name,
       text = readFileSync(path, "utf8");
     const counts = {};
+    let location = path;
     const record = (type, value) => {
+      if (report) return report(location + " must use Meridian for " + type);
       const key = type + " " + digest(value);
       counts[key] = (counts[key] || 0) + 1;
     };
-    if (name.endsWith(".css")) record("stylesheet", text);
+    if (!/\.[cm]?[jt]sx?$/i.test(name)) record("stylesheet", text);
     else {
       const source = ts.createSourceFile(
         path,
@@ -91,8 +98,12 @@ export function inventory(root) {
         ts.ScriptTarget.Latest,
         true,
       );
+      const check = inspect?.(source);
       const visit = (node) => {
+        if (report)
+          location = path + ":" + (source.getLineAndCharacterOfPosition(node.getStart()).line + 1);
         const reject = (what) => {
+          if (report) return report(location + " must use Meridian for " + what);
           throw Error(
             path +
               ":" +
@@ -101,6 +112,7 @@ export function inventory(root) {
               what,
           );
         };
+        check?.(node, location);
         if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
           const tag = node.tagName.getText();
           if (controls.has(tag)) reject(tag);
@@ -126,7 +138,9 @@ export function inventory(root) {
         }
         if (
           ts.isStringLiteralLike(node) &&
-          /(#[a-f0-9]{3,8}\b|(?:rgb|hsl)a?\()/i.test(node.text)
+          /(#[a-f0-9]{3,8}\b|(?:rgb|hsl)a?\()/i.test(node.text) &&
+          (!report || ts.findAncestor(node, parent =>
+            /(?:colou?r|fill|stroke|background|accent|palette|style)$/i.test(parent.name?.text ?? "")))
         )
           record("colour", node.text);
         if (

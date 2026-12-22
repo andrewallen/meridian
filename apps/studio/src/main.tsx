@@ -16,15 +16,13 @@ import {
 } from "lucide-react";
 import {
   About,
-  ToggleChoice,
-  SelectMenu,
   ApplicationFrame,
   BrandMark,
   Button,
   useAppearance,
   usePrivacy,
   RecordWorkspace,
-  Modal,
+  WorkspaceSettings,
 } from "@meridian/design-system";
 import { version, dependencies } from "../package.json";
 import "@meridian/design-system/meridian.css";
@@ -60,7 +58,10 @@ const survey = [...surveyAnalysis, ...surveyNetwork, configuration];
 const finance = { id: "finance", label: "Observatory funding", icon: <PiggyBank /> };
 const places = [...survey, finance];
 // Each view scrolls its own page.
-const pages: Record<string, string> = { survey: "main.m-survey:not(#finance)", finance: "main#finance" };
+const pages: Record<string, string> = {
+  survey: "main.m-workspace-main:not(#finance)",
+  finance: "main.m-workspace-main#finance",
+};
 const pageOf = (view: string) => document.querySelector<HTMLElement>(pages[view] ?? "main.m-catalogue");
 const isExample = () => location.hash === "#example" || location.hash === "#finance";
 const guidance: Record<Category, string> = {
@@ -394,84 +395,12 @@ function Studio() {
           </Activity>
         )}
         {prefs && (
-          <Modal
-            title="Settings"
-            wide
-            allowBackground
+          <WorkspaceSettings
+            settings={settings}
+            idle={idle}
+            onIdleChange={setIdle}
             close={() => setPrefs(false)}
-          >
-            <div className="m-preferences">
-              <div>
-                <p>Changes apply immediately in this browser.</p>
-                {(
-                  [
-                    [
-                      "theme",
-                      "Appearance",
-                      "Follow your device or choose a light or dark theme.",
-                      ["System", "Light", "Dark"],
-                    ],
-                    [
-                      "density",
-                      "Density",
-                      "Adjust the spacing around controls and content.",
-                      ["Balanced", "Compact", "Comfortable"],
-                    ],
-                    [
-                      "palette",
-                      "Accent colour",
-                      "Used for primary actions, links, focus and selected controls. Chart colours stay the same.",
-                      ["Indigo", "Teal", "Blue", "Violet", "Navy", "Forest"],
-                    ],
-                    [
-                      "motion",
-                      "Motion",
-                      "Follow your device or reduce transitions.",
-                      ["System", "Reduced"],
-                    ],
-                  ] as const
-                ).map(([key, title, summary, choices]) => (
-                  <div className="m-preference-row" key={key}>
-                    <div>
-                      <h2 id={"label-" + key}>{title}</h2>
-                      <p>{summary}</p>
-                    </div>
-                    {key === "palette" || key === "density" ? (
-                      <SelectMenu
-                        className="m-accent-choice"
-                        label={title}
-                        options={choices}
-                        value={settings.values[key]}
-                        onValueChange={(v) => settings.change(key, v)}
-                      />
-                    ) : (
-                      <ToggleChoice
-                        label={title}
-                        options={choices}
-                        value={settings.values[key]}
-                        onChange={(v) => settings.change(key, v)}
-                      />
-                    )}
-                  </div>
-                ))}
-                <div className="m-preference-row">
-                  <div>
-                    <h2 id="label-idle">Hide figures when idle</h2>
-                    <p>Hide sample figures again after a period without pointer, keyboard or touch activity. This setting lasts for the current visit.</p>
-                  </div>
-                  <ToggleChoice
-                    label="Hide figures when idle"
-                    options={["Off", "5 minutes", "15 minutes"]}
-                    value={idle}
-                    onChange={setIdle}
-                  />
-                </div>
-                <Button emphasis="text" className="m-preference-reset" disabled={settings.isDefault && idle === "Off"} onClick={() => { settings.reset(); setIdle("Off"); }}>
-                  Restore defaults
-                </Button>
-              </div>
-            </div>
-          </Modal>
+          />
         )}
       </RecordWorkspace>
     </ApplicationFrame>

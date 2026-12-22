@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { use as register, type EChartsCoreOption, type EChartsType } from "echarts/core";
-import { CustomChart, HeatmapChart, LineChart, SankeyChart, TreemapChart } from "echarts/charts";
+import { BarChart, HeatmapChart, LineChart, SankeyChart, TreemapChart } from "echarts/charts";
 import {
   CalendarComponent, DataZoomComponent, GridComponent, MarkLineComponent, TooltipComponent, VisualMapComponent,
 } from "echarts/components";
@@ -12,6 +12,7 @@ import {
 import {
   buildEChartCard, echartTooltipBase, mixEChartHex, mountEChartHost, type EChartTokens,
 } from "./echart-host";
+import { waterfallSeries } from "./waterfall-series";
 import { still } from "./interaction";
 import { useConcealed } from "./portal";
 import { ChartActions, ChartViewToggle, horizontalEdges } from "./primitives";
@@ -23,7 +24,7 @@ export type { ChartEvent, ChartFlowNode, ChartPart, ChartSpec } from "./chart-mo
 // Register on first use, not on import, so an application without a Chart can
 // drop the engine from its build. Repeat registration is ignored.
 const prepare = () => register([
-  LineChart, CustomChart, SankeyChart, TreemapChart, HeatmapChart,
+  LineChart, BarChart, SankeyChart, TreemapChart, HeatmapChart,
   GridComponent, TooltipComponent, CalendarComponent, MarkLineComponent, DataZoomComponent, VisualMapComponent,
   SVGRenderer,
 ]);
@@ -148,62 +149,22 @@ function draw(spec: ChartSpec, d: Draw): EChartsCoreOption {
         axisLabel: { ...text, interval: 0, width: across ? 88 : 104, overflow: "break" },
       };
       const scale = {
-        ...values, min: round.min, max: round.max, interval: round.interval * (across ? 2 : 1),
+        ...values, min: round.min, max: round.max === round.min ? round.min + 1 : round.max,
+        interval: round.interval * (across ? 2 : 1),
       };
       return {
         tooltip: { ...tooltip, trigger: "item", formatter: (p: { dataIndex: number }) => byIndex(p.dataIndex) },
         grid: across ? { ...grid, right: 56 } : grid, xAxis: across ? scale : names, yAxis: across ? names : scale,
-        series: [{
-          id: "steps", type: "custom",
-          dimensions: ["step", "start", "end"],
-          encode: across ? { y: 0, x: [1, 2] } : { x: 0, y: [1, 2] },
-          clip: false,
-          data: steps.map(({ fixed, start, end }, i) => [i, fixed ? round.min : start ?? round.min, end ?? start ?? round.min]),
-          renderItem: (_: unknown, api: {
-            value: (i: number) => number; coord: (v: number[]) => number[]; size: (v: number[]) => number[];
-          }) => {
-            const i = api.value(0);
-            const { step, fixed, start, end } = steps[i];
-            const unknown = start === null || end === null;
-            const at = (v: number) => api.coord(across ? [v, i] : [i, v]);
-            const a = at(api.value(1)), b = at(api.value(2));
-            const band = across ? api.size([0, 1])[1] : api.size([1, 0])[0];
-            const thick = Math.min(across ? 26 : 64, band * 0.6);
-            const shape = across
-              ? { x: Math.min(a[0], b[0]), y: a[1] - thick / 2, width: Math.max(2, Math.abs(b[0] - a[0])), height: thick }
-              : { x: a[0] - thick / 2, y: Math.min(a[1], b[1]), width: thick, height: Math.max(2, Math.abs(b[1] - a[1])) };
-            const down = !unknown && end < start;
-            const fill = step.kind === "gap" || unknown ? t.muted
-              : fixed ? t.series[1] : t.series[down ? 4 : 0];
-            const faint = step.kind === "gap" || step.provisional || unknown;
-            const next = i + 1 < steps.length && !unknown && steps[i + 1].start !== null
-              ? at(end) : undefined;
-            return {
-              type: "group",
-              children: [
-                ...(next ? [{
-                  type: "line", silent: true,
-                  shape: across
-                    ? { x1: next[0], x2: next[0], y1: next[1] + thick / 2, y2: next[1] + band - thick / 2 }
-                    : { x1: next[0] + thick / 2, x2: next[0] + band - thick / 2, y1: next[1], y2: next[1] },
-                  style: { stroke: t.muted, lineDash: [3, 3], lineWidth: 1 },
-                }] : []),
-                {
-                  type: "rect", shape: { ...shape, r: 3 }, transition: ["shape"],
-                  style: { fill, opacity: faint ? 0.35 : 0.88, stroke: fill, lineDash: faint ? [4, 3] : undefined, lineWidth: 1 },
-                  textConfig: { position: across ? "right" : "top", distance: 6 },
-                  textContent: {
-                    type: "text",
-                    style: {
-                      text: unknown ? "Unknown" : (!fixed && step.value! > 0 ? "+" : "") + axis(step.value!),
-                      fill: t.ink, fontSize: 12, fontWeight: 500, fontFamily: t.font,
-                    },
-                  },
-                },
-              ],
-            };
-          },
-        }],
+        series: waterfallSeries(steps.map(({ step, fixed, start, end }) => {
+          const faint = step.kind === "gap" || step.provisional;
+          const down = start !== null && end !== null && end < start;
+          return {
+            start: start === null || (fixed && round.raised) ? round.min : start,
+            end, faint, opacity: faint ? 0.35 : 0.88,
+            colour: step.kind === "gap" ? t.muted : fixed ? t.series[1] : t.series[down ? 4 : 0],
+            label: end === null ? undefined : (!fixed && step.value! > 0 ? "+" : "") + axis(step.value!),
+          };
+        }), { across, muted: t.muted, text: { ...text, color: t.ink } }),
       };
     }
     case "flow": {

@@ -1,8 +1,7 @@
-import { CustomChart } from "echarts/charts";
-import { engineBox, EngineMarks, EnginePlot, type Size } from "./engine";
+import { GraphChart } from "echarts/charts";
+import { engineBox, enginePoint, EnginePlot, type Size } from "./engine";
 import { useConcealed } from "./portal";
 import { Action, chartHover } from "./primitives";
-import { buttonKeys } from "./visuals";
 
 type Tone = "ok" | "warn" | "bad" | "accent" | "purple" | "muted";
 
@@ -27,7 +26,7 @@ function ToneMarker({ tone }: { tone: Tone }) {
   );
 }
 
-const relationshipParts = [CustomChart];
+const relationshipParts = [GraphChart];
 
 export function RelationshipDiagram({
   hubTitle,
@@ -63,149 +62,80 @@ export function RelationshipDiagram({
   const selected = nodes.findIndex((node) => node.id === selectedId);
   if (selected >= visible.length) visible[visible.length - 1] = nodes[selected];
   const omitted = nodes.filter((node) => !visible.includes(node));
-  const left = visible.filter((_, i) => i % 2 === 0),
-    right = visible.filter((_, i) => i % 2 === 1);
-  // Centre each column on the hub, even with an odd number of stations.
-  const nodeY = (count: number, index: number) => 128 + (index - (count - 1) / 2) * 110;
-  const inset = left.length === 3 ? 0 : left.length === 2 ? 55 : 90;
-  const viewH = 332 - 2 * inset;
-  const drawDiagram = ({ width, height }: Size) => {
-    const sx = width / 820;
-    const sy = height / viewH;
-    const tx = (x: number) => x * sx;
-    const ty = (y: number) => (y - inset) * sy;
-    const cardW = 224 * sx, cardH = 76 * sy;
-    const hubW = 160 * sx, hubH = 116 * sy;
-    const hubX = tx(330), hubY = ty(108), hubMidY = ty(166);
+  const hubText = [hubTitle, hubSub, hubVal].join(" · ");
+  const selection = (node: (typeof visible)[number]) => {
+    const description = [node.label, node.sub, node.val, node.relation].filter(Boolean).join(" · ");
+    return {
+      "data-chart-tip": description,
+      "aria-label": description,
+      "aria-pressed": selectedId === node.id,
+      onClick: () => onSelect(node.id),
+    };
+  };
+  const rowCount = Math.max(1, Math.ceil(visible.length / 2));
+  const viewH = 150 + (rowCount - 1) * 100;
+  const drawDiagram = ({ width }: Size) => {
+    // A fixed Cartesian layout keeps both columns centred as nodes come and go.
+    // ECharts positions the symbols and links. Only the focus targets need boxes.
+    const data = [
+      {
+        value: [0, 0], symbolSize: [width * .22, 112],
+        label: { formatter: () => `{title|${hubTitle}}\n{sub|${hubSub}}\n{value|${hubVal}}` },
+      },
+      ...visible.map((node, index) => {
+        const right = index % 2;
+        const count = right ? Math.floor(visible.length / 2) : rowCount;
+        const active = selectedId === node.id;
+        const detail = [node.relation, node.sub].filter(Boolean).join(" · ");
+        return {
+          value: [right ? 1 : -1, Math.floor(index / 2) - (count - 1) / 2],
+          symbolSize: [width * .28, 78],
+          itemStyle: active ? {
+            color: "var(--accent-soft)", borderColor: "var(--accent)", borderWidth: 2,
+          } : undefined,
+          label: {
+            formatter: () => `{tone|●} {title|${node.label}}\n${node.val}\n{sub|${detail}}`,
+            rich: { tone: { color: diagramTone(node.tone), fontSize: 12 } },
+          },
+        };
+      }),
+    ];
     return {
       option: {
-        grid: engineBox(0, 0, 0, 0),
-        xAxis: { type: "value", min: 0, max: width, show: false },
-        yAxis: { type: "value", min: 0, max: height, show: false },
+        grid: engineBox(width * .15, width * .15, 0, 0),
+        xAxis: { type: "value", min: -1, max: 1, show: false },
+        yAxis: { type: "value", inverse: true, min: -rowCount / 2, max: rowCount / 2, show: false },
         series: [{
-          id: "relationships", type: "custom", silent: true, clip: false,
-          data: [[0]],
-          renderItem: () => {
-            const children: object[] = [];
-            left.forEach((s, idx) => {
-              const y = ty(nodeY(left.length, idx) + 38);
-              const act = selectedId === s.id;
-              children.push({
-                type: "bezierCurve",
-                shape: { x1: tx(232), y1: y, cpx1: tx(282), cpy1: y, cpx2: tx(296), cpy2: hubMidY, x2: tx(330), y2: hubMidY },
-                style: { stroke: act ? "var(--accent)" : "var(--line)", lineWidth: act ? 2 : 1.25, fill: "none" },
-              });
-              if (s.relation) {
-                children.push({
-                  type: "text",
-                  style: {
-                    text: s.relation, x: tx(274), y: y - 6 * sy, textAlign: "center", textVerticalAlign: "bottom",
-                    fill: act ? "var(--accent)" : "var(--muted)", fontSize: 12, fontWeight: 500, fontFamily: "inherit",
-                  },
-                });
-              }
-            });
-            right.forEach((s, idx) => {
-              const y = ty(nodeY(right.length, idx) + 38);
-              const act = selectedId === s.id;
-              children.push({
-                type: "bezierCurve",
-                shape: { x1: tx(588), y1: y, cpx1: tx(538), cpy1: y, cpx2: tx(524), cpy2: hubMidY, x2: tx(490), y2: hubMidY },
-                style: { stroke: act ? "var(--accent)" : "var(--line)", lineWidth: act ? 2 : 1.25, fill: "none" },
-              });
-              if (s.relation) {
-                children.push({
-                  type: "text",
-                  style: {
-                    text: s.relation, x: tx(546), y: y - 6 * sy, textAlign: "center", textVerticalAlign: "bottom",
-                    fill: act ? "var(--accent)" : "var(--muted)", fontSize: 12, fontWeight: 500, fontFamily: "inherit",
-                  },
-                });
-              }
-            });
-            children.push(
-              {
-                type: "rect",
-                shape: { x: hubX, y: hubY, width: hubW, height: hubH, r: 14 },
-                style: { fill: "var(--m-group-surface)", stroke: "var(--hair)", lineWidth: 1.4 },
-              },
-              {
-                type: "text",
-                style: {
-                  text: hubTitle, x: hubX + hubW / 2, y: hubY + 42 * sy, textAlign: "center", textVerticalAlign: "bottom",
-                  fill: "var(--text)", fontSize: 14, fontWeight: 600, fontFamily: "inherit",
-                },
-              },
-              {
-                type: "text",
-                style: {
-                  text: hubSub, x: hubX + hubW / 2, y: hubY + 63 * sy, textAlign: "center", textVerticalAlign: "bottom",
-                  fill: "var(--muted)", fontSize: 12, fontWeight: 400, fontFamily: "inherit",
-                },
-              },
-              {
-                type: "text",
-                style: {
-                  text: hubVal, x: hubX + hubW / 2, y: hubY + 86 * sy, textAlign: "center", textVerticalAlign: "bottom",
-                  fill: "var(--accent)", fontSize: 13, fontWeight: 600, fontFamily: "inherit",
-                },
-              },
-            );
-            const drawCard = (s: (typeof visible)[number], x: number, y: number) => {
-              const act = selectedId === s.id;
-              children.push(
-                {
-                  type: "rect",
-                  shape: { x, y, width: cardW, height: cardH, r: 10 },
-                  style: {
-                    fill: act ? "var(--accent-soft)" : "var(--m-group-surface)",
-                    stroke: act ? "var(--accent)" : "var(--hair)",
-                    lineWidth: act ? 1.6 : 1.1,
-                  },
-                },
-                {
-                  type: "circle",
-                  shape: { cx: x + cardW - 18 * sx, cy: y + 18 * sy, r: 3.5 },
-                  style: { fill: diagramTone(s.tone) },
-                },
-                {
-                  type: "text",
-                  style: {
-                    text: s.label, x: x + 14 * sx, y: y + 23 * sy, textAlign: "left", textVerticalAlign: "bottom",
-                    fill: "var(--text)", fontSize: 14, fontWeight: 600, fontFamily: "inherit",
-                  },
-                },
-                {
-                  type: "text",
-                  style: {
-                    text: s.val, x: x + 14 * sx, y: y + 44 * sy, textAlign: "left", textVerticalAlign: "bottom",
-                    fill: "var(--text)", fontSize: 13, fontWeight: 500, fontFamily: "inherit",
-                  },
-                },
-                {
-                  type: "text",
-                  style: {
-                    text: s.sub.slice(0, 32), x: x + 14 * sx, y: y + 62 * sy, textAlign: "left", textVerticalAlign: "bottom",
-                    fill: "var(--muted)", fontSize: 12, fontWeight: 400, fontFamily: "inherit",
-                  },
-                },
-              );
-            };
-            left.forEach((s, idx) => drawCard(s, tx(8), ty(nodeY(left.length, idx))));
-            right.forEach((s, idx) => drawCard(s, tx(588), ty(nodeY(right.length, idx))));
-            return { type: "group", children };
+          id: "relationships", type: "graph", coordinateSystem: "cartesian2d",
+          layout: "none", silent: true, symbol: "roundRect",
+          itemStyle: { color: "var(--m-group-surface)", borderColor: "var(--hair)", borderWidth: 1 },
+          label: {
+            show: true, position: "inside", color: "var(--text)", fontSize: 13,
+            fontFamily: "inherit", lineHeight: 20, textBorderWidth: 0,
+            rich: {
+              title: { fontSize: 14, fontWeight: 600 },
+              value: { fontWeight: 600, color: "var(--accent)" },
+              sub: { color: "var(--muted)", fontSize: 12 },
+            },
           },
+          data,
+          links: visible.map((node, index) => ({
+            source: 0, target: index + 1,
+            lineStyle: node.id === selectedId
+              ? { color: "var(--accent)", width: 2, opacity: 1 }
+              : { color: "var(--line)", width: 1.5, opacity: 1 },
+          })),
         }],
       },
-      measure: () => ({
-        hub: { x: hubX, y: hubY, width: hubW, height: hubH },
-        left: left.map((_, idx) => ({ x: tx(8), y: ty(nodeY(left.length, idx)), width: cardW, height: cardH })),
-        right: right.map((_, idx) => ({ x: tx(588), y: ty(nodeY(right.length, idx)), width: cardW, height: cardH })),
-      }),
+      measure: (engine: Parameters<typeof enginePoint>[0]) =>
+        data.map(({ value: [x, y], symbolSize: [width, height] }) => {
+          const [cx, cy] = enginePoint(engine, x, y);
+          return { left: cx - width / 2, top: cy - height / 2, width, height };
+        }),
     };
   };
   const diagram = (
-    <div className="m-relationships" ref={chartHover}>
+    <div className="m-relationships" key={concealed ? "concealed" : "visible"} ref={chartHover}>
       <div className="m-relationship-list">
         <strong>{hubTitle} · {hubVal}</strong>
         <span>{hubSub}</span>
@@ -213,11 +143,8 @@ export function RelationshipDiagram({
           {visible.map((node) => (
             <Action
               key={node.id}
-              data-chart-tip={[node.label, node.sub, node.val].join(" · ")}
-              type="button"
+              {...selection(node)}
               emphasis="secondary"
-              aria-pressed={node.id === selectedId}
-              onClick={() => onSelect(node.id)}
             >
               <ToneMarker tone={node.tone} />
               <span>
@@ -234,40 +161,18 @@ export function RelationshipDiagram({
           draw={drawDiagram}
           signature={[hubTitle, hubSub, hubVal, selectedId, visible]}
         >
-          {(boxes) => (
-            <EngineMarks>
-              <g className="onto-hub" data-chart-tip={[hubTitle, hubSub, hubVal].join(" · ")}>
-                <rect x={boxes.hub.x} y={boxes.hub.y} width={boxes.hub.width} height={boxes.hub.height} rx={14} fill="transparent" />
-              </g>
-              {left.map((s, idx) => boxes.left[idx] && (
-                <g
-                  {...buttonKeys}
-                  key={s.id}
-                  data-chart-tip={[s.label, s.sub, s.val].join(" · ")}
-                  className={`onto-node ${selectedId === s.id ? "active" : ""}`}
-                  aria-label={[s.label, s.sub, s.val].join(" · ")}
-                  aria-pressed={selectedId === s.id}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => onSelect(s.id)}
-                >
-                  <rect x={boxes.left[idx].x} y={boxes.left[idx].y} width={boxes.left[idx].width} height={boxes.left[idx].height} rx={10} fill="transparent" />
-                </g>
+          {([hub, ...boxes]) => (
+            <div role="group" aria-label={hubText}>
+              <div className="onto-hub" style={hub} data-chart-tip={hubText} />
+              {visible.map((node, index) => (
+                <Action
+                  key={node.id}
+                  {...selection(node)}
+                  className="onto-node"
+                  style={boxes[index]}
+                />
               ))}
-              {right.map((s, idx) => boxes.right[idx] && (
-                <g
-                  {...buttonKeys}
-                  key={s.id}
-                  data-chart-tip={[s.label, s.sub, s.val].join(" · ")}
-                  className={`onto-node ${selectedId === s.id ? "active" : ""}`}
-                  aria-label={[s.label, s.sub, s.val].join(" · ")}
-                  aria-pressed={selectedId === s.id}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => onSelect(s.id)}
-                >
-                  <rect x={boxes.right[idx].x} y={boxes.right[idx].y} width={boxes.right[idx].width} height={boxes.right[idx].height} rx={10} fill="transparent" />
-                </g>
-              ))}
-            </EngineMarks>
+            </div>
           )}
         </EnginePlot>
       </div>

@@ -12,6 +12,7 @@ import {
 import { Activity, useState } from "react";
 import {
   ChartGroup,
+  WorkspacePage,
   ComparisonChart,
   CollapsibleSection,
   AllocationBar,
@@ -197,9 +198,35 @@ export function Example({
     : bar && String(start + +bar);
   return (
     <LinkedViews selected={selected}>
-      <main
-        className="m-survey"
-        tabIndex={0}
+      <WorkspacePage
+        title="Moonlight Pier"
+        scope="Moonlight Pier Coastal Observatory · 2026 annual review"
+        headingId="summary"
+        actions={
+          <>
+            {onJump && (
+              <Button emphasis="text" onClick={() => onJump("finance")}>
+                Observatory funding
+                <ArrowRight aria-hidden="true" />
+              </Button>
+            )}
+            <SelectMenu
+              label="Period"
+              value={period}
+              options={periods}
+              onValueChange={(value) => {
+                records.close();
+
+                setPeriod(value);
+                chooseQuarter("All quarters");
+                chooseState("All statuses");
+              }}
+            />
+          </>
+        }
+        summary={masked
+            ? "Annual coastal monitoring review covering monthly sampling, laboratory processing, station coverage and observatory funding. Figures are currently concealed."
+            : `${recorded.length} of ${rows.length} monthly returns logged ${formatNumber(total)} water and sediment samples (${Math.round((100 * total) / (rows.length * 24))}% of the ${formatNumber(rows.length * 24)}-sample plan). ${start === 0 ? "April recorded a storm-closed zero, " : ""}October remains outstanding after the harbour storm, and December’s ${counts[11]} samples await final laboratory sign-off.`}
         onScroll={(event) => {
           const main = event.currentTarget;
           // Below where a jump leaves a section: up to 36px each of scroll
@@ -219,37 +246,6 @@ export function Example({
           onSection(atEnd ? "configuration" : (active?.id ?? "summary"));
         }}
       >
-        <div id="summary" tabIndex={-1} className="m-survey-head">
-          <div>
-            <small>Moonlight Pier Coastal Observatory · 2026 annual review</small>
-            <h1>Moonlight Pier</h1>
-          </div>
-          <div className="m-showcase-row">
-            {onJump && (
-              <Button emphasis="text" onClick={() => onJump("finance")}>
-                Observatory funding
-                <ArrowRight aria-hidden="true" />
-              </Button>
-            )}
-            <SelectMenu
-              label="Period"
-              value={period}
-              options={periods}
-              onValueChange={(value) => {
-                records.close();
-
-                setPeriod(value);
-                chooseQuarter("All quarters");
-                chooseState("All statuses");
-              }}
-            />
-          </div>
-        </div>
-        <p className="m-survey-lead">
-          {masked
-            ? "Annual coastal monitoring review covering monthly sampling, laboratory processing, station coverage and observatory funding. Figures are currently concealed."
-            : `${recorded.length} of ${rows.length} monthly returns logged ${formatNumber(total)} water and sediment samples (${Math.round((100 * total) / (rows.length * 24))}% of the ${formatNumber(rows.length * 24)}-sample plan). ${start === 0 ? "April recorded a storm-closed zero, " : ""}October remains outstanding after the harbour storm, and December’s ${counts[11]} samples await final laboratory sign-off.`}
-        </p>
         <SegmentedTabs
           groupId="Survey information"
           panelId="survey-panel"
@@ -376,20 +372,18 @@ export function Example({
             </div>
           )}
           {tab === "summary" && onJump && (
-            <div className="m-story-strip">
-              <Notice
-                quiet
-                tone="info"
-                title="Follow the 2026 review across five analytical views"
-                action={
-                  <Button emphasis="text" onClick={() => onJump("finance")}>
-                    Explore funding & outlook
-                  </Button>
-                }
-              >
-                Explore monthly trends below, compare materials and station profiles, explain the laboratory reconciliation, investigate linked returns, or trace how the Trust funded fieldwork and October storm repairs.
-              </Notice>
-            </div>
+            <Notice
+              quiet
+              tone="info"
+              title="Follow the 2026 review across five analytical views"
+              action={
+                <Button emphasis="text" onClick={() => onJump("finance")}>
+                  Explore funding & outlook
+                </Button>
+              }
+            >
+              Explore monthly trends below, compare materials and station profiles, explain the laboratory reconciliation, investigate linked returns, or trace how the Trust funded fieldwork and October storm repairs.
+            </Notice>
           )}
         </div>
         <div data-section id="samples" tabIndex={-1}>
@@ -559,7 +553,7 @@ export function Example({
         <div data-section id="configuration" tabIndex={-1}>
           <Configuration />
         </div>
-      </main>
+      </WorkspacePage>
     </LinkedViews>
   );
 }
@@ -600,7 +594,6 @@ function Analysis({ start, masked }: { start: number; masked: boolean }) {
   return (
     <ChartGroup heading={!masked && (
         <ToggleChoice
-          className="m-gallery-options"
           label="Analysis view"
           options={[
             "Year-on-year comparison",
@@ -619,7 +612,6 @@ function Analysis({ start, masked }: { start: number; masked: boolean }) {
           {!masked && (
             <ToggleChoice
               label="Comparison measure"
-              className="m-gallery-options"
               options={["Actual samples", "Difference from target"]}
               value={delta ? "Difference from target" : "Actual samples"}
               onChange={(measure) => {

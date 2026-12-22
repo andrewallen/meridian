@@ -14,15 +14,15 @@ try {
   const line = page.locator("#samples"), bars = page.locator("#analysis"),
     returns = page.locator("#returns"), register = page.locator("#register");
   const marks = async () => ({
-    line: await line.locator(".m-linked-line").count(),
-    bars: await bars.locator(".m-linked-band:visible").count(),
+    line: await line.locator(".m-trend path[stroke='var(--accent)']").count(),
+    bars: await bars.locator(".m-bars:visible path[stroke='var(--accent)']").count(),
     returns: await returns.locator("tr[data-linked]").allInnerTexts(),
   });
   const none = { line: 0, bars: 0, returns: [] };
   const reading = (scope) => scope.locator("[data-linked-reading]:visible");
   // React pauses hidden analysis views, so only visible marks count.
   const cleared = () => page.waitForFunction(() =>
-    ![...document.querySelectorAll("tr[data-linked], .m-linked-line, .m-linked-band")].some((el) => el.checkVisibility()));
+    ![...document.querySelectorAll("tr[data-linked], .m-trend path[stroke='var(--accent)'], .m-bars path[stroke='var(--accent)']")].some((el) => el.checkVisibility()));
   const rest = async () => {
     await page.mouse.move(2, 400);
     await cleared();
@@ -82,7 +82,7 @@ try {
   await returns.getByRole("button", { name: "March 2026", exact: true }).click();
   await page.getByRole("button", { name: "Open in inspector" }).click();
   await page.mouse.move(2, 400);
-  await page.waitForFunction(() => document.querySelector("#samples .m-linked-line"));
+  await page.waitForFunction(() => document.querySelector("#samples .m-trend path[stroke='var(--accent)']"));
   now = await marks();
   assert.equal(now.bars, 1);
   assert.match(now.returns.join(), /March 2026/);
@@ -101,7 +101,7 @@ try {
   await page.getByRole("button", { name: "Hide figures" }).first().click();
   await returns.locator("tbody tr").first().hover();
   await returns.locator("tr[data-linked]").waitFor();
-  assert.equal(await page.locator(".m-linked-line, .m-linked-band, [data-linked-reading]").filter({ visible: true }).count(), 0);
+  assert.equal(await page.locator(".m-trend path[stroke='var(--accent)'], .m-bars path[stroke='var(--accent)'], [data-linked-reading]").filter({ visible: true }).count(), 0);
 
   // The catalogue entry shows all three views without scrolling.
   const entry = async (view) => {
@@ -123,7 +123,7 @@ try {
   assert.match(await reading(all).innerText(), /May · 24/);
   const row = all.locator("tr[data-linked]");
   assert.match(await row.innerText(), /May 2026/);
-  for (const part of [row, all.locator(".m-linked-line"), all.locator('[data-bar="b-4"]')]) {
+  for (const part of [row, all.locator(".m-trend path[stroke='var(--accent)']"), all.locator('[data-bar="b-4"]')]) {
     const box = await part.boundingBox();
     assert.ok(box.y >= 0 && box.y + box.height <= 900, "every linked mark is on screen");
   }
@@ -133,7 +133,7 @@ try {
   await all.locator("tbody tr").filter({ hasText: "May 2026" }).hover();
   await all.locator("tr[data-linked]").waitFor();
   assert.doesNotMatch((await all.innerText()).replaceAll("2026", ""), /\d/);
-  assert.equal(await all.locator(".m-linked-line, .m-linked-band, [data-linked-reading]").count(), 0);
+  assert.equal(await all.locator(".m-trend path[stroke='var(--accent)'], .m-bars path[stroke='var(--accent)'], [data-linked-reading]").count(), 0);
 
   // Touch has no hover: the last record is held until the next tap.
   const phone = await (await browser.newContext({

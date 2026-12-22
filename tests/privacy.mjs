@@ -73,17 +73,18 @@ async function uniform(locator, label) {
   const shapes = await locator.evaluateAll((roots) => {
     const bars = new Set(), links = new Set(), nodes = new Set();
     let marks = 0;
-    for (const root of roots)
-      for (const mark of root.querySelectorAll("g.m-flow-mark")) {
+    for (const root of roots) {
+      marks += root.querySelectorAll('span.m-flow-mark').length;
+      // Measure ECharts' own closed ribbons at the exit of the first curve.
+      for (const mark of root.querySelectorAll('[data-chart="sankey"] .m-engine path[fill^="var("]')) {
+        const path = mark.getAttribute("d");
         marks++;
-        const rects = mark.querySelectorAll("rect");
-        const path = mark.querySelector("path");
-        if (path) {
-          // M left,y C … right,z V z+w: the link thickness is w.
-          const n = path.getAttribute("d").match(/-?\d+(\.\d+)?/g).map(Number);
-          links.add((n[8] - n[7]).toFixed(2));
-        } else nodes.add(rects[0].getAttribute("height"));
+        if (path.includes("C")) {
+          const n = path.match(/-?\d+(?:\.\d+)?/g).map(Number);
+          links.add((n[9] - n[7]).toFixed(2));
+        } else nodes.add(mark.getBBox().height.toFixed(2));
       }
+    }
     // The engine draws the bars themselves, below the layer that takes the pointer.
     for (const root of roots)
       for (const bar of root.querySelectorAll('[data-chart="waterfall"] .m-engine > [aria-hidden] path[fill^="var("]')) {
@@ -165,7 +166,7 @@ try {
       assert.doesNotMatch(await waterfall.innerText(), /Unknown|Selected ·/);
     }
     // Concealed marks are readable but not selectable.
-    const flowMark = page.locator("#component-Sankey-diagram g.m-flow-mark").first();
+    const flowMark = page.locator("#component-Sankey-diagram .m-flow-mark").first();
     assert.equal(await flowMark.getAttribute("role"), "img");
     assert.match(await flowMark.getAttribute("aria-label"), /Hidden/);
     await audit(width + " masked charts");
@@ -208,7 +209,7 @@ try {
       await leaks(parts, width + " Example · " + view);
       await uniform(parts, width + " Example · " + view);
       assert.equal(await page.locator("#register table").count(), 0);
-      assert.doesNotMatch(await page.locator("main.m-survey").innerText(), /\d+ samples|MP-\d\d-/);
+      assert.doesNotMatch(await page.locator("main.m-workspace-main").innerText(), /\d+ samples|MP-\d\d-/);
       if (view === views[0]) await audit(width + " masked example");
       await button("Show figures").click();
       await page.locator("#samples .plot").waitFor();
