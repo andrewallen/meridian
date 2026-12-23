@@ -1,25 +1,25 @@
-# Building an application with Meridian 4.1.0
+# Building an application with Meridian 4.1.1
 
-Use this guide with the [4.1.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.0). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
+Use this guide with the [4.1.1 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.1). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
 
-**Already using Meridian?** Follow the [migration guide for 4.0 and earlier](MIGRATION.md) in a separate candidate. The generator below is for an empty project.
+**Already using Meridian?** Follow the [migration guide for existing installations](MIGRATION.md) in a separate candidate. The generator below is for an empty project.
 
 ## Start a page
 
-Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.1.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Meridian-Source-4.1.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
+Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.1.1.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/Meridian-Source-4.1.1.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
 
 In that directory, run the following on macOS or Linux. The checksum must report **OK** before extraction. On systems without `shasum`, use `sha256sum -c -` instead.
 
 ```sh
-grep '  Meridian-Source-4\.1\.0\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
+grep '  Meridian-Source-4\.1\.1\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
 mkdir meridian &&
-tar -xzf Meridian-Source-4.1.0.tar.gz -C meridian &&
+tar -xzf Meridian-Source-4.1.1.tar.gz -C meridian &&
 node meridian/tools/start.mjs &&
 npm install &&
 npm run build
 ```
 
-On Windows, run `Get-FileHash .\Meridian-Source-4.1.0.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
+On Windows, run `Get-FileHash .\Meridian-Source-4.1.1.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
 
 Open `dist/index.html` offline or use `npm run dev` during development. Installation needs npm packages or an approved cache. Keep `.npmrc`, the reviewed `meridian/` directory, the generated project files and `package-lock.json`. Run `npm ci` from the project root on later clean installs. The private local package uses `file:./meridian`. There is no separate npm registry release of Meridian.
 
@@ -157,6 +157,7 @@ Checks compare the extracted and installed files with the pinned manifest, check
 - Distinguish negative, zero, missing, masked, provisional and conditional values. Never join a line across missing observations.
 - Use `usePrivacy()` and `PrivacyScope` for shared masking across charts, tables, `DocumentView`, `DiffView` and `ExternalLink`. Start masked on every load. Visual masking does not control access: classify and withhold restricted records before rendering tooltips, geometry, search indices, sort keys or exports.
 - Use `ProtectedField` (`show`, `alias`, `hide`, `temporary`) for individual sensitive fields. Pass `recordKey` even when two values match. Temporary display ends on blur, visibility change, value or record change, masking or 10 seconds.
+- Unmount inactive views containing sensitive values when masking or withdrawing access. React can defer work inside a hidden `Activity`. Keep approved page identities outside that boundary.
 - Keep non-sensitive choices on return. Clear private state on remask and begin a fresh scope when changing the reporting period.
 - Count filtered rows against the full period. Offer `Clear filters` when there are no matches and reserve `Reset table` for restoring all options.
 

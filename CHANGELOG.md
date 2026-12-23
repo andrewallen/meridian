@@ -1,5 +1,11 @@
 # Meridian changes
 
+## 4.1.1 · 23 December 2026
+
+- Remove inactive Catalogue examples in the same render as a mask. Hidden React activities could briefly retain fictional values in the DOM. Northbank and Notebook already remove their record trees on masking.
+- Check disclosure at the masking transition in the current Studio. For the unchanged 4.0 compatibility host, check visible charts immediately and all retained markup once hidden activities complete. Keep the original fixture, geometry and value assertions.
+- Document the ownership of inactive views for consumers. No public component signature or dependency version changed.
+
 ## 4.1.0 · 23 December 2026
 
 - Introduce Northbank Film Festival in Studio. Review a screening relocation through Programme, Box office, Venues, Finance, Supply chain and Documents. Reset the fictional session independently of appearance.

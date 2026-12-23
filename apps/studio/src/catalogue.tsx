@@ -1941,6 +1941,9 @@ export function Catalogue({
   const [visited, setVisited] = useState<Category[]>([]);
   if (!hidden && !visited.includes(active)) setVisited([...visited, active]);
   if (!visited.length) return null;
+  // Hidden React activities defer updates. Drop inactive DOM in the same
+  // commit as a mask, without resetting the currently visible controls.
+  const mounted = masked ? visited.filter(group => !hidden && group === active) : visited;
   return (
     <main
       className="m-catalogue"
@@ -1975,7 +1978,7 @@ export function Catalogue({
           : undefined
       }
     >
-      {visited.map(group => (
+      {mounted.map(group => (
         <Activity key={group} mode={!hidden && group === active ? "visible" : "hidden"}>
           <header className="m-context-heading m-page-heading">
             <h1>{group}</h1>

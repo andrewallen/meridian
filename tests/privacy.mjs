@@ -108,6 +108,40 @@ async function uniform(locator, label) {
 const charts = ".trend, .m-comparison, .m-flow, .m-explore, .m-allocation, .m-interval, .m-relationships, .m-echart";
 const browser = await openBrowser();
 try {
+  // Current Studio must remove even inactive markup when the mask changes.
+  // Observe the first commit, before a background Activity can refresh.
+  for (const width of [1440, 320]) {
+    const page = await browser.newPage({
+      viewport: {width, height: 800}, offline: true, reducedMotion: "reduce",
+      colorScheme: width === 320 ? "dark" : "light",
+    });
+    page.setDefaultTimeout(6000);
+    const studio = new URL("../dist/index.html", import.meta.url).href;
+    await page.goto(studio + "#charts");
+    await page.locator("main.m-catalogue [aria-valuetext]").first().waitFor({ state: "attached" });
+    await page.goto(studio + "#northbank/cash");
+    await page.getByRole("heading", {name:"Cash forecast", level:1}).waitFor();
+    assert.ok(await page.locator("main.m-catalogue [aria-valuetext]").count() > 0);
+    const residual = await page.evaluate(() => new Promise(resolve => {
+      const toggle = document.querySelector('.m-workspace-actions button[aria-label="Hide figures"]');
+      const observer = new MutationObserver(() => {
+        if (toggle.getAttribute("aria-pressed") !== "true") return;
+        observer.disconnect();
+        resolve(document.querySelectorAll("main.m-catalogue .m-specimens, main.m-workspace-main table, main.m-workspace-main [aria-valuetext]").length);
+      });
+      observer.observe(toggle, {attributes:true});
+      toggle.click();
+    }));
+    assert.equal(residual, 0, "No retained Catalogue examples or Northbank data at mask time");
+    await page.goto(studio + "#charts");
+    await page.getByRole("heading", {name:"Charts", level:1}).waitFor();
+    await leaks(page.locator("main.m-catalogue :is(" + charts + ")"), width + " current masked charts");
+    await page.getByRole("button", {name:"Show figures", exact:true}).click();
+    await page.locator("main.m-catalogue [aria-valuetext]").first().waitFor({state:"attached"});
+    await page.close();
+  }
+
+  // The frozen legacy host intentionally keeps inactive examples mounted.
   for (const width of [1440, 320]) {
     const context = await browser.newContext({
       offline: true,
@@ -206,6 +240,11 @@ try {
         "#samples .trend, #analysis :is(.m-comparison, .m-allocation, .m-interval), #processing :is(.m-flow, .m-explore), #stations :is(.m-flow, .m-echart)",
       );
       assert.ok((await parts.count()) >= 4);
+      // React schedules the frozen host's hidden Activity trees separately.
+      // First check the visible surface, then require stale readers to be
+      // removed and check *every* chart, including the retained inactive DOM.
+      await leaks(parts.filter({visible:true}), width + " visible Example · " + view);
+      await parts.locator("[aria-valuetext]").first().waitFor({state:"detached"});
       await leaks(parts, width + " Example · " + view);
       await uniform(parts, width + " Example · " + view);
       assert.equal(await page.locator("#register table").count(), 0);

@@ -2,7 +2,7 @@
 
 A React and TypeScript design system for applications where people need to find a record, understand a number and follow the evidence. One public stylesheet supplies light and dark themes, responsive navigation, typography, density, controls, charts and reading layouts.
 
-**[Try the working application](https://andrewallen.github.io/meridian/#northbank/schedule)** · **[Build your own app](PORTABLE.md#start-a-page)** · **[Download 4.1.0](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.0)** · **[Upgrade an existing application](MIGRATION.md)**
+**[Try the working application](https://andrewallen.github.io/meridian/#northbank/schedule)** · **[Build your own app](PORTABLE.md#start-a-page)** · **[Download 4.1.1](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.1)** · **[Upgrade an existing application](MIGRATION.md)**
 
 ## See the defaults in use
 
@@ -17,14 +17,14 @@ A React and TypeScript design system for applications where people need to find 
 
 ## Create an independent application
 
-Use Node.js 22.13+ in the 22 series or 24+, and npm. Download [Meridian-Source-4.1.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Meridian-Source-4.1.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/SHA256SUMS) from the [release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.0) into an empty project directory. Use the named portable archive. GitHub’s automatic archives are development checkouts.
+Use Node.js 22.13+ in the 22 series or 24+, and npm. Download [Meridian-Source-4.1.1.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/Meridian-Source-4.1.1.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/SHA256SUMS) from the [release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.1) into an empty project directory. Use the named portable archive. GitHub’s automatic archives are development checkouts.
 
 Run these commands in that directory on macOS or Linux. The first command checks the archive against the trusted release entry. [Windows instructions and troubleshooting](PORTABLE.md#start-a-page) are in the portable guide.
 
 ```sh
-grep '  Meridian-Source-4\.1\.0\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
+grep '  Meridian-Source-4\.1\.1\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
 mkdir meridian &&
-tar -xzf Meridian-Source-4.1.0.tar.gz -C meridian &&
+tar -xzf Meridian-Source-4.1.1.tar.gz -C meridian &&
 node meridian/tools/start.mjs &&
 npm install &&
 npm run build
@@ -48,13 +48,13 @@ Keep the public package and `@meridian/design-system/meridian.css` as the only p
 
 | Asset | Purpose |
 | --- | --- |
-| [Meridian-Studio.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Meridian-Studio.html) | Standalone reference with no remote runtime dependencies |
-| [Meridian-Source-4.1.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Meridian-Source-4.1.0.tar.gz) | Local npm package, shared stylesheet, starter, checker and guides |
+| [Meridian-Studio.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/Meridian-Studio.html) | Standalone reference with no remote runtime dependencies |
+| [Meridian-Source-4.1.1.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/Meridian-Source-4.1.1.tar.gz) | Local npm package, shared stylesheet, starter, checker and guides |
 | [PORTABLE.md](PORTABLE.md) | Installation, usage, selection and troubleshooting |
-| [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/SHA256SUMS) | SHA-256 entries for the three files above |
-| [Notebook.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Notebook.html) | The independent starter running offline |
-| [Notebook-source.zip](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Notebook-source.zip) | A separate, ready-to-build example with a pinned Meridian package and lockfile. Run `npm ci` and `npm run build` inside `Notebook` |
-| [Notebook-SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Notebook-SHA256SUMS) | SHA-256 entries for the two Notebook downloads |
+| [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/SHA256SUMS) | SHA-256 entries for the three files above |
+| [Notebook.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/Notebook.html) | The independent starter running offline |
+| [Notebook-source.zip](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/Notebook-source.zip) | A separate, ready-to-build example with a pinned Meridian package and lockfile. Run `npm ci` and `npm run build` inside `Notebook` |
+| [Notebook-SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/Notebook-SHA256SUMS) | SHA-256 entries for the two Notebook downloads |
 
 See the [design contract](DESIGN.md), [API inventory](COVERAGE.md), [acceptance scenarios](REVIEW.md), [migration guide](MIGRATION.md), [foundation decisions](EVALUATION.md) and [change history](CHANGELOG.md). Existing projects adopt each release separately. Meridian uses the [MIT licence](LICENSE) and retains [shadcn/ui attribution](packages/design-system/LICENSE.shadcn).
 
@@ -76,4 +76,4 @@ Use a Git checkout containing the 4.0.0 commit for the unchanged-host regression
 
 The suite runs `npm run snapshot` and checks the portable archive, independent builds and browser interactions. Review generated output under `dist/` separately from source changes. Use `npm run versions` after committing version changes. Keep reusable presentation in `packages/design-system/src`, fictional demonstrations in `apps/studio/src` and adopting applications outside the repository.
 
-Verify downloads against the published `SHA256SUMS` before extraction. The 4.1.0 release files were built with Node.js 26.15.0 and npm 11.21.3 on macOS arm64. Other Node.js versions can compress the same tar archive differently. When comparing two local builds, compare the decompressed tar files and the included `manifest.json`. Keep the original release checksum for adoption.
+Verify downloads against the published `SHA256SUMS` before extraction. The 4.1.1 release files were built with Node.js 26.15.0 and npm 11.21.3 on macOS arm64. Other Node.js versions can compress the same tar archive differently. When comparing two local builds, compare the decompressed tar files and the included `manifest.json`. Keep the original release checksum for adoption.
