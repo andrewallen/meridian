@@ -9,7 +9,9 @@ import {
   type Ref,
 } from "react";
 import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, History, LayoutGrid, PanelLeft, Search, Star } from "lucide-react";
+import { PinList, PinButton, type PinLink } from "./workspace-pins";
 import { Action } from "./primitives";
+import { useConcealed } from "./portal";
 import { ActionMenu, BreadcrumbTrail, HelpTip } from "./surfaces";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 
@@ -76,13 +78,16 @@ export type WorkspaceSidebarProps<Id extends string = string> = {
   /** Ordered shortcuts referencing the same IDs as the hierarchy. */
   pinned?: readonly Id[];
   /** Additional authorised saved views or records targeted by pinned IDs. */
-  shortcuts?: readonly {
-    id: Id;
-    label: string;
-    context: string;
+  shortcuts?: readonly (PinLink<Id> & {
     /** Optional owning leaf. Its star manages the page and these shortcuts separately. */
     parentId?: Id;
-  }[];
+  })[];
+  /** An exact saved view or record within the current page. Never use display text as its ID. */
+  currentShortcut?: Id;
+  /** Accept the next order of the visible IDs. Return false to reject. Omit to keep a fixed order. */
+  onReorderPins?: (ids: readonly Id[]) => boolean | void;
+  /** Change on a permission or account switch to discard a draft and undo, even for identical IDs. */
+  pinScope?: string | number;
   onPin?: (id: Id, pinned: boolean) => void;
   /** Session visits, deliberately distinct from pinned destinations. */
   resume?: readonly { label: string; context?: string; onSelect: () => void }[];
@@ -114,59 +119,26 @@ export function sidebarRoutes<Id extends string>(
 }
 
 type Shortcuts<Id extends string> = Pick<WorkspaceSidebarProps<Id>,
-  "label" | "sections" | "pinned" | "shortcuts" | "resume" | "onNavigate" | "onPin" | "compact">;
+  "label" | "sections" | "current" | "currentShortcut" | "onReorderPins" | "pinScope" | "pinned" |
+  "shortcuts" | "resume" | "onNavigate" | "onPin" | "compact">;
 
 export function pinnedLinks<Id extends string>({ sections, pinned, shortcuts, label }: Shortcuts<Id>) {
   const routes = sidebarRoutes(sections);
-  return [...new Set(pinned)].flatMap(id => {
+  return [...new Set(pinned)].flatMap<PinLink<Id>>(id => {
     const destination = routes.find(route => route.item.id === id);
-    if (!destination) return shortcuts?.filter(link => link.id === id) ?? [];
+    if (!destination) return shortcuts?.find(link => link.id === id) ?? [];
     const { section, parent, item } = destination;
-    return [{ id, label: item.label, context: [section.title || label, parent?.label].filter(Boolean).join(" › ") }];
+    return [{ id, label: item.label, kind: "page", context: [section.title || label, parent?.label].filter(Boolean).join(" › ") }];
   });
 }
 
-function Pin({ label, pinned, onClick }: { label: string; pinned: boolean; onClick: () => void }) {
-  const action = (pinned ? "Unpin " : "Pin ") + label;
-  return <HelpTip label={action} side="right" delay={400}>
-    <Action className="m-pin-control" emphasis="icon" aria-label={action}
-      onClick={event => {
-        const row = event.currentTarget.closest(".m-shortcuts .m-branch");
-        const next = row?.nextElementSibling ?? row?.previousElementSibling;
-        const fallback = next?.querySelector<HTMLElement>("button") ??
-          row?.closest(".m-nav-scroll")?.querySelector<HTMLElement>(".nav-btn.active, .m-nav-root") ??
-          row?.closest(".m-rail-flyout")?.querySelector<HTMLElement>('[aria-label="Close"]');
-        onClick();
-        if (row) requestAnimationFrame(() => {
-          if (document.activeElement === document.body) fallback?.focus();
-        });
-      }}><Star fill={pinned ? "currentColor" : "none"} /></Action>
-  </HelpTip>;
-}
-
-export function WorkspaceShortcuts<Id extends string>(props: Shortcuts<Id>) {
-  const { onNavigate, onPin, resume, compact } = props;
+export function WorkspaceShortcuts<Id extends string>(props: Shortcuts<Id> & { fixed?: boolean }) {
+  const { onNavigate, onPin, resume, compact, currentShortcut, current, onReorderPins, fixed } = props;
   const links = pinnedLinks(props);
+  const scope = JSON.stringify([useConcealed(),props.pinScope]);
   return <>
-    {links.length > 0 && (
-      <div role="group" aria-label="Pinned" className="m-shortcuts">
-        <div className="nav-section">Pinned</div>
-        {links.map(link => (
-          <div className="m-branch" key={link.id}>
-            <Action className="nav-btn" aria-label={compact ? link.label : undefined} title={compact ? link.label : undefined}
-              aria-description={onPin && !compact ? undefined : link.context} data-pin onClick={() => onNavigate(link.id)}>
-              <span className="nav-btn-inner">
-                <span className="nav-label">
-                  {(!onPin || compact) && <span className="nav-ico" aria-hidden="true"><Star size={16} /></span>}
-                  <span>{link.label}{onPin && !compact && <small> {link.context}</small>}</span>
-                </span>
-              </span>
-            </Action>
-            {onPin && !compact && <Pin label={link.label} pinned onClick={() => onPin(link.id, false)} />}
-          </div>
-        ))}
-      </div>
-    )}
+    {!!links.length && <PinList key={scope} links={links} current={currentShortcut ?? current}
+      onNavigate={onNavigate} onPin={onPin} onReorderPins={onReorderPins} compact={compact} fixed={fixed} />}
     {!!resume?.length && !compact && (
       <div role="group" aria-label="Resume" className="m-shortcuts">
         <div className="nav-section">Resume</div>
@@ -184,6 +156,7 @@ export function WorkspaceShortcuts<Id extends string>(props: Shortcuts<Id>) {
 }
 
 export function WorkspaceSidebar<Id extends string>({
+  sectionHeading = false,
   atRoot = false,
   showShortcuts = true,
   label,
@@ -192,6 +165,9 @@ export function WorkspaceSidebar<Id extends string>({
   current,
   pinned,
   onPin,
+  onReorderPins,
+  pinScope,
+  currentShortcut,
   shortcuts,
   resume,
   onNavigate,
@@ -199,7 +175,7 @@ export function WorkspaceSidebar<Id extends string>({
   search,
   directoryToggle,
   footer,
-}: WorkspaceSidebarProps<Id> & { atRoot?: boolean; showShortcuts?: boolean }) {
+}: WorkspaceSidebarProps<Id> & { sectionHeading?: boolean; atRoot?: boolean; showShortcuts?: boolean }) {
   const nav = useRef<HTMLElement>(null);
   const [disclosures, setDisclosures] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState(current);
@@ -232,19 +208,17 @@ export function WorkspaceSidebar<Id extends string>({
     if (section.expanded !== undefined) return section.expanded;
     return disclosures["section:" + index] ?? ((!atRoot && selected?.section === section) || (section.defaultExpanded ?? true));
   };
-  const sectionExpansionKey = sections
-    .map((section, index) => (isSectionExpanded(section, index) ? "1" : "0"))
-    .join("") + String(selected?.parent && disclosures["item:" + selected.parent.id]);
   useLayoutEffect(() => {
     const el = nav.current?.closest<HTMLElement>(".m-nav-scroll") ?? nav.current;
-    const active = nav.current?.querySelector<HTMLElement>(
-      '.nav-btn[aria-current="page"]:not([data-pin])',
-    );
-    if (!el || !active) return;
-    // Scroll only the navigation pane minimally when the active item is out of
-    // view, and never yank away while the user is interacting with the index.
+    if (!el) return;
+    // Only a new page or a resizing viewport should reveal the current page.
+    // Expanding a different branch changes the tree height and must leave
+    // the reader there, including when a tap does not focus its button.
     const reveal = () => {
-      if (document.activeElement?.closest(".m-nav-index")) return;
+      const active = nav.current?.querySelector<HTMLElement>(
+        '.nav-btn[aria-current="page"]:not([data-pin])',
+      );
+      if (!active || !active.getClientRects().length || document.activeElement?.closest(".m-nav-index")) return;
       const box = el.getBoundingClientRect();
       const item = active.getBoundingClientRect();
       const top = item.top - box.top;
@@ -258,9 +232,8 @@ export function WorkspaceSidebar<Id extends string>({
     reveal();
     const observer = new ResizeObserver(reveal);
     observer.observe(el);
-    if (nav.current) observer.observe(nav.current);
     return () => observer.disconnect();
-  }, [current, expanded, compact, sectionExpansionKey]);
+  }, [current, expanded, compact]);
 
   const railTip = (text: string, button: ReactElement) =>
     compact ? (
@@ -303,7 +276,7 @@ export function WorkspaceSidebar<Id extends string>({
     const targets = shortcuts?.filter(link => link.parentId === item.id);
     if (!targets?.length) return <div className="m-branch" key={item.id}>
       {routeButton}
-      <Pin label={item.label} pinned={saved} onClick={() => onPin(item.id, !saved)} />
+      <PinButton label={item.label} pinned={saved} onClick={() => onPin(item.id, !saved)} />
     </div>;
 
     const choices = [{ id: item.id, label: item.label }, ...targets];
@@ -314,7 +287,9 @@ export function WorkspaceSidebar<Id extends string>({
       <ActionMenu
         label={`Manage pins for ${item.label}${summary ? ". Pinned: " + summary : ""}`}
         heading={item.label}
-        trigger={<Action className="m-pin-control" emphasis="icon">
+        trigger={<Action className="m-pin-control" emphasis="icon"
+          data-associated={selected.some(choice => choice.id !== item.id) || undefined}
+          data-direct={saved || undefined}>
           <Star fill={selected.length ? "currentColor" : "none"} />
         </Action>}
         items={choices.map(link => {
@@ -363,7 +338,26 @@ export function WorkspaceSidebar<Id extends string>({
         ))}
       {search &&
         railTip(search.label ?? search.title ?? "Search", <SearchTrigger {...search} />)}
-      {showShortcuts && <WorkspaceShortcuts {...{ label, sections, onNavigate, pinned, onPin, shortcuts, resume, compact }} />}
+      {showShortcuts && <WorkspaceShortcuts {...{ label, sections, current, currentShortcut, onNavigate, pinned, onPin, onReorderPins, pinScope, shortcuts, resume, compact }} />}
+      {sectionHeading && sections.some(section => section.collapsible) && (
+        <div className="m-section-heading">
+          <div className="nav-section">Sections</div>
+          {sections.some((section,i) => section.collapsible && isSectionExpanded(section,i) &&
+            (section.expanded === undefined || section.onExpandedChange)) &&
+            <Action aria-label="Collapse sections" onClick={() => {
+              const next = { ...disclosures };
+              sections.forEach((section,i) => {
+                if (!section.collapsible || !isSectionExpanded(section,i)) return;
+                if (section.expanded === undefined) next["section:" + i] = false;
+                section.onExpandedChange?.(false);
+              });
+              setDisclosures(next);
+              const first = nav.current?.querySelector<HTMLElement>(".m-section-disclosure");
+              first?.focus({preventScroll:true});
+              first?.scrollIntoView({block:"nearest"});
+            }}>Collapse</Action>}
+        </div>
+      )}
       {sections.map((section, index) => (
         <Fragment key={section.title || index}>
           {index === directoryStart &&

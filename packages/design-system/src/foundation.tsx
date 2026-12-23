@@ -2,6 +2,13 @@
 // upstream Base Nova, Base UI, TanStack Table, Apache ECharts, react-markdown,
 // jsdiff and Fuse.js primitives:
 //
+// - PinList reuses Action and a Lucide grip. The installed primitives have
+//   no sortable collection. Pointer capture confines touch dragging to the
+//   handle, preserving native scrolling elsewhere. Position changes share
+//   the same validated ID permutation with keyboard and explicit controls.
+// - The dock separator couples pointer capture with the existing RangeSlider
+//   and a single bounded width. A general split-pane engine would duplicate
+//   the shell's responsive borrowing, reading restoration and reset logic.
 // - WorkspaceNavigation uses native scrolling so keyboard, wheel and touch stay
 //   consistent. useScrollEdges tracks vertical fade masks and scrollbar reveal
 //   without custom scrollbars, while horizontalEdges owns horizontal overflow

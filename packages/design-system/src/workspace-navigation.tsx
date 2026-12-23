@@ -76,7 +76,7 @@ type AreaOptions = {
   onChange: (id: string) => void;
 };
 type Path = readonly { label: string; onSelect?: () => void }[];
-type Contents = readonly { id?: string; label: string; current?: boolean; onSelect: () => void }[];
+type Contents = readonly { id?: string; label: string; current?: boolean; selected?: boolean; onSelect: () => void }[];
 type WorkspaceGuide = Omit<PageHelpSheetProps, "open" | "onClose">;
 
 // One source for the drawer, rail, location disclosure and contextual Help.
@@ -97,7 +97,7 @@ function useLiveContents(root: React.RefObject<HTMLDivElement | null>, masked: b
       return;
     }
     const key = visit;
-    let previous: { node: HTMLElement; label: string; current: boolean }[] | undefined;
+    let previous: { node: HTMLElement; label: string; current: boolean; selected: boolean }[] | undefined;
     let frame = 0;
     const visible = (el: HTMLElement) => !!el.getClientRects().length &&
       !el.closest("dialog, [role=dialog], [hidden], [aria-hidden=true], [inert]");
@@ -119,6 +119,7 @@ function useLiveContents(root: React.RefObject<HTMLDivElement | null>, masked: b
       }
       const labels = nodes.map(node => ({
         node, label: node.getAttribute("aria-label") || node.innerText.trim(),
+        selected: !!node.closest('[data-selected="true"]'),
       })).filter(item => item.label);
       let active = labels[0]?.node;
       for (const {node} of labels) {
@@ -128,10 +129,10 @@ function useLiveContents(root: React.RefObject<HTMLDivElement | null>, masked: b
       }
       const entries = labels.map(item => ({...item, current: item.node === (jump ?? active)}));
       if (previous?.length === entries.length && previous.every((old, i) =>
-        old.node === entries[i].node && old.label === entries[i].label && old.current === entries[i].current)) return;
+        old.node === entries[i].node && old.label === entries[i].label && old.current === entries[i].current && old.selected === entries[i].selected)) return;
       previous = entries;
-      setOutline({ visit: key, items: entries.map(({ node, label, current }) => ({
-        id: node.dataset.part || node.id || undefined, label, current,
+      setOutline({ visit: key, items: entries.map(({ node, label, current, selected }) => ({
+        id: node.dataset.part || node.id || undefined, label, current, selected,
         onSelect() {
           // Let the originating menu release focus before moving to the page.
           requestAnimationFrame(() => {
@@ -202,7 +203,8 @@ type NavigationProps<Id extends string> = {
   contents?: Contents | "auto";
   sidebar: Pick<
     WorkspaceSidebarProps<Id>,
-    "label" | "sections" | "current" | "onNavigate" | "pinned" | "onPin" | "shortcuts" | "resume"
+    "label" | "sections" | "current" | "onNavigate" | "pinned" | "onPin" | "shortcuts" | "resume" |
+    "onReorderPins" | "currentShortcut" | "pinScope"
   >;
   preferenceKey: string;
   commands?: readonly CmdEntry[];
@@ -271,6 +273,9 @@ export function WorkspaceNavigation<Id extends string>({
   const [overlay, show] = useState<"search" | "sidebar" | "about" | null>(null);
   const [utilitiesOpen, expand] = useState(false);
   const [width, setWidth] = useState<number>();
+  const [dragWidth, dragTo] = useState<number>();
+  const divider = useRef<HTMLSpanElement>(null);
+  const drag = useRef<{ pointer: number; x: number; start: number } | null>(null);
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
   // Help borrows the panel without copying or retaining the selected record.
@@ -285,9 +290,30 @@ export function WorkspaceNavigation<Id extends string>({
   const borrowed = expanded && !floating && available - 240 < dockMinimum;
   const leftWidth = preferredRail || borrowed ? 60 : 240;
   const maxDock = Math.min(600, Math.floor((available - leftWidth - 600) / 10) * 10);
-  const dockWidth = Math.max(340, Math.min(maxDock, width ?? settings?.inspector ?? 360));
-  const temporaryRail = borrowed || available - (expanded && !floating ? dockWidth : 0) < 860;
+  const bound = (value: number) => Math.max(340, Math.min(maxDock, Math.round(value/10)*10));
+  const dockWidth = bound(dragWidth ?? width ?? settings?.inspector ?? 360);
+  // maxDock already reserves the page width. Never move the left rail when
+  // the user is adjusting the opposite edge of their working area.
+  const temporaryRail = borrowed || available < 860;
   const collapsed = !mobile && (preferredRail || temporaryRail);
+  function resizeDock(next?: number) {
+    if (next !== undefined && bound(next) === dockWidth && !drag.current) return;
+    preserveReading();
+    setWidth(next === undefined ? undefined : bound(next));
+  }
+  function cancelResize() {
+    const target = divider.current;
+    const previous = drag.current;
+    drag.current = null;
+    dragTo(undefined);
+    if (previous && target?.hasPointerCapture(previous.pointer))
+      target.releasePointerCapture(previous.pointer);
+  }
+  useLayoutEffect(() => {
+    cancelResize();
+    window.addEventListener("blur", cancelResize);
+    return () => window.removeEventListener("blur", cancelResize);
+  }, [expanded, floating, masked, selectionId, utilitiesOpen, available]);
 
   useLayoutEffect(() => {
     const host = root.current!;
@@ -389,7 +415,6 @@ export function WorkspaceNavigation<Id extends string>({
   const close = () => show(null);
   function toggleSidebar() {
     if (mobile || temporaryRail) {
-      showRoot(false);
       show("sidebar");
       return;
     }
@@ -436,8 +461,9 @@ export function WorkspaceNavigation<Id extends string>({
   const location = breadcrumbs[breadcrumbs.length - 1].label;
   const area = areas?.items.find(item => item.id === areas.current);
   const selectedLabel = current?.item.label;
+  const exactShortcut = sidebar.shortcuts?.find(item => item.id === sidebar.currentShortcut);
   const record = path && selectedLabel && selectedLabel !== location && (
-    <div className="m-nav-record"><small>Current record</small>{path.slice(-2).map(item => item.label).join(" › ")}</div>
+    <div className="m-nav-record"><small>{exactShortcut?.kind === "view" ? "Saved view" : "Current record"}</small>{path.slice(-2).map(item => item.label).join(" › ")}</div>
   );
 
   // Use the same permitted identities in every route to a destination. A
@@ -463,6 +489,22 @@ export function WorkspaceNavigation<Id extends string>({
     show(previous => previous === "search" ? null : previous);
   }, [privacy?.masked, preferenceKey, settings?.namespace]);
 
+  // Menu typeahead can consume printable keys in the bubble phase.
+  // Masking must still clear a protected menu, but never intercept typing.
+  useEffect(() => {
+    if (!privacy || privacy.disabledLabel != null) return;
+    function mask(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.isComposing || !event.shiftKey ||
+          event.altKey || event.metaKey || event.ctrlKey || event.key.toLowerCase() !== "m" ||
+          (event.target as HTMLElement)?.closest?.("input,textarea,select,[contenteditable],[role=textbox]")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      privacy!.onClick();
+    }
+    window.addEventListener("keydown", mask, true);
+    return () => window.removeEventListener("keydown", mask, true);
+  }, [privacy]);
+
   // Shortcuts act on the current layout, including a rail change after the
   // listener was registered.
   const actionsRef = useRef({ toggleSidebar, toggleHelp, closeInspector, toggleSettings });
@@ -475,13 +517,6 @@ export function WorkspaceNavigation<Id extends string>({
         event.isComposing ||
         event.altKey
       ) return;
-      if (privacy && privacy.disabledLabel == null && event.shiftKey &&
-          !event.metaKey && !event.ctrlKey && event.key.toLowerCase() === "m" &&
-          !(event.target as HTMLElement)?.closest?.("input,textarea,select,[contenteditable],[role=textbox]")) {
-        event.preventDefault();
-        privacy.onClick();
-        return;
-      }
       if (
         overlay ||
         Array.from(
@@ -534,7 +569,6 @@ export function WorkspaceNavigation<Id extends string>({
     // collapsed and preferenceKey stay as keys: each re-registration moves this
     // listener after a moved dialogue's, which decides who takes Escape.
   }, [
-    privacy,
     overlay,
     floating,
     collapsed,
@@ -621,44 +655,36 @@ export function WorkspaceNavigation<Id extends string>({
   const shortcuts = destinations && <div className="m-nav-pin">{destinations}</div>;
   const hasPins = !!pinnedLinks(sidebar).length;
   const hasResume = !!sidebar.resume?.length;
-  const [directoryRoot, showRoot] = useState(false);
-  const drawer = overlay === "sidebar";
-  const changeArea = (id: string) => {
-    showRoot(false);
-    areas?.onChange(id);
-  };
-  const sections = directoryRoot && drawer ? sidebar.sections.map(section =>
-    section.collapsible && section.expanded === undefined
-      ? { ...section, defaultExpanded: false } : section
-  ) : sidebar.sections;
+  const changeArea = (id: string) => areas?.onChange(id);
   const index = contents?.length ? <PageContents contents={contents} onClose={close} /> : indexContent;
-  const rootControl = drawer && sidebar.sections.some(group => group.collapsible) && (
-    <Action className="m-nav-root" onClick={event => {
-      showRoot(true);
-      event.currentTarget.parentElement?.querySelector(".m-nav-scroll")?.scrollTo({ top: 0, behavior: "instant" });
-    }}><ArrowLeft />All sections</Action>
-  );
+  // Only the tree owns automatic current-row scrolling. Pinned destinations
+  // and the fixed rail entry must never travel with that scroll position.
   const directoryView = (
-    <div className="m-nav-scroll" onClick={event => {
-      if ((event.target as Element).closest(".m-nav-pin button, .m-nav-index button, .m-shortcuts .nav-btn")) close();
-    }}>
-      {shortcuts}
-      {drawer && !directoryRoot && record}
-      <WorkspaceSidebar key={String(areas?.current) + (directoryRoot && drawer ? "-root" : "")}
-        {...sidebar} sections={sections} atRoot={directoryRoot && drawer} onNavigate={navigate} />
-      {index}
+    <div className="m-nav-directory" key={areas?.current}>
+      {hasPins && <WorkspaceShortcuts {...sidebar} fixed resume={undefined} onNavigate={navigate} />}
+      <div className="m-nav-scroll" onClick={event => {
+        if ((event.target as Element).closest(".m-nav-pin button, .m-nav-index button, .m-shortcuts .nav-btn")) close();
+      }}>
+        {shortcuts}
+        {overlay === "sidebar" && record}
+        {hasResume && <WorkspaceShortcuts {...sidebar} pinned={undefined} />}
+        <WorkspaceSidebar {...sidebar} showShortcuts={false} sectionHeading onNavigate={navigate} />
+        {index}
+      </div>
     </div>
   );
   const rightLabel = expanded ? "Collapse right sidebar" : "Expand right sidebar";
+  const railTools = <>
+    {areas && <AreaSwitcher areas={areas} change={changeArea} rail />}
+    {(shortcuts || hasPins || hasResume) && (
+      <RailGroup title={hasPins || shortcuts ? "Pinned" : "Resume"} icon={hasPins || shortcuts ? <Star /> : <History />}>
+        {shortcuts}
+        <WorkspaceShortcuts {...sidebar} onNavigate={navigate} />
+      </RailGroup>
+    )}
+  </>;
   const rail = (
     <div className="m-nav-scroll">
-      {areas && <AreaSwitcher areas={areas} change={changeArea} rail />}
-      {(shortcuts || hasPins || hasResume) && (
-        <RailGroup title={hasPins || shortcuts ? "Pinned" : "Resume"} icon={hasPins || shortcuts ? <Star /> : <History />}>
-          {shortcuts}
-          <WorkspaceShortcuts {...sidebar} onNavigate={navigate} />
-        </RailGroup>
-      )}
       {sidebar.sections.map((section, i) => {
         const first = section.items[0];
         if (!first) return null;
@@ -699,6 +725,7 @@ export function WorkspaceNavigation<Id extends string>({
                 {toggle}
                 {!collapsed && areas && <AreaSwitcher areas={areas} change={changeArea} />}
                 {search}
+                {collapsed && railTools}
               </div>
               {collapsed ? rail : directoryView}
               {preferences}
@@ -716,7 +743,7 @@ export function WorkspaceNavigation<Id extends string>({
                 </Tool>
               )}
               <BreadcrumbTrail label="Workspace path" items={breadcrumbs} />
-              <LocationDisclosure path={breadcrumbs} contents={contents} active={activeSection?.label}
+              <LocationDisclosure path={breadcrumbs} contents={contents} active={activeSection?.selected ? "Selected · " + activeSection.label : activeSection?.label}
                 area={area?.label} />
             </div>
             <div className="m-workspace-actions">
@@ -751,8 +778,48 @@ export function WorkspaceNavigation<Id extends string>({
               {children}
             </WorkspaceHelp.Provider>
             {!floating && (
-              <aside id={panelId} ref={dock} className="m-workspace-inspector"
+              <aside id={panelId} ref={dock} className="m-workspace-inspector" data-resizing={dragWidth !== undefined || undefined}
                 aria-label={panelTitle} inert={!expanded} data-open={expanded}>
+                {expanded && <span className="m-inspector-divider" role="separator" tabIndex={0} ref={divider}
+                  aria-label="Inspector width" aria-orientation="vertical" aria-controls={panelId}
+                  aria-valuemin={340} aria-valuemax={maxDock} aria-valuenow={dockWidth}
+                  aria-valuetext={dockWidth + " pixels"} title="Drag to resize. Double-click to reset."
+                  onDoubleClick={() => resizeDock()}
+                  onPointerDown={event => {
+                    if (!event.isPrimary || event.button !== 0 || drag.current) return;
+                    event.preventDefault();
+                    event.currentTarget.focus({preventScroll:true});
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    drag.current = { pointer:event.pointerId, x:event.clientX, start:dockWidth };
+                    dragTo(dockWidth);
+                  }}
+                  onPointerMove={event => {
+                    const active = drag.current;
+                    if (active?.pointer !== event.pointerId) return;
+                    preserveReading();
+                    dragTo(bound(active.start + active.x - event.clientX));
+                  }}
+                  onPointerUp={event => {
+                    const active = drag.current;
+                    if (active?.pointer !== event.pointerId) return;
+                    const target = bound(active.start + active.x - event.clientX);
+                    if (target !== active.start) resizeDock(target);
+                    cancelResize();
+                  }}
+                  onPointerCancel={cancelResize} onLostPointerCapture={cancelResize}
+                  onKeyDown={event => {
+                    if (event.key === "Escape" && drag.current) cancelResize();
+                    else if (drag.current) return;
+                    else if (event.key === "ArrowLeft") resizeDock(dockWidth + 10);
+                    else if (event.key === "ArrowRight") resizeDock(dockWidth - 10);
+                    else if (event.key === "Home") resizeDock(340);
+                    else if (event.key === "End") resizeDock(maxDock);
+                    else if (event.key === "Enter") resizeDock();
+                    else return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }}
+                />}
                 <div key={inspector ? "record:" + selectionId : "help"}>
                   <div className="m-inspector-heading" onKeyDownCapture={event => {
                     // A delayed tooltip must not take the inspector's Escape.
@@ -769,10 +836,10 @@ export function WorkspaceNavigation<Id extends string>({
                       }>
                       <div className="m-inspector-size">
                         <RangeSlider label="Inspector width" value={dockWidth} min={340} max={maxDock} step={10}
-                          onValueChange={value => { preserveReading(); setWidth(value); }} />
+                          onValueChange={resizeDock} />
                         <span>{dockWidth} px</span>
                         <Action emphasis="text" disabled={width === undefined}
-                          onClick={() => { preserveReading(); setWidth(undefined); }}>Reset</Action>
+                          onClick={() => resizeDock()}>Reset</Action>
                       </div>
                     </PopoverPanel>
                     {inspector?.onExpand && (
@@ -797,7 +864,6 @@ export function WorkspaceNavigation<Id extends string>({
             <Modal title={name} close={close} side resizable={false} initialWidth={340}>
               {areas && <AreaSwitcher areas={areas} change={changeArea} />}
               {search}
-              {rootControl}
               {directoryView}
               {preferences}
             </Modal>
@@ -874,10 +940,10 @@ function AreaSwitcher({ areas, change, rail = false }: {
 function PageContents({ contents, onClose }: { contents: Contents; onClose: () => void }) {
   return <div className="m-nav-index" role="group" aria-label="On this page">
     <h3>On this page</h3>
-    {contents.map(({ id, label, current, onSelect }, index) => (
+    {contents.map(({ id, label, current, selected, onSelect }, index) => (
       <Action key={id ?? index} aria-label={"Go to " + label}
-        aria-current={current ? "location" : undefined}
-        onClick={() => { onClose(); onSelect(); }}>{label}</Action>
+        aria-current={current ? "location" : undefined} aria-description={selected ? "Selected" : undefined}
+        onClick={() => { onClose(); onSelect(); }}>{selected && "Selected · "}{label}</Action>
     ))}
   </div>;
 }

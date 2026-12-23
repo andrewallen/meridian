@@ -104,6 +104,7 @@ const files = [
   "src/chart-tools.tsx",
   "src/exploration.tsx",
   "src/exploration.css",
+  "src/workspace-pins.tsx",
   "src/workspace-shell.tsx",
   "src/workspace-base.css",
   "src/workspace-layout.css",

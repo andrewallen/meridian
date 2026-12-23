@@ -277,7 +277,8 @@ try {
     const rect = item.getBoundingClientRect();
     return rect.top >= pane.top - 1 && rect.bottom <= pane.bottom + 1;
   }), "Drawer reveals the active destination");
-  await button(drawer,"All sections").tap();
+  await button(drawer,"Collapse sections").tap();
+  assert.equal(await button(drawer,"Collapse sections").count(),0);
   await button(drawer,"Finance").tap();
   await button(drawer,"Cash forecast").last().tap();
   await drawer.waitFor({state:"hidden"});

@@ -43,7 +43,10 @@ function App() {
   return <ApplicationFrame settings={settings}>
     <RecordWorkspace name="Notebook" mark={<BrandMark/>} preferenceKey="notebook.rail" scope={current}
       back={{ label:"Overview", onClick:() => onNavigate("home") }}
-      sidebar={{ label:"Directory", current, sections, onNavigate, pinned:["north"] }}
+      sidebar={{ label:"Directory", current, sections, onNavigate,
+        ...(location.hash === "#reject" ? {
+          pinned:["north","trend","late"], onReorderPins:() => false,
+        } : {pinned:["north"]}) }}
       dark={settings.dark} toggleTheme={settings.toggle} privacy={privacy.control}
       toggleSettings={() => setOpen(true)} about="Fictional field reports"
       help={{title:"Field help", whyUse:"Inspect a survey."}}>
@@ -248,6 +251,27 @@ try {
   await button("Expand sidebar").waitFor();
   await button("Settings").click();
   await dialog.getByText(/Storage is unavailable/).waitFor();
+  const reject = await context.newPage();
+  reject.setDefaultTimeout(4500);
+  reject.on("pageerror", error=>errors.push(error.message));
+  await reject.goto(url+"#reject");
+  const group=reject.getByRole("group",{name:"Pinned",exact:true});
+  await button("Reorder Trends",group).waitFor();
+  const before=await group.locator("[data-pin]").allInnerTexts();
+  assert.equal(before.length,3);
+  const grip=button("Reorder Trends",group);
+  await grip.press("Space");
+  await reject.keyboard.press("Home");
+  await reject.keyboard.press("Space");
+  await group.getByText("Order not saved. Try again.",{exact:true}).waitFor();
+  assert.deepEqual(await group.locator("[data-pin]").allInnerTexts(),before);
+  await button("Edit pins",group).click();
+  await button("Move Trends up",group).click();
+  await button("Done",group).click();
+  await button("Cancel",group).click();
+  assert.deepEqual(await group.locator("[data-pin]").allInnerTexts(),before);
+  assert.equal(await button("Undo pin order",group).count(),0);
+  await reject.close();
   assert.deepEqual(errors, []);
   console.log("Workspace navigation, focus, privacy and scoped preference migration passed.");
 } finally {

@@ -3,7 +3,7 @@ import {Activity, useState, useRef} from "react";
 import {
  About, ApplicationFrame, BrandMark, Button, ExternalLink, KeyValueList, Modal,
  Notice, Panel, RecordWorkspace, Status, WorkspacePage, WorkspaceSettings,
- useAppearance, usePrivacy,
+ notify, useAppearance, usePrivacy,
 } from "@meridian/design-system";
 import {version,dependencies} from "../package.json";
 import "@meridian/design-system/meridian.css";
@@ -15,7 +15,7 @@ import {Finance} from "./northbank-finance";
 import {Supply} from "./northbank-supply";
 import {initialFestival, type NorthbankProps} from "./northbank";
 import {areas,destinations,isGroup,owner,pages,record,records,sections,title} from "./routes";
-import {money,reserve} from "./northbank-finance-model";
+import {money,reserve,termsBill} from "./northbank-finance-model";
 import {useVisits} from "./visits";
 
 const application="Northbank Festival";
@@ -24,7 +24,7 @@ const defaults=["cash","tonight","kit"];
 function readPins():string[]{
   try{
     const value=JSON.parse(localStorage.getItem(pinKey)??"null");
-    if(Array.isArray(value)&&value.every(key=>destinations.has(key)))return [...new Set<string>(value)];
+    if(Array.isArray(value))return [...new Set<string>(value.filter(key=>destinations.has(key)))];
   }catch{ /* storage optional */ }
   return defaults;
 }
@@ -40,6 +40,15 @@ const lessons:Record<string,[string,string,string]>={
 };
 type Guidance = [why: string, action: string, next?: string];
 function guidance(id:string,section:string|undefined,festival:NorthbankProps["festival"]):Guidance|undefined{
+  if(id==="invoice")return [
+    termsBill.lines.map(line=>line.order+" ("+money(line.amount)+")").join(" and ")+
+      " share a single "+money(termsBill.balance)+" payment. Count it once in the forecast.",
+    (festival.terms?"The supplier agreed to move":"The supplier must agree before you move")+
+      " the due date from 28 May to 4 June. The money stays in the bank for another week. Festival surplus is unchanged.",
+    "cash"
+  ];
+  if(id==="tonight")return ["Review only the screenings that start from 18:00.",
+    "Use Needs attention to check the evening’s issues. Open Schedule for the whole day. Back returns to the previous visit.","schedule"];
   if(id==="cash"||id==="report"&&section?.startsWith("4"))return [
     "Compare the closing balance with the "+money(reserve)+" reserve. A shortfall means cash falls below that level, even when the festival expects a surplus.",
     "Inspect INV-208 to check its due date. Moving the payment changes cash timing without changing the surplus. "+
@@ -58,8 +67,14 @@ function guidance(id:string,section:string|undefined,festival:NorthbankProps["fe
   if(id==="change")return section==="Approval checks"?
     ["Check that the proposed move can be approved.","Verify the equipment reservation and payment terms. An expired hold or missing authority blocks approval.","hold"]:
     ["Review the proposed move and record a decision.","Save an incomplete draft or give a reason and reviewer to submit. Review the agreement before approval.","agreement"];
-  if(id==="dependencies")return section==="Relationship register"?
-    ["Check the direction and evidence for each connection.","Follow the source to its target. A proposal is not a confirmed reservation.","types"]:
+  if(id==="dependencies"&&section==="Affected screenings")return [
+    "Check which bookings rely on this equipment during the outage.",
+    "Count each screening once, even when two contractors share the kit. Compare setup time with delivery before relying on a substitute.","schedule"];
+  if(id==="dependencies"&&["Suppliers","Shared equipment","Evidence and alternatives"].includes(section??""))return [
+    "Check which supplier and reservation can cover the screening.",
+    "Follow the hire company to the kit. A second offer using the same kit cannot cover its failure. Check delivery evidence before counting an alternative.","kit"];
+  if(id==="dependencies")return section==="Relationship register"||section==="Relationship explorer"||section?.startsWith("Direct relationships")?
+    ["Check how entities connect and what supports each link.","The focused diagram shows direct relationships. The register follows the selected number of connections. Use Outage impact for affected screenings.","types"]:
     ["Find shared dependencies before counting a second route as backup.","Focus on the asset, then compare the outage window with each screening. Count affected tickets only once.","types"];
   if(id==="agreement")return section?.startsWith("4.3")?
     ["Check the revised setup time.","Compare both revisions and confirm the reservation covers setup as well as the screening.","hold"]:
@@ -122,10 +137,24 @@ function Studio(){
   const lastTopic=catalogueParts.some(c=>c.label===part)?part:catalogueParts[0]?.label;
   const restore=(area:string)=>area==="catalogue"?(recent.find(isGroup)??"Controls"):
     (recent.find(r=>owner(r))??"today");
-  function pin(item:string,add:boolean){
-    const next=add?[...new Set([...pins,item])]:pins.filter(key=>key!==item);
+  const permitted=(key:string)=>destinations.has(key)&&(!withheld||!record(key));
+  const visiblePins=pins.filter(permitted);
+  function savePins(next:string[]){
     setPins(next);
-    try{localStorage.setItem(pinKey,JSON.stringify(next))}catch{ /* session only */ }
+    try{localStorage.setItem(pinKey,JSON.stringify(next))}catch{
+      notify("Pin changes will last for this session only.");
+    }
+  }
+  function pin(item:string,add:boolean){
+    if(permitted(item)&&pins.includes(item)!==add)
+      savePins(add?[...pins,item]:pins.filter(key=>key!==item));
+  }
+  function reorder(order:readonly string[]){
+    if(order.length!==visiblePins.length||new Set(order).size!==order.length||
+        order.some(key=>!visiblePins.includes(key)))return false;
+    // A temporary mask does not remove a saved record or expose its position.
+    let index=0;
+    savePins(pins.map(key=>permitted(key)?order[index++]:key));
   }
   function navigate(key:string){
     setPrefs(false);setIntro(false);
@@ -143,10 +172,13 @@ function Studio(){
     ask(false);setPrefs(false);
     setFestival(initialFestival);restart(n=>n+1);reset("today");
   }
-  const shortcuts=withheld?[]:records.map(r=>({id:r.id,label:r.label,parentId:r.parent,context:title(r.parent)}));
+  const shortcuts=withheld?[]:records.map(r=>({
+    id:r.id,label:r.label,parentId:r.parent,kind:r.id==="tonight"?"view" as const:"record" as const,
+    context:[owner(r.id)?.group,title(r.parent),r.via&&title(r.via)].filter(Boolean).join(" › ")
+  }));
   const sidebar=current?{
     label:application,current:current.id,sections,onNavigate:navigate,
-    pinned:pins.filter(key=>!withheld||!record(key)),onPin:pin,shortcuts,
+    pinned:visiblePins,onPin:pin,onReorderPins:reorder,pinScope:denied?"revoked":generation,shortcuts,currentShortcut:!withheld?detail?.id:undefined,
     resume:withheld?[]:recent.filter(key=>owner(key)&&key!==id).slice(0,2).map(key=>({
       label:title(key),context:owner(key)?.group,onSelect:()=>navigate(key)
     })),
@@ -192,6 +224,10 @@ function Studio(){
             heading:current?"Working with the evidence":"Defaults and usage",
             body:[current?explanation:"Expand Defaults and usage. Compare the smallest public example with the recommended composition and copy TSX into a fresh matching starter.",
             ]},
+          flow:current ? {heading:"Navigate on a phone",steps:[
+            {label:"Tap the path at the top",detail:"See where you are or jump to another section. Back returns to your previous visit."},
+            {label:"Open navigation to organise pins",detail:"Choose Edit, then drag a handle or use the arrows. Choose Done to save the order."}
+          ]}:undefined,
           planningAhead:{collapsible:!!current,heading:current?"How this page is built":"Try the working application",body:current?
             ["ApplicationFrame and RecordWorkspace provide the shared navigation, disclosure controls and Help. WorkspacePage supplies the heading and scrollable reading surface.",
             entry.label+" uses "+entry.source+". Northbank supplies the authorised records, scenario and actions. Compare the default and recommended compositions in Catalogue."]:
@@ -255,7 +291,7 @@ function Studio(){
         <Panel title="Northbank Film Festival">
           <p>Fictional session. Reloading clears festival changes. Reset the demonstration separately from appearance and saved shortcuts.</p>
           <Button onClick={()=>{setPrefs(false);ask(true)}}>Reset festival</Button>
-          <Button onClick={()=>{setPins(defaults);try{localStorage.removeItem(pinKey)}catch{/* optional */}}}>Restore example pins</Button>
+          <Button onClick={()=>savePins(defaults)}>Restore example pins</Button>
           {!denied&&<Button emphasis="text" onClick={withdrawAccess}>Simulate loss of festival access</Button>}
           {!withheld&&shortcuts.filter(s=>!pins.includes(s.id)).map(s=><Button key={s.id} emphasis="text" onClick={()=>pin(s.id,true)}>Pin {s.label}</Button>)}
         </Panel>

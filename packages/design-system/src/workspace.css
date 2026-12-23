@@ -1239,7 +1239,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .frame .m-area-menu h2 { color: var(--muted); padding-inline: 10px; font-size: var(--m-meta-size); }
 .frame .m-area-menu button { width: 100%; }
 .m-area-menu button[aria-current] > svg:last-child { margin-left: auto; }
-.frame .m-navigation-surface .m-nav-root { margin-inline: 6px; color: var(--muted); }
+
 .frame .m-navigation-surface .m-nav-index {
   border-top: 1px solid var(--nav-rule);
   margin-top: 8px;
@@ -1248,6 +1248,17 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   box-shadow: inset 3px 0 #a7beff;
   background: transparent;
   border-radius: 0;
+}
+.frame .m-heading-line .m-select-trigger {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--control);
+  white-space: normal;
+}
+.frame .m-heading-line .m-select-trigger > .m-selected-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
 }
 .m-nav-record, .m-shortcuts {
   border-bottom: 1px solid var(--nav-rule);
@@ -1272,7 +1283,189 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .frame .m-navigation-surface .m-shortcuts .nav-section { margin-top: 0; }
 .m-rail-flyout .m-shortcuts:first-child .nav-section { display: none; }
 .frame .m-navigation-surface button.m-pin-control { color: #c3d3fb; }
-.frame .m-navigation-surface .m-shortcuts .m-pin-control { order: -1; }
+/* Keep the shortcuts separate from the independently scrolling tree. The
+   directory's available height also reflects keyboard, text and chrome size. */
+.m-nav-directory {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container: navigation / size;
+}
+.m-nav-directory > .m-pin-board {
+  flex: none;
+  padding: 0 8px 5px;
+  margin: 0 0 2px;
+}
+.m-nav-directory > .m-pin-board[data-full] {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.m-nav-directory > .m-pin-board[data-full] + .m-nav-scroll { display: none; }
+.m-pin-list { min-height: 0; }
+/* Keep very long names from displacing the tree. The full list and Edit
+   always show the complete name and context, including at enlarged type. */
+.frame .m-nav-directory > .m-pin-board:not([data-full]) [data-pin] .nav-label > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.frame .m-nav-directory > .m-pin-board:not([data-full]) [data-pin] small {
+  overflow: hidden;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.m-pin-board[data-full] .m-pin-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding: 4px;
+}
+.m-pin-head, .m-section-heading {
+  display: flex;
+  flex: none;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.frame .m-navigation-surface :is(.m-pin-head, .m-section-heading) .nav-section {
+  margin: 0 auto 0 0;
+  padding: 5px 6px;
+}
+.frame .m-navigation-surface :is(.m-pin-head, .m-section-heading) button,
+.frame .m-navigation-surface .m-pin-all {
+  font-size: var(--m-meta-size);
+  font-weight: 500;
+  min-height: max(28px, var(--m-nav-height) - 6px);
+  color: #ccdcff;
+  padding: 2px 7px;
+}
+.frame .m-navigation-surface .m-pin-all {
+  display: none;
+  margin-right: auto;
+  align-self: center;
+}
+.frame .m-navigation-surface .m-pin-all[data-overflow] { display: flex; }
+.m-pin-head:has(.m-pin-all[data-overflow]) .nav-section { display: none; }
+.m-pin-row { position: relative; }
+.m-pin-board[data-dragging] { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+.m-pin-row[data-lifted] > .m-branch {
+  position: relative;
+  z-index: 1;
+  background: var(--nav-selection, var(--accent-soft));
+  box-shadow: 0 4px 16px #0003;
+  opacity: .9;
+}
+.m-pin-row[data-insert]::after {
+  position: absolute;
+  content: "";
+  height: 3px;
+  border-radius: 4px;
+  background: #a7c5ff;
+  inset-inline: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.m-pin-row[data-insert=before]::after { top: 0; }
+.m-pin-row[data-insert=after]::after { bottom: 0; }
+.frame .m-navigation-surface .m-pin-row .nav-btn { padding-inline: 6px; }
+.m-nav-dock .m-pin-row small { font-size: var(--m-compact-size); }
+.frame .m-navigation-surface .m-pin-row button.icon { width: 28px; }
+.frame .m-navigation-surface button.m-pin-grip, .frame button.m-pin-grip {
+  cursor: grab;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  color: var(--muted);
+}
+.frame .m-navigation-surface .m-pin-row button.m-pin-grip { width: 24px; }
+.frame .m-navigation-surface .m-pin-row:is(:hover, :focus-within) button.m-pin-grip { color: var(--ink); }
+.frame button.m-pin-grip[aria-pressed=true] { cursor: grabbing; }
+.m-pin-name {
+  flex: 1;
+  padding: 6px;
+  font-size: var(--m-label-size);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.m-pin-error { color: var(--ink); font-size: var(--m-meta-size); }
+.frame .m-navigation-surface .m-pin-row [aria-current=location] small { color: #dae4ff; }
+.frame .sidebar .m-pin-row .nav-btn {
+  white-space: normal;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+.frame .sidebar .m-pin-row .nav-label > span { white-space: normal; }
+.frame .sidebar .m-pin-head { gap: 4px; }
+.frame .sidebar .m-pin-head .nav-section { margin: 0 auto 0 0; }
+.frame .sidebar .m-pin-row [aria-current=location] { background: var(--accent-soft); }
+.frame .sidebar .m-pin-name { color: var(--ink); }
+.frame .sidebar .m-pin-row[data-insert]::after { background: var(--accent); }
+.frame .m-pin-control[data-associated] { position: relative; }
+.frame .m-pin-control[data-associated]::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + 3px);
+  left: calc(50% + 4px);
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--m-navigation);
+  background: var(--m-navigation);
+  border: 1px solid currentColor;
+}
+.frame .m-pin-control[data-associated][data-direct]::after { background: currentColor; }
+.frame .m-pin-control[data-associated]:not([data-direct])::after { background: var(--nav-selection); }
+.frame .m-nav-brand:has([aria-label="Pinned"]) { border-bottom: 1px solid var(--nav-rule); }
+.frame .m-navigation-drawer dialog.side {
+  padding-inline-start: env(safe-area-inset-left);
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+@media (pointer: coarse) {
+  .frame .m-navigation-surface :is(.m-pin-head,.m-section-heading) button,
+  .frame .m-navigation-surface .m-pin-all, .frame .m-navigation-surface .m-pin-row button.icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .frame .sidebar .m-pin-board button.icon { min-width: 44px; min-height: 44px; }
+  .frame .m-pin-board:not([data-editing]) button.m-pin-grip { display: none; }
+}
+@container navigation (height < 323px) or (height < 20rem) or ((width < 12rem) and (height < 30rem)) {
+  /* A compact row for landscape and larger text. All pins opens the entire
+     named list in place of the tree, including edit and undo controls. */
+  .frame .m-nav-directory > .m-pin-board:not([data-full]) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-block: 3px;
+  }
+  .frame .m-pin-board:not([data-full]) .m-pin-head { display: contents; }
+  .frame .m-pin-board:not([data-full]) :is(.m-pin-head > :not(.m-pin-all), .m-pin-grip, .m-pin-control, .nav-label small),
+  .frame .m-nav-directory > .m-pin-board:not([data-full]) [data-pin] small {
+    display: none;
+  }
+  .frame .m-nav-directory > .m-pin-board:not([data-full]) .m-pin-all {
+    display: flex;
+    order: 1;
+    margin: 0;
+    gap: 4px;
+    max-width: 45%;
+  }
+  .m-pin-board:not([data-full]) .m-pin-list { flex: 1; min-width: 0; }
+  .m-pin-board:not([data-full]) .m-pin-row:not(:first-child) { display: none; }
+  .frame .m-navigation-surface .m-pin-board:not([data-full]) .nav-label > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (max-height: 340px) {
+  .m-nav-directory { min-height: 160px; }
+}
 .frame .m-navigation-surface button.m-pin-control svg { width: 15px; height: 15px; }
 .frame .m-navigation-surface button.m-section-disclosure {
   color: var(--ink);
@@ -1581,6 +1774,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   .frame dialog.side:has(.m-help-body) > article > header { padding-block: 4px; }
 }
 .m-workspace-inspector {
+  position: relative;
   flex: none;
   width: 0;
   visibility: hidden;
@@ -1595,6 +1789,40 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   width: var(--inspector);
   visibility: visible;
   box-shadow: inset 1px 0 var(--line);
+}
+.m-workspace-inspector[data-resizing] {
+  transition: none;
+  cursor: col-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.m-inspector-divider {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.m-inspector-divider:is(:hover,:focus-visible),
+.m-workspace-inspector[data-resizing] .m-inspector-divider {
+  box-shadow: inset 3px 0 var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.m-inspector-divider:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.m-inspector-divider::after {
+  content: "";
+  display: block;
+  position: absolute;
+  top: calc(50% - 14px);
+  left: 3px;
+  height: 28px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--control-line);
 }
 .m-workspace-inspector > div {
   width: var(--inspector);
