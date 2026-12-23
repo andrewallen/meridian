@@ -33,6 +33,7 @@ export function EnginePlot<T>({ parts, draw, signature, className, style, childr
   const chart = useRef<EChartsType>(undefined);
   const drawn = useRef("");
   const [size, resize] = useState<Size>();
+  const [font, setFont] = useState<string>();
   const [marks, place] = useState<{ value: T; key: string }>();
 
   const release = useRef<(() => void) | undefined>(undefined);
@@ -43,6 +44,7 @@ export function EnginePlot<T>({ parts, draw, signature, className, style, childr
     register([GridComponent, MarkLineComponent, SVGRenderer, ...parts.flat()]);
     const { engine, cleanup } = mountEChartHost(el, {
       onSize: resize, releaseRef: release,
+      onTokens: tokens => setFont(tokens.font),
       onClick: ({ dataIndex, dataType, x, y }) => {
         if (typeof dataIndex === "number") item.current?.({ index: dataIndex, dataType, x, y });
       },
@@ -57,18 +59,20 @@ export function EnginePlot<T>({ parts, draw, signature, className, style, childr
     };
   }, [parts]);
   useLayoutEffect(() => {
-    if (!size || !chart.current) return;
+    if (!size || !chart.current || !font) return;
     const { option, measure } = draw(size);
     // Compare by content, so a parent render never repeats the drawing.
-    const key = JSON.stringify([size, option, signature]);
+    // Canvas measures labels before SVG draws them. CSS "inherit" is not a
+    // canvas font and can leave the previous chart's metrics in use.
+    const key = JSON.stringify([size, option, signature, font]);
     if (key === drawn.current) return;
     drawn.current = key;
-    chart.current.setOption({ animation: false, ...option }, { notMerge: true });
+    chart.current.setOption({ animation: false, textStyle: { fontFamily: font }, ...option }, { notMerge: true });
     if (!measure) return;
     const value = measure(chart.current);
     const found = JSON.stringify(value);
     place((old) => old?.key === found ? old : { value, key: found });
-  }, [size, draw, signature, parts]);
+  }, [size, draw, signature, parts, font]);
   return (
     <div className={["m-engine", className].filter(Boolean).join(" ")}
       style={{ position: "relative", height: "100%", ...style }}>
@@ -84,7 +88,7 @@ export const enginePoint = (engine: EChartsType, x: number, y: number): [number,
   return [left, top];
 };
 
-const text = { fontSize: 12, fontFamily: "inherit", color: "var(--muted)" };
+const text = { fontSize: 12, color: "var(--muted)" };
 /** Keep the plot where the caller put it, so the layer above can rely on it. */
 export const engineBox = (left: number, right: number, top: number, bottom: number) => ({
   left, right, top, bottom, outerBoundsMode: "none", containLabel: false,

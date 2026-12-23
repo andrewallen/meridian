@@ -65,6 +65,9 @@ const bundle = await build({
                   pointPreview={preview ? (i, point)=><RecordPreview point={point}
                     record={{id:String(i), title:series.labels[i],context:"Month",
                       value:series.values[i],details:"Monthly evidence"}}/> : undefined}/>
+                <Button onClick={()=>settings.change("font", settings.values.font === "System" ? "Serif" : "System")}>
+                  Change typeface
+                </Button>
               </Panel>
             </WorkspacePage>
           </RecordWorkspace>
@@ -206,6 +209,22 @@ try {
     return trend.locator(".m-engine svg path").evaluateAll(paths => paths.map(p=>p.getAttribute("d")));
   };
   const defaults = await geometry({});
+  // The renderer measures text before it reaches the DOM. Inheriting the
+  // right face only when painting leaves the measured label positions stale.
+  const checkFont = async family => {
+    await page.locator('.frame[data-font="' + family + '"]').waitFor();
+    await page.waitForFunction(() => {
+      const engine = document.querySelector(".trend .m-engine");
+      const labels = engine?.querySelectorAll("svg text");
+      return labels?.length && [...labels].every(label =>
+        label.style.fontFamily === getComputedStyle(engine).fontFamily);
+    });
+  };
+  await checkFont("System");
+  await button("Change typeface").click();
+  await checkFont("Serif");
+  await button("Change typeface").click();
+  await checkFont("System");
   assert.deepEqual(await geometry({variant:"analytical"}),defaults);
   assert.equal(await trend.locator("linearGradient").count(),0);
   for (const variant of [undefined,"default","interactive"]) {

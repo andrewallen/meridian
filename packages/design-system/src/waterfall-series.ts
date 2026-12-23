@@ -14,7 +14,7 @@ type Options = {
   across?: boolean;
   width?: number;
   muted: string;
-  text: { color: string; fontFamily: string; fontSize: number; textBorderColor?: string; textBorderWidth?: number };
+  text: { color: string; fontFamily?: string; fontSize: number; textBorderColor?: string; textBorderWidth?: number };
   connectors?: boolean;
 };
 

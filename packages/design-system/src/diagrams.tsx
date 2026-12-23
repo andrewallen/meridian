@@ -111,7 +111,7 @@ export function RelationshipDiagram({
           itemStyle: { color: "var(--m-group-surface)", borderColor: "var(--hair)", borderWidth: 1 },
           label: {
             show: true, position: "inside", color: "var(--text)", fontSize: 13,
-            fontFamily: "inherit", lineHeight: 20, textBorderWidth: 0,
+            lineHeight: 20, textBorderWidth: 0,
             rich: {
               title: { fontSize: 14, fontWeight: 600 },
               value: { fontWeight: 600, color: "var(--accent)" },

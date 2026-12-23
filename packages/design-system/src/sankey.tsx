@@ -194,7 +194,7 @@ export function SankeyDiagram({
         text: short(c, 21), top: 2, padding: 0,
         left: 4 + (width - 182) * i / Math.max(1, columns.length - 1),
         textAlign: i && i < columns.length - 1 ? "center" : "left",
-        textStyle: { fontFamily: "inherit", color: "var(--muted)", fontSize: 12, fontWeight: 400 },
+        textStyle: { color: "var(--muted)", fontSize: 12, fontWeight: 400 },
       })),
       tooltip: {
         ...echartTooltipBase("inherit"), trigger: "item", show: tips && !concealed && !inspecting,
@@ -224,9 +224,9 @@ export function SankeyDiagram({
         },
         nodeWidth: 14, nodeGap: 30, draggable: false,
         label: {
-          color: "var(--text)", fontSize: 13, fontWeight: 500, fontFamily: "inherit", distance: 7,
+          color: "var(--text)", fontSize: 13, fontWeight: 500, distance: 7,
           textBorderColor: "var(--surface)", textBorderWidth: 3,
-          rich: { sub: { color: "var(--muted)", fontSize: 12, fontFamily: "inherit" } },
+          rich: { sub: { color: "var(--muted)", fontSize: 12 } },
         },
         data: nodes.map((n) => ({
           id: n.id, name: n.id, depth: n.column, value: concealed ? uniform : weight(n.value),

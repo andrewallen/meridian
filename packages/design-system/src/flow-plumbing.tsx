@@ -145,19 +145,19 @@ export function Matrix({
       xAxis: {
         type: "category", position: "top", data: columns.map((c) => c.label),
         axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
-        axisLabel: { color: "var(--muted)", fontSize: 13, fontWeight: 600, fontFamily: "inherit", margin: 10 },
+        axisLabel: { color: "var(--muted)", fontSize: 13, fontWeight: 600, margin: 10 },
       },
       yAxis: {
         type: "category", inverse: true, data: allRows.map((r) => r.label),
         axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false },
-        axisLabel: { color: "var(--ink)", fontSize: 13, fontWeight: 500, fontFamily: "inherit", margin: 12 },
+        axisLabel: { color: "var(--ink)", fontSize: 13, fontWeight: 500, margin: 12 },
       },
       visualMap: { show: false, min: 0, max: 1, dimension: 2, inRange: {} },
       series: [{
         id: "matrix", type: "heatmap", silent: true,
         itemStyle: { borderWidth: 2, borderColor: "var(--paper)", borderRadius: 6 },
         label: {
-          show: true, color: "var(--ink)", fontFamily: "inherit", fontSize: 13,
+          show: true, color: "var(--ink)", fontSize: 13,
           lineHeight: 18, textBorderWidth: 0,
           rich: { sub: { fontSize: 12, fontWeight: 400, color: "var(--muted)" } },
         },

@@ -83,7 +83,7 @@ export function WaterfallChart({
         xAxis: {
           ...engineAxis(true, false), type: "category", data: names,
           axisLabel: {
-            color: "var(--text)", fontFamily: "inherit", fontSize: 13, fontWeight: 500,
+            color: "var(--text)", fontSize: 13, fontWeight: 500,
             interval: 0, margin: 26, lineHeight: 16, width: 105, overflow: "truncate",
           },
         },
@@ -111,7 +111,7 @@ export function WaterfallChart({
             };
           }), {
             width: thick, muted: "var(--muted)", connectors: !concealed,
-            text: { color: "var(--text)", fontFamily: "inherit", fontSize: 13,
+            text: { color: "var(--text)", fontSize: 13,
               textBorderColor: "var(--surface)", textBorderWidth: 4 },
           }),
           engineGuides([

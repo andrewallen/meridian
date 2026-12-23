@@ -517,7 +517,7 @@ export function Trend({
                               show: true, position: list[endpoint]! < base ? "bottom" : "top",
                               align: endpoint >= list.length / 2 ? "right" : "left", distance: 6,
                               color: "var(--series-1)", textBorderColor: "var(--paper)", textBorderWidth: 3,
-                              fontFamily: "inherit", formatter: months[start + endpoint] + " · " + fmt(list[endpoint]),
+                              formatter: months[start + endpoint] + " · " + fmt(list[endpoint]),
                             },
                           }] : []),
                         ],
@@ -527,7 +527,7 @@ export function Trend({
                           label: {
                             show: analytical && width > 380,
                             position: valid[1] < base ? "insideStartTop" : "insideStartBottom",
-                            color: "var(--muted)", fontFamily: "inherit",
+                            color: "var(--muted)",
                             textBorderColor: "var(--paper)", textBorderWidth: 3,
                             formatter: "Reference " + fmt(base),
                           },
