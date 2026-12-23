@@ -10,7 +10,7 @@ import {
 } from "react";
 import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, History, LayoutGrid, PanelLeft, Search, Star } from "lucide-react";
 import { Action } from "./primitives";
-import { BreadcrumbTrail, HelpTip } from "./surfaces";
+import { ActionMenu, BreadcrumbTrail, HelpTip } from "./surfaces";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 
 export function BrandMark({
@@ -76,7 +76,13 @@ export type WorkspaceSidebarProps<Id extends string = string> = {
   /** Ordered shortcuts referencing the same IDs as the hierarchy. */
   pinned?: readonly Id[];
   /** Additional authorised saved views or records targeted by pinned IDs. */
-  shortcuts?: readonly { id: Id; label: string; context: string }[];
+  shortcuts?: readonly {
+    id: Id;
+    label: string;
+    context: string;
+    /** Optional owning leaf. Its star manages the page and these shortcuts separately. */
+    parentId?: Id;
+  }[];
   onPin?: (id: Id, pinned: boolean) => void;
   /** Session visits, deliberately distinct from pinned destinations. */
   resume?: readonly { label: string; context?: string; onSelect: () => void }[];
@@ -294,9 +300,31 @@ export function WorkspaceSidebar<Id extends string>({
       );
     if (!onPin || compact || item.children?.length) return <Fragment key={item.id}>{routeButton}</Fragment>;
     const saved = !!pinned?.includes(item.id);
-    return <div className="m-branch" key={item.id}>
+    const targets = shortcuts?.filter(link => link.parentId === item.id);
+    if (!targets?.length) return <div className="m-branch" key={item.id}>
       {routeButton}
       <Pin label={item.label} pinned={saved} onClick={() => onPin(item.id, !saved)} />
+    </div>;
+
+    const choices = [{ id: item.id, label: item.label }, ...targets];
+    const selected = choices.filter(link => pinned?.includes(link.id));
+    const summary = selected.map(link => link.label).join(", ");
+    return <div className="m-branch" key={item.id}>
+      {routeButton}
+      <ActionMenu
+        label={`Manage pins for ${item.label}${summary ? ". Pinned: " + summary : ""}`}
+        heading={item.label}
+        trigger={<Action className="m-pin-control" emphasis="icon">
+          <Star fill={selected.length ? "currentColor" : "none"} />
+        </Action>}
+        items={choices.map(link => {
+          const active = !!pinned?.includes(link.id);
+          return {
+            label: (active ? "Unpin " : "Pin ") + link.label,
+            onSelect: () => onPin(link.id, !active),
+          };
+        })}
+      />
     </div>;
   }
 

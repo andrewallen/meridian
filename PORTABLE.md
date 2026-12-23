@@ -1,25 +1,25 @@
-# Building an application with Meridian 4.1.1
+# Building an application with Meridian 4.1.2
 
-Use this guide with the [4.1.1 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.1). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
+Use this guide with the [4.1.2 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.2). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
 
 **Already using Meridian?** Follow the [migration guide for existing installations](MIGRATION.md) in a separate candidate. The generator below is for an empty project.
 
 ## Start a page
 
-Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.1.1.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/Meridian-Source-4.1.1.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.1/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
+Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.1.2.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.2/Meridian-Source-4.1.2.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.2/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
 
 In that directory, run the following on macOS or Linux. The checksum must report **OK** before extraction. On systems without `shasum`, use `sha256sum -c -` instead.
 
 ```sh
-grep '  Meridian-Source-4\.1\.1\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
+grep '  Meridian-Source-4\.1\.2\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
 mkdir meridian &&
-tar -xzf Meridian-Source-4.1.1.tar.gz -C meridian &&
+tar -xzf Meridian-Source-4.1.2.tar.gz -C meridian &&
 node meridian/tools/start.mjs &&
 npm install &&
 npm run build
 ```
 
-On Windows, run `Get-FileHash .\Meridian-Source-4.1.1.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
+On Windows, run `Get-FileHash .\Meridian-Source-4.1.2.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
 
 Open `dist/index.html` offline or use `npm run dev` during development. Installation needs npm packages or an approved cache. Keep `.npmrc`, the reviewed `meridian/` directory, the generated project files and `package-lock.json`. Run `npm ci` from the project root on later clean installs. The private local package uses `file:./meridian`. There is no separate npm registry release of Meridian.
 
@@ -106,7 +106,7 @@ For a small app, `usePageHistory(names, start)` returns `current`, `open`, `back
 
 ### Adding more levels
 
-Use one authorised destination list. In `RecordWorkspace`, pass `areas` only if independent application contexts share the same shell. Its current ID, labelled items and onChange describe the switcher. Use titled `sidebar.sections` for expandable groups. A leaf goes directly to a page. Give each group an icon. `sidebar.pinned` holds IDs, `onPin` accepts an ID and boolean, and `shortcuts` provides names and contexts for permitted extra targets such as saved views. Keep `resume` in the current session. An action that opens a record should name its parent and call the same host callback from the tree, search and shortcut.
+Use one authorised destination list. In `RecordWorkspace`, pass `areas` only if independent application contexts share the same shell. Its current ID, labelled items and onChange describe the switcher. Use titled `sidebar.sections` for expandable groups. A leaf goes directly to a page. Give each group an icon. `sidebar.pinned` holds IDs, `onPin` accepts an ID and boolean, and `shortcuts` provides names and contexts for permitted extra targets such as saved views. To show a record or view on its owning page’s star, give the shortcut a `parentId` matching that leaf, for example `{ id: "tonight", label: "Tonight’s screenings", context: "Schedule", parentId: "schedule" }`. The star is filled if the page or any associated shortcut is pinned. Its menu toggles each ID independently. The host owns persistence and removes restricted targets from both lists before rendering. Keep `resume` in the current session. An action that opens a record should name its parent and call the same host callback from the tree, search and shortcut.
 
 The current page owns the highlighted sidebar row. Pass the full `path` as an ordered list of labels, adding `onSelect` to ancestors. Pass `contents` as labelled section actions with one current item. Keep the previous visit in `back`. Use the simple in-memory `usePageHistory` in Notebook or connect the same callbacks to your existing router. The shell never takes ownership of the browser history. Use safe page URLs and keep any permitted transient selection, query, sort, opener and reading position in memory. Invalidate them on masking and access changes.
 

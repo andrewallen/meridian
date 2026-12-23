@@ -1,5 +1,10 @@
 # Meridian changes
 
+## 4.1.2 · 23 December 2026
+
+- Keep Settings open when a select opens during a pointer press. Shared dialogs still dismiss on a genuine backdrop click.
+- Show pinned records and saved views on the owning page’s star. The shared sidebar accepts an optional shortcut `parentId` and offers separate pin actions for the page and its shortcuts. Northbank supplies the associations without changing existing pins or routes.
+
 ## 4.1.1 · 23 December 2026
 
 - Remove inactive Catalogue examples in the same render as a mask. Hidden React activities could briefly retain fictional values in the DOM. Northbank and Notebook already remove their record trees on masking.

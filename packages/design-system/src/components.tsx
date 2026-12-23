@@ -132,6 +132,7 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const backdropPress = useRef(false);
   const dismiss = useDismiss(ref, close, () => {
     const motion = fold();
     const dialog = ref.current;
@@ -225,8 +226,15 @@ export function Modal({
         if (e.currentTarget.matches(".m-workspace-navigation dialog")) dismiss();
         else close();
       }}
-      onClick={(e) => {
-        if (e.target === ref.current) dismiss();
+      // A portalled list can open between pointerdown and pointerup. The
+      // browser then sends click to their common ancestor, the dialog.
+      onPointerDownCapture={e => { backdropPress.current = e.target === e.currentTarget; }}
+      onPointerUpCapture={e => { if (e.target !== e.currentTarget) backdropPress.current = false; }}
+      onPointerCancelCapture={() => { backdropPress.current = false; }}
+      onClick={e => {
+        const outside = backdropPress.current && e.target === e.currentTarget;
+        backdropPress.current = false;
+        if (outside) dismiss();
       }}
     >
       <article>

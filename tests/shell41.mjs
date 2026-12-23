@@ -57,7 +57,78 @@ async function help(page, url, allSizes) {
   await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Help");
 }
 
+async function settingsAndPins(mobile) {
+  const page = await sample(mobile
+    ? { viewport:{width:390,height:664}, isMobile:true, hasTouch:true, colorScheme:"dark" }
+    : { viewport:{width:1440,height:900}, colorScheme:"light" });
+  // Allow the select to mount its portal before releasing the mouse.
+  const press = el => mobile ? el.tap() : el.click({delay:110});
+  const navigation = page.locator(mobile ? ".m-navigation-drawer dialog" : ".m-workspace-left");
+  const openNav = async () => {
+    if (mobile) await press(button(page,"Open navigation"));
+    await navigation.waitFor();
+  };
+  const settings = page.getByRole("dialog",{name:"Settings",exact:true});
+  const field = name => settings.getByRole("combobox",{name,exact:true});
+  await page.goto(studio+"#northbank/schedule");
+  await openNav();
+  await press(button(navigation,"Settings"));
+  for (const [label,value] of [["Accent colour","Teal"],["Density","Comfortable"]]) {
+    await press(field(label));
+    await press(settings.getByRole("option",{name:value,exact:true}));
+    assert.ok(await settings.isVisible());
+    assert.match(await field(label).innerText(),new RegExp(value));
+  }
+  await field("Accent colour").press("Enter");
+  await settings.getByRole("listbox").waitFor();
+  await page.keyboard.press("Escape");
+  await settings.getByRole("listbox").waitFor({state:"hidden"});
+  assert.ok(await settings.isVisible());
+  await page.keyboard.press("Escape");
+  await settings.waitFor({state:"hidden"});
+  await page.reload();
+  await openNav();
+  await press(button(navigation,"Settings"));
+  assert.match(await field("Accent colour").innerText(),/Teal/);
+  if (mobile) await press(button(settings,"Close"));
+  else await page.mouse.click(5,5);
+  await settings.waitFor({state:"hidden"});
+
+  for (const [id,label,target] of [["schedule","Schedule","Tonight’s screenings"],["equipment","Equipment","Kit L17"]]) {
+    await page.goto(studio+"#northbank/"+id);
+    await openNav();
+    const name = "Manage pins for "+label;
+    const star = button(navigation,name+". Pinned: "+target);
+    await star.waitFor();
+    assert.equal(await star.locator("svg").getAttribute("fill"),"currentColor");
+    assert.equal(await star.evaluate(el=>getComputedStyle(el).opacity),"1");
+    await press(star);
+    const toggle = name => press(page.getByRole("menuitem",{name,exact:true}));
+    await toggle("Pin "+label);
+    await press(button(navigation,name+". Pinned: "+label+", "+target));
+    await toggle("Unpin "+target);
+    await press(button(navigation,name+". Pinned: "+label));
+    await toggle("Unpin "+label);
+    const empty = button(navigation,name);
+    assert.equal(await empty.locator("svg").getAttribute("fill"),"none");
+    await press(empty);
+    await toggle("Pin "+target);
+    await star.waitFor();
+    assert.ok(page.url().endsWith("#northbank/"+id));
+    if (mobile) {
+      await page.keyboard.press("Escape");
+      await navigation.waitFor({state:"hidden"});
+    }
+  }
+  await page.reload();
+  await openNav();
+  await button(navigation,"Manage pins for Equipment. Pinned: Kit L17").waitFor();
+  await page.close();
+}
+
 try {
+  await settingsAndPins(false);
+  await settingsAndPins(true);
   const phone = await sample({ viewport:{width:390,height:664}, hasTouch:true, isMobile:true });
   if (!useWebKit) await help(phone, legacy, true);
   for (const id of ["report","screening","schedule","cash"]) {
@@ -106,6 +177,7 @@ try {
   await button(phone,"Hide figures").tap();
   await button(phone,"Open navigation").tap();
   assert.doesNotMatch(await drawer.innerText(), /Kit L17|Change 02|PO-104/);
+  assert.doesNotMatch(await drawer.innerHTML(), /Kit L17|Change 02|PO-104/);
   await phone.close();
 
   const page = await sample({viewport:{width:1440,height:900},colorScheme:"dark"});
@@ -128,6 +200,14 @@ try {
   assert.equal((await flyout.locator('[aria-current="page"]').innerText()).trim(), "Cash forecast");
   await page.keyboard.press("Escape");
   await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Finance");
+  await button(rail,"Supply chain").press("Enter");
+  await button(flyout,"Manage pins for Equipment. Pinned: Kit L17").press("Enter");
+  await page.getByRole("menuitem",{name:"Unpin Kit L17"}).press("Enter");
+  await button(flyout,"Manage pins for Equipment").press("Enter");
+  await page.getByRole("menuitem",{name:"Pin Kit L17"}).press("Enter");
+  await button(flyout,"Manage pins for Equipment. Pinned: Kit L17").waitFor();
+  await page.keyboard.press("Escape");
+  await flyout.waitFor({state:"hidden"});
   await button(rail,"Pinned").click();
   await button(flyout,"Unpin Kit L17").click();
   assert.doesNotMatch(await flyout.innerText(),/Kit L17/);

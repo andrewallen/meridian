@@ -17,6 +17,8 @@
 //   width, dynamic modal ↔ non-modal floating when moved (`allowBackground`),
 //   scrollBehindOverlay wheel forwarding beneath non-modal surfaces, and focus
 //   restoration (including setPendingFocusOrigin handoff from transient menus).
+//   Require a backdrop press for dismissal because opening a portalled select
+//   during a press can retarget the resulting click to the native dialog.
 // - useUnfold, useDockArrival, useDismiss and useOverlayMove animate live
 //   surfaces without capturing private screenshots, preserve title alignment,
 //   respect system and application reduced motion, and support Alt+Arrow motion.

@@ -134,7 +134,7 @@ function Studio(){
     ask(false);setPrefs(false);
     setFestival(initialFestival);restart(n=>n+1);reset("today");
   }
-  const shortcuts=withheld?[]:records.map(r=>({id:r.id,label:r.label,context:title(r.parent)}));
+  const shortcuts=withheld?[]:records.map(r=>({id:r.id,label:r.label,parentId:r.parent,context:title(r.parent)}));
   const sidebar=current?{
     label:application,current:current.id,sections,onNavigate:navigate,
     pinned:pins.filter(key=>!withheld||!record(key)),onPin:pin,shortcuts,
