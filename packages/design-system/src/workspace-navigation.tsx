@@ -1,4 +1,4 @@
-import { useDockArrival, useReadingAnchor, useScrollEdges, type Origin } from "./interaction";
+import { headingInset, readerInset, useDockArrival, useReadingAnchor, useScrollEdges, type Origin } from "./interaction";
 import {
   createContext,
   useContext,
@@ -82,21 +82,26 @@ type WorkspaceGuide = Omit<PageHelpSheetProps, "open" | "onClose">;
 // One source for the drawer, rail, location disclosure and contextual Help.
 // The reading surface can replace sections without changing routes (filters,
 // tabs, conditional detail). Keep references only while that page is active.
-function useLiveContents(root: React.RefObject<HTMLDivElement | null>, visit?: string) {
+function useLiveContents(root: React.RefObject<HTMLDivElement | null>, masked: boolean, visit?: string) {
   const [outline, setOutline] = useState<{ visit: string; items: Contents }>();
+  // A retained page can return at its scroll limit with two sections in view.
+  // Remember the user's choice without storing labels or retaining removed DOM.
+  const jumps = useRef(new WeakMap<HTMLElement, WeakRef<HTMLElement>>());
   useLayoutEffect(() => {
     const host = root.current;
     if (!host || !visit) {
+      // An area with explicit contents can return to this page. Only a
+      // disclosure change invalidates all the retained reading positions.
+      if (masked) jumps.current = new WeakMap();
       setOutline(undefined);
       return;
     }
     const key = visit;
     let previous: { node: HTMLElement; label: string; current: boolean }[] | undefined;
     let frame = 0;
-    let jump: HTMLElement | undefined;
     const visible = (el: HTMLElement) => !!el.getClientRects().length &&
       !el.closest("dialog, [role=dialog], [hidden], [aria-hidden=true], [inert]");
-    function refresh() {
+    function refresh(initial = false) {
       frame = 0;
       const main = Array.from(host!.querySelectorAll<HTMLElement>("main")).find(visible);
       // Reader sections already name their internal headings. Keep surrounding
@@ -105,15 +110,20 @@ function useLiveContents(root: React.RefObject<HTMLDivElement | null>, visit?: s
       const top = main?.getBoundingClientRect().top ?? 0;
       // Match DocumentReader's sticky controls. A selected final section may
       // never reach the top, so retain its identity while it stays in view.
+      let jump = main && jumps.current.get(main)?.deref();
       const selected = jump && nodes.includes(jump) ? jump.getBoundingClientRect() : undefined;
-      if (!selected || selected.top < top - 1 || selected.top >= top + (main?.clientHeight ?? 0)) jump = undefined;
+      if (!selected || selected.top < top - 1 || selected.top >= top + (main?.clientHeight ?? 0)) {
+        // The host restores the page position after our first layout effect.
+        if (main && !initial) jumps.current.delete(main);
+        jump = undefined;
+      }
       const labels = nodes.map(node => ({
         node, label: node.getAttribute("aria-label") || node.innerText.trim(),
       })).filter(item => item.label);
       let active = labels[0]?.node;
       for (const {node} of labels) {
         const box = node.getBoundingClientRect();
-        if (box.top <= top + (node.dataset.part ? 84 : 32) || (box.top < top + (main?.clientHeight ?? 0) &&
+        if (box.top <= top + (node.dataset.part ? readerInset : headingInset) + 1 || (box.top < top + (main?.clientHeight ?? 0) &&
             node.closest('[data-selected="true"]'))) active = node;
       }
       const entries = labels.map(item => ({...item, current: item.node === (jump ?? active)}));
@@ -134,12 +144,13 @@ function useLiveContents(root: React.RefObject<HTMLDivElement | null>, visit?: s
       })) });
     }
     function schedule() {
-      if (!frame) frame = requestAnimationFrame(refresh);
+      if (!frame) frame = requestAnimationFrame(() => refresh());
     }
     function focus(event: FocusEvent) {
       const element = event.target;
       if (element instanceof HTMLElement && element.matches("h2,[data-part]")) {
-        jump = element;
+        const page = element.closest("main");
+        if (page) jumps.current.set(page, new WeakRef(element));
         schedule();
       }
     }
@@ -153,7 +164,8 @@ function useLiveContents(root: React.RefObject<HTMLDivElement | null>, visit?: s
     size.observe(host);
     host.addEventListener("scroll", schedule, true);
     host.addEventListener("focusin", focus);
-    refresh();
+    refresh(true);
+    schedule();
     return () => {
       cancelAnimationFrame(frame);
       mutations.disconnect();
@@ -161,7 +173,7 @@ function useLiveContents(root: React.RefObject<HTMLDivElement | null>, visit?: s
       host.removeEventListener("scroll", schedule, true);
       host.removeEventListener("focusin", focus);
     };
-  }, [root, visit]);
+  }, [root, masked, visit]);
   return outline?.visit === visit ? outline?.items : undefined;
 }
 
@@ -246,7 +258,7 @@ export function WorkspaceNavigation<Id extends string>({
   const root = useScrollEdges();
   const readingSurface = useRef<HTMLDivElement>(null);
   const masked = useConcealed() || !!privacy?.masked;
-  const outline = useLiveContents(readingSurface, anchors === "auto" && !masked
+  const outline = useLiveContents(readingSurface, masked, anchors === "auto" && !masked
     ? JSON.stringify([areas?.current, sidebar.current, path?.at(-1)?.label]) : undefined);
   const contents = anchors === "auto" ? outline : anchors;
   const activeSection = contents?.find(item => item.current);

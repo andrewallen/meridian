@@ -101,6 +101,14 @@ export function useVisits(masked:boolean){
     const restoring=!first.current;
     first.current=false;
     if((restoring||target)&&!document.querySelector("dialog[open]"))(target??(el&&main.contains(el)&&el.getClientRects().length?el:main)).focus({preventScroll:true});
+    // The phone's live section label can reduce the available reading height.
+    // Retry a clamped return once, without overriding an anchor or a new scroll.
+    const initial=main.scrollTop;
+    if(target||initial>=visit.top)return;
+    const frame=requestAnimationFrame(()=>{
+      if(main.scrollTop===initial&&main.clientHeight)main.scrollTop=visit.top;
+    });
+    return ()=>cancelAnimationFrame(frame);
   },[visit]);
   return {id:visit.id,recent,go,backId,back,reset,guard};
 }

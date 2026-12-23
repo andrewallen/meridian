@@ -1,5 +1,10 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
+// A restored page has no focus event to identify the current section. Include
+// the fading scroller's 36px inset and the reader's 56px sticky toolbar margin.
+export const headingInset = 36;
+export const readerInset = headingInset + 56;
+
 export function still(el: HTMLElement) {
   return (
     el.closest('[data-motion="Reduced"]') ||

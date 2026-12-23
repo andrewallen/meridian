@@ -208,11 +208,28 @@ async function liveSections() {
   assert.match(await body.innerText(),/INV-208/);
   await body.getByText("How this page is built",{exact:true}).tap();
   await body.getByText(/ApplicationFrame and RecordWorkspace/).waitFor();
-  await page.keyboard.press("Escape");
+  const catalogueReturn = async section => {
+    const reportTop = await main.evaluate(el=>el.scrollTop);
+    await body.getByText("Catalogue · Document",{exact:true}).tap();
+    await main.locator('[data-component="Document"]').first().waitFor();
+    await page.goBack();
+    await main.getByRole("heading",{name:"Management report",level:1}).waitFor();
+    await location.getByText(section,{exact:true}).waitFor();
+    assert.ok(Math.abs(reportTop - await main.evaluate(el=>el.scrollTop)) < 2);
+    await button(page,"Help").tap();
+    await body.getByText(section,{exact:true}).waitFor();
+    await page.keyboard.press("Escape");
+  };
+  await catalogueReturn("4 Cash and reserves");
+  await location.tap();
+  await button(path,"Go to 8 Sources").tap();
+  await location.getByText("8 Sources",{exact:true}).waitFor();
+  await button(page,"Help").tap();
+  await catalogueReturn("8 Sources");
   await button(page,"Hide figures").tap();
   await button(page,"Help").tap();
   await body.waitFor();
-  assert.doesNotMatch(await body.innerText(),/INV-208|£15,000|4 Cash and reserves/);
+  assert.doesNotMatch(await body.innerText(),/INV-208|£15,000|4 Cash and reserves|8 Sources/);
   await page.close();
 
   const direct = await sample({viewport:{width:390,height:844}, hasTouch:true, isMobile:true});

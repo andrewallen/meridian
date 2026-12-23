@@ -5,6 +5,7 @@ import { diffLines, diffWordsWithSpace, structuredPatch } from "diff";
 import { CheckSquare, Download, ExternalLink as ExternalIcon, Square } from "lucide-react";
 import { Button } from "./controls";
 import { useConcealed } from "./portal";
+import { readerInset } from "./interaction";
 import { SearchInput, ToggleChoice } from "./surfaces";
 import { Modal } from "./components";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
@@ -641,17 +642,17 @@ function ReadingPane({ label, sections, details, resolveLink, onReveal }: Reader
     if (!root || !page) return;
     const track = () => {
       if (!page.getClientRects().length) return;
-      const top = page.getBoundingClientRect().top + 84;
+      const bounds = page.getBoundingClientRect();
       const parts = Array.from(root.querySelectorAll<HTMLElement>("[data-part]"));
       const target = parts.find(part => part.dataset.part === location.current);
       if (target) {
-        const bounds = target.getBoundingClientRect();
-        if (bounds.top >= top - 90 && bounds.top < page.getBoundingClientRect().bottom) return;
+        const start = target.getBoundingClientRect().top;
+        if (start >= bounds.top - 6 && start < bounds.bottom) return;
         location.current = undefined;
       }
       let current = sections[0]?.id;
       for (const section of parts) {
-        if (section.getBoundingClientRect().top > top) break;
+        if (section.getBoundingClientRect().top > bounds.top + readerInset + 1) break;
         current = section.dataset.part ?? current;
       }
       if (current) select(current);
