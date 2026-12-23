@@ -60,12 +60,52 @@ try {
       assert.ok(dims[1] <= dims[0]+1 && dims[2] <= width, JSON.stringify(dims));
     };
     await page.goto(studio+"#northbank/today");
-    await click("Open schedule");
-    await click("Try other data states");
     const response = async name => {
       await main.getByRole("combobox", { name:"Schedule response" }).click();
       await page.getByRole("option", { name, exact:true }).click();
     };
+    await click("Tonight’s screenings");
+    await heading("Tonight’s screenings");
+    await main.getByText("Fri 14 May 2027 · From 18:00",{exact:true}).waitFor();
+    await button("All 4 tonight").waitFor();
+    assert.match(await main.innerText(),/18:00[\s\S]*19:30[\s\S]*20:00[\s\S]*21:45/);
+    assert.doesNotMatch(await main.innerText(),/Paper City|Far Shore|All 8 screenings/);
+    const filter=main.getByRole("searchbox",{name:"Filter Screenings"});
+    await filter.fill("Paper City");
+    await main.getByText("0 of 4 records").waitFor();
+    await click("Clear filters");
+    await filter.fill("Rain");
+    await main.getByText("1 of 4 records").waitFor();
+    await click("After the Rain");
+    await click("View screening",page);
+    await heading("After the Rain");
+    await page.goBack();
+    await heading("Tonight’s screenings");
+    assert.equal(await filter.inputValue(),"Rain");
+    await button("All 4 tonight").waitFor();
+    await page.waitForFunction(el=>document.activeElement===el,await button("After the Rain").elementHandle());
+    await click("Try other data states");
+    await response("One screening");
+    await button("1 tonight").waitFor();
+    await main.getByText("1 record",{exact:true}).waitFor();
+    await response("Partial");
+    await button("3 known tonight").waitFor();
+    assert.doesNotMatch(await main.innerText(), /Night Bus|All 4 tonight/);
+    await response("Missing start time");
+    await button("3 known tonight").waitFor();
+    assert.doesNotMatch(await main.innerText(), /Drift|21:45|All 4 tonight/);
+    await response("Ready");
+    await button("All 4 tonight").waitFor();
+    await fits();
+    await page.goBack();
+    await heading("Today");
+    await click("Open schedule");
+    await button("All 8 screenings").waitFor();
+    await click("Try other data states");
+    await response("Missing start time");
+    await button("All 8 screenings").waitFor();
+    await main.getByText("Time unknown",{exact:true}).waitFor();
+    assert.doesNotMatch(await main.innerText(), /21:45/);
     await response("Partial");
     await main.getByText("Partial schedule").waitFor();
     assert.doesNotMatch(await main.innerText(), /Night Bus/);
@@ -161,6 +201,14 @@ try {
     await click("View bookings");
     await heading("Bookings");
     await fits();
+    if(width===1366) {
+      const rows=await main.locator("tbody tr").evaluateAll(items=>items.map(row=>({
+        bottom:row.getBoundingClientRect().bottom,
+        actionable:!!row.querySelector("button[data-record-preview]"),
+      })));
+      assert.equal(rows.length,10);
+      assert.ok(rows.every(row=>row.actionable&&row.bottom<=height));
+    }
     await click("B-0001");
     await click("View screening", page);
     await click("Change 02");
@@ -168,6 +216,11 @@ try {
     await click("Reset festival",page);
     await heading("Today");
     await main.getByText(/184 tickets for 160 places/).waitFor();
+    await click("Tonight’s screenings");
+    await button("All 4 tonight").waitFor();
+    await page.keyboard.press("Shift+m");
+    await button("All 4 tonight").waitFor({state:"hidden"});
+    assert.doesNotMatch(await page.locator("body").innerText(),/After the Rain|4 records|All 4 tonight|24 short/);
     assert.deepEqual(errors,[]);
     await page.close();
   }

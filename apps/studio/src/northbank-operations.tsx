@@ -15,16 +15,18 @@ type Visit = NorthbankProps & {
   shows: Screening[];
   openBookings: (id: string) => void;
 };
+const eveningStart = "18:00";
+const eveningShows = (day: Screening[]) => day.filter(s => s.time >= eveningStart);
 function money(amount: number) {
   return "£" + amount.toLocaleString("en-GB");
 }
 function issue(show: Screening) {
   const shortage = show.tickets - show.venue.capacity;
-  return show.cancelled ? "Cancelled" : shortage > 0 ? shortage + " short" : "Ready";
+  return show.cancelled ? "Cancelled" : shortage > 0 ? shortage + " short" : !show.time ? "Time unknown" : "Ready";
 }
 function screeningStatus(show: Screening) {
   return issue(show) === "Ready" ? <Status tone="ok" quiet>Ready</Status> :
-    <Status tone={show.cancelled ? "neutral" : "critical"}>{issue(show)}</Status>;
+    <Status tone={show.cancelled ? "neutral" : !show.time ? "review" : "critical"}>{issue(show)}</Status>;
 }
 function ActivityLog({ festival }: Pick<NorthbankProps, "festival">) {
   const { log } = festival.request ?? unsavedRequest;
@@ -43,16 +45,22 @@ function Briefing(props: Visit) {
       <ActivityLog {...props} />
     </Panel>
   </WorkspacePage>;
+  const today = shows.filter(s => s.date === opening);
+  const rain = today.find(s => s.id === rainId)!;
+  const shortfall = Math.max(0, rain.tickets - rain.venue.capacity);
   const deadlines = [
-    { time: "10:30", task: "Find another room", team: "Programme", status: approved ? "Moved" : "24 short",
-      title: "After the Rain", detail: approved ? "All 184 tickets remain valid. Review the draft venue notice." :
-        "19:30 · Foundry has 184 tickets for 160 places. The balcony is closed. Six people need wheelchair spaces.",
+    { time: "10:30", task: approved ? "Review venue notice" : "Find another room", team: "Programme", status: approved ? "Moved" : issue(rain),
+      title: rain.film.name, detail: approved ? `${rain.time} · ${rain.venue.name} has ${rain.venue.capacity - rain.tickets} spare places. All ${rain.tickets} tickets remain valid. The venue notice is still a draft.` :
+        `${rain.time} · ${rain.venue.name} has ${rain.tickets} tickets for ${rain.venue.capacity} places. The balcony is closed. Six people need wheelchair spaces.`,
       action: approved ? "Review notice" : "Review venue change", to: approved ? "running" : "screening" },
-    { time: "11:00", task: "Review the uplift", team: "Finance", status: approved ? "Approved" : terms ? "Terms agreed" : "Review",
-      title: "PO-104 · Change 02", detail: "Week 2 cash falls from £12,000 to £10,800 with £1,200 extra room hire. Moving INV-208 to week 3 restores £16,800 against a £15,000 reserve.",
+    { time: "11:00", task: approved ? "Check approved cost" : "Review the uplift", team: "Finance", status: approved ? "Approved" : terms ? "Terms agreed" : "Review",
+      title: "PO-104 · Change 02", detail: "With the £1,200 move, paying INV-208 on 28 May leaves £10,800. " +
+        (terms ? "The agreed 4 June payment leaves" : "Paying on 4 June would leave") + " £16,800 against a £15,000 reserve.",
       action: "Inspect Change 02", to: "change" },
-    { time: "11:30", task: "Confirm projector", team: "Production", status: expired ? "Expired" : confirmed ? "Confirmed" : "On hold",
-      title: "H-17 · Kit L17", detail: "Kite and Beam Works both need Northlight’s projector. Confirm the 17:00–21:15 reservation before the hold expires.",
+    { time: "11:30", task: expired ? "Recheck projector" : confirmed ? "Check handover" : "Confirm projector", team: "Production", status: expired ? "Expired" : confirmed ? "Confirmed" : "On hold",
+      title: "H-17 · Kit L17", detail: "Kite and Beam Works both need Northlight’s projector. " +
+        (expired ? "The hold has expired. Check availability again." : confirmed ? "The 17:00–21:15 reservation covers After the Rain only." :
+          "Confirm the 17:00–21:15 reservation before the hold expires."),
       action: "Inspect H-17", to: "hold" },
   ];
   return <WorkspacePage title={page === "today" ? "Today" : "Decisions"} scope={opening + " · 10:10 briefing"}
@@ -60,19 +68,19 @@ function Briefing(props: Visit) {
     <DecisionList label="Morning deadlines" selected={selected} onSelect={select}
       items={deadlines.map(d => ({
         id:d.time, when:d.time, label:d.task, context:d.team, state:d.status,
-        tone:d.status==="24 short" || d.status==="Expired" ? "critical" :
+        tone:d.status.endsWith(" short") || d.status==="Expired" ? "critical" :
           d.status==="Moved" || d.status==="Confirmed" || d.status==="Approved" ? "ok" : "review",
         title:d.title, detail:d.detail,
         action:<Button emphasis="primary" onClick={() => go(d.to)}>{d.action}</Button>,
       }))}/>
     <MetricBand items={[
-      { label: "Screenings", value: shows.filter(s => s.day === 0).length },
-      { label: "Tickets today", value: shows.filter(s => !s.day).reduce((n, s) => n + s.tickets, 0) },
-      { label: "Capacity shortfall", value: approved ? 0 : 24, valTone: approved ? "ok" : "bad" },
+      { label: "Screenings", value: today.length },
+      { label: "Tickets today", value: today.reduce((n, s) => n + s.tickets, 0) },
+      { label: "Capacity shortfall", value: shortfall, valTone: shortfall ? "bad" : "ok" },
       { label: approved ? "Notice pending" : "Open decisions", value: approved ? 1 : confirmed && !expired ? 2 : 3 },
     ]}/>
     <Panel title="Later today" treatment="ruled" tools={<Button emphasis="text" onClick={() => go("tonight")}>Tonight’s screenings</Button>}>
-      <p>Drift starts at 21:45. Check the handover from After the Rain before relying on the same projector.</p>
+      <p>{eveningShows(today).length} screenings from {eveningStart}. Check the projector handover from After the Rain before Drift starts at 21:45.</p>
       <Button emphasis="text" onClick={() => go("dependencies")}>Explore a possible outage</Button>
     </Panel>
     <Panel title="Recent activity" tools={<Button emphasis="text" onClick={() => go("activity")}>All activity</Button>}>
@@ -120,9 +128,14 @@ function Schedule({ shows, go, page, openBookings }: Visit) {
   const [filter, setFilter] = useState("All screenings");
   const [selected, select] = useState<string>();
   const unavailable = ["Loading", "Error", "Access denied", "Empty day"].includes(scenario);
-  const all = unavailable ? [] : shows.filter(s => s.date === day && (!tonight || s.time >= "18:00"));
-  const today = scenario === "Partial" ? all.filter(s => !s.venue.name.startsWith("Quay")) :
-    scenario === "One screening" ? all.slice(0, 1) : all;
+  const dateRows = unavailable ? [] : shows.filter(s => s.date === day);
+  const returned = scenario === "Partial" ? dateRows.filter(s => !s.venue.name.startsWith("Quay")) :
+    scenario === "Missing start time" ? dateRows.map(s => s === dateRows.at(-1) ? { ...s, time: "" } : s) : dateRows;
+  const scoped = tonight ? eveningShows(returned) : returned;
+  const today = scenario === "One screening" ? scoped.slice(0, 1) : scoped;
+  const incomplete = scenario === "Partial" || (tonight && returned.some(s => !s.time));
+  const scopeLabel = (incomplete ? today.length + " known" : today.length === 1 ? today.length : "All " + today.length) +
+    (tonight ? " tonight" : today.length === 1 ? " screening" : " screenings");
   const attention = today.filter(s => issue(s) !== "Ready");
   const rows = (filter === "All screenings" ? today : attention).filter(s =>
     place === "All venues" || s.venue.name === place || s.venue.name === place + " Studio");
@@ -135,19 +148,23 @@ function Schedule({ shows, go, page, openBookings }: Visit) {
   };
   const retry = () => setScenario("Ready");
   return <WorkspacePage title={tonight ? "Tonight’s screenings" : "Schedule"} width="wide"
-    context={tonight ? <small>{opening} · From 18:00</small> :
+    scope={tonight ? opening + " · From " + eveningStart : undefined}
+    context={!tonight &&
       <SelectMenu label="Festival day" value={day} options={dates}
         onValueChange={d => { chooseDay(d); clear(); select(undefined); }} />}
     summary={!unavailable && <ToggleChoice label="Schedule status" value={filter} onChange={setFilter}
-      options={["All screenings", { value: "Review", label: "Needs attention · " + attention.length }]}/>}>
+      options={[{ value: "All screenings", label: scopeLabel }, { value: "Review", label: "Needs attention · " + attention.length }]}/>}>
     {scenario === "Partial" && <Notice tone="review" title="Partial schedule" action={<Button onClick={retry}>Retry</Button>}>
       Quay data is unavailable. Counts cover only the returned screenings.
+    </Notice>}
+    {scenario === "Missing start time" && <Notice tone="review" title="Missing start time" action={<Button onClick={retry}>Retry</Button>}>
+      One screening has no confirmed start time. {tonight ? "It is excluded from this evening view." : "It is included in the day’s count."}
     </Notice>}
     {scenario === "Stale" && <Notice tone="review" title="Last checked 14 May at 10:10" action={<Button onClick={retry}>Refresh</Button>}>
       Room availability is out of date. Recheck before making a decision.
     </Notice>}
     {scenario === "Loading" && <Feedback kind="loading">Loading screenings…</Feedback>}
-    {scenario === "Empty day" && <Feedback kind="empty">No screenings scheduled for this day.</Feedback>}
+    {scenario === "Empty day" && <Feedback kind="empty">{tonight ? "No screenings scheduled tonight." : "No screenings scheduled for this day."}</Feedback>}
     {scenario === "Error" && <Feedback kind="error" retry={retry}>The schedule could not load.</Feedback>}
     {scenario === "Access denied" && <Notice title="Access denied" role="note">This demonstration role cannot read the schedule.</Notice>}
     {!unavailable && <DataTable key={scenario} label="Screenings" rows={rows} rowKey={s => s.id} selectedKey={selected}
@@ -156,10 +173,10 @@ function Schedule({ shows, go, page, openBookings }: Visit) {
       onClearFilters={filter !== "All screenings" || place !== "All venues" ? clear : undefined}
       filters={<SelectMenu label="Venue" value={place} onValueChange={choosePlace} options={["All venues", ...venues.map(v => v.name)]}/>}
       columns={[
-        { label: "Time", priority: "primary", value: s => s.time },
+        { label: "Time", priority: "primary", value: s => s.time || null },
         { label: "Film", priority: "identifier", value: s => s.film.name,
           format: (_, s) => <RecordPreview onSelect={() => select(s.id)} record={{
-            id: s.id, title: s.film.name, context: s.time + " · " + s.venue.name,
+            id: s.id, title: s.film.name, context: (s.time || "Time unknown") + " · " + s.venue.name,
             value: screeningStatus(s), source: s.date,
             summary: s.id === rainId ? s.tickets + " tickets · " + s.venue.capacity + " places · 6 access requests" : s.tickets + " tickets",
             details: <KeyValueList rows={[["Confirmed tickets", s.tickets], ["Usable places", s.venue.capacity],
@@ -173,11 +190,11 @@ function Schedule({ shows, go, page, openBookings }: Visit) {
         { label: "Booked", priority: "secondary", value: s => s.tickets, numeric: true },
         { label: "Status", priority: "primary", value: issue, format: (_, s) => screeningStatus(s) },
       ]}/>}
-    {!tonight && <CollapsibleSection summary="Try other data states">
+    <CollapsibleSection summary="Try other data states">
       <p>Simulate a schedule response in this page only. The festival records stay unchanged.</p>
       <SelectMenu label="Schedule response" value={scenario} onValueChange={setScenario}
-        options={["Ready", "One screening", "Partial", "Stale", "Loading", "Empty day", "Error", "Access denied"]}/>
-    </CollapsibleSection>}
+        options={["Ready", "One screening", "Partial", "Missing start time", "Stale", "Loading", "Empty day", "Error", "Access denied"]}/>
+    </CollapsibleSection>
   </WorkspacePage>;
 }
 

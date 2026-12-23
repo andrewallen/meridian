@@ -277,13 +277,22 @@ export function horizontalEdges(host: HTMLDivElement | null) {
     host.toggleAttribute("data-more-left", host.scrollLeft > 1);
     host.toggleAttribute("data-more-right", remaining > 1);
   };
-  const observer = new ResizeObserver(update);
+  // The edge hints can change the table's available space. Let WebKit
+  // finish the current resize pass before changing that layout again.
+  let frame = 0;
+  const observer = new ResizeObserver(() => {
+    if (!frame) frame = requestAnimationFrame(() => {
+      frame = 0;
+      update();
+    });
+  });
   observer.observe(host);
   if (host.firstElementChild) observer.observe(host.firstElementChild);
   host.addEventListener("scroll", update, { passive: true });
   update();
   return () => {
     observer.disconnect();
+    cancelAnimationFrame(frame);
     host.removeEventListener("scroll", update);
   };
 }

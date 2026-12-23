@@ -375,7 +375,9 @@ export function PopoverPanel({
         onWheel={scrollBehindOverlay}
         sideOffset={8}
         ref={preview}
-        initialFocus={closable ? preview : undefined}
+        // Returning to an Activity remounts effects for closed previews too.
+        // Only an open layer may take focus from the restored record row.
+        initialFocus={!open ? false : closable ? preview : undefined}
         onKeyDownCapture={(event) => {
           // React also captures keys from portalled descendants. Let the
           // innermost popup handle Escape and restore its own trigger first.
@@ -592,7 +594,7 @@ export function SelectMenu({
         size={size}
         className={cn("m-select-trigger", className)}
       >
-        <SelectValue placeholder={placeholder}>
+        <SelectValue className="m-selected-value" placeholder={placeholder}>
           {selected ? menuLabel(selected) : null}
         </SelectValue>
       </SelectTrigger>

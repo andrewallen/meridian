@@ -20,6 +20,8 @@ assert.equal(sum(orders,"outstanding"),9100000);
 assert.equal(sum(invoices,"paid"),18900000);
 assert.equal(sum(invoices,"balance"),1400000);
 assert.equal(termsBill.lines.length,2);
+assert.deepEqual(termsBill.lines.map(l=>[l.order,l.amount/100]),[["PO-106",4200],["PO-111",1800]]);
+assert.equal(termsBill.balance,600000);
 for(const row of invoices) {
   assert.equal(sum(row.lines,"amount"),row.amount);
   assert.equal(row.paid+row.balance,row.amount);
@@ -75,6 +77,8 @@ try {
     };
     await visit("cash");
     await read("£4,200");
+    const scenario=main.getByRole("combobox",{name:"Financial scenario"});
+    assert.match(await scenario.innerText(),/Venue move only/);
     for(const label of ["£10,800","£32,000","+£14,000","−£35,200","£16,800","Inspect INV-208","Compare assumptions"]) {
       await inView(main.getByText(label,{exact:true}).first());
     }
@@ -89,6 +93,14 @@ try {
     await read("Select Week 3");
     await read("Closing 4 Jun");
     await read("Week 3 close");
+    await click("Inspect INV-208");
+    await inView(main.getByRole("button",{name:"Agree new terms",exact:true}));
+    assert.match(await main.innerText(),/PO-106 \(£4,200\) and PO-111 \(£1,800\) share one £6,000 payment/);
+    await read("Week 2 · 28 May");
+    await read("Week 3 · 4 June");
+    await page.goBack();
+    await read("Week 3 close");
+    assert.match(await scenario.innerText(),/Venue move only/);
     await click("Week 2");
     await read("Select Week 2");
     await fits();
@@ -96,14 +108,40 @@ try {
     await click("Agree new terms");
     await page.goBack();
     await read("£1,800");
+    assert.match(await scenario.innerText(),/Venue move \+ revised invoice terms/);
     await click("Compare assumptions");
-    await click("Late receipt");
+    await click("Move + new terms + late sponsorship");
     await click("Review weekly flows");
     await read("£8,200");
+    await read("£6,800");
+    if(width===390){
+      await page.setViewportSize({width:320,height:568});
+      await page.evaluate(()=>{document.documentElement.style.fontSize="200%"});
+      assert.ok(await main.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      assert.ok(await scenario.evaluate(el=>el.scrollHeight<=el.clientHeight+1));
+      await page.evaluate(()=>{document.documentElement.style.fontSize=""});
+      await page.setViewportSize({width,height});
+    }
     await visit("statement");
     await click("− Venues");
     await click("+ Venues");
     await read("£25,200");
+    await read("£103,200");
+    await read("−£11,200");
+    await read("+£3,000");
+    if(width<=390){
+      const lantern=main.getByRole("listitem").filter({hasText:"Lantern"});
+      assert.doesNotMatch(await lantern.innerText(),/Existing|Recorded|Budget/);
+      await click("↳ Lantern");
+      assert.match(await lantern.innerText(),/Budget[\s\S]*£18,000[\s\S]*Existing[\s\S]*£24,000[\s\S]*Recorded[\s\S]*£13,000/);
+      await page.keyboard.press("Escape");
+      await click("Show full table");
+    }
+    const table=main.getByRole("table",{name:"Edition statement in pounds"});
+    await table.waitFor();
+    assert.deepEqual(await table.getByRole("columnheader").allInnerTexts(),["Account","Forecast","Variance","Budget","Existing","Recorded"]);
+    assert.match(await table.getByRole("row").filter({hasText:"Surplus"}).innerText(),/£24,800[\s\S]*−£11,200[\s\S]*£36,000[\s\S]*£26,000/);
+    assert.match(await table.getByRole("row").filter({hasText:"Grants"}).innerText(),/£0/);
     await fits();
     await click("Lantern account");
     await click("Open PO-104");
@@ -165,8 +203,8 @@ try {
     await inView(main.getByText("296",{exact:true}).first());
     assert.equal(await main.getByRole("heading",{name:"Relationship register"}).count(),0);
     if(width<=390){
-      const upstream=main.getByRole("group",{name:"Upstream",exact:true});
-      const downstream=main.getByRole("group",{name:"Downstream",exact:true});
+      const upstream=main.getByRole("group",{name:"Suppliers",exact:true});
+      const downstream=main.getByRole("group",{name:"Affected screenings",exact:true});
       assert.match(await upstream.innerText(),/Kite Projection[\s\S]*Confirmed[\s\S]*Beam Works[\s\S]*Proposed/);
       assert.match(await downstream.innerText(),/After the Rain[\s\S]*184 tickets[\s\S]*Drift[\s\S]*112 tickets/);
     }
@@ -182,6 +220,11 @@ try {
     await action("View INV-208").waitFor();
     await page.keyboard.press("Escape");
     await action("View INV-208").waitFor({state:"hidden"});
+    await click("INV-208");
+    await action("View INV-208").click();
+    await read("Week 3 · 4 June");
+    await page.goBack();
+    await page.waitForFunction(el=>document.activeElement===el,await action("INV-208").elementHandle());
     await visit("report");
     await source.click();
     await action("Simulate loss of festival access").click();

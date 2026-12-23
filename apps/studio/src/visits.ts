@@ -31,7 +31,11 @@ export function useVisits(masked:boolean){
       const main=visibleMain();
       old.top=main?.scrollTop??old.top;
       const el=document.activeElement;
-      if(el instanceof HTMLElement&&main?.contains(el))old.focus=new WeakRef(el);
+      // A portalled preview goes away with navigation. Prefer the actual
+      // opener, then the selected row if the preview has already unmounted.
+      const opener = el instanceof HTMLElement && main?.contains(el) ? el : main?.querySelector<HTMLElement>(
+        '[data-register] [aria-current="true"] [data-record-preview]');
+      old.focus=opener ? new WeakRef(opener) : undefined;
       positions.current.set(old.id,old.top);
       if(mode==="push"){
         to.previous=old.key;
@@ -93,7 +97,9 @@ export function useVisits(masked:boolean){
   useLayoutEffect(()=>{
     const main=visibleMain();
     if(!main)return;
-    const el=visit.focus?.deref();
+    const saved=visit.focus?.deref();
+    const el=saved && main.contains(saved) && saved.getClientRects().length ? saved :
+      visit.focus && main.querySelector<HTMLElement>('[data-register] [aria-current="true"] [data-record-preview]');
     const target=visit.anchor?document.getElementById("component-"+visit.anchor.replaceAll(" ","-")):null;
     visit.anchor=undefined;
     main.scrollTop=visit.top;
