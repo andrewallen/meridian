@@ -6,6 +6,11 @@
 //   consistent. useScrollEdges tracks vertical fade masks and scrollbar reveal
 //   without custom scrollbars, while horizontalEdges owns horizontal overflow
 //   cues (`data-more-left` / `data-more-right`) across tables and wide charts.
+// - Automatic page contents track the active reading surface with native
+//   mutation and resize observers. Headings and offsets can change independently
+//   of routes when a reader selects, filters or expands evidence.
+// - DecisionList brings the selected row and its evidence into view together
+//   when the previously open row collapses above the reader.
 // - useReadingAnchor preserves the first visible section when a left or right
 //   rail toggles, yielding immediately to user pointer, wheel, touch or key input.
 // - WorkspaceNavigation shortcut arbitration coordinates Cmd/Ctrl+K, Cmd/Ctrl+\,

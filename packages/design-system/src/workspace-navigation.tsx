@@ -36,6 +36,7 @@ import {
 import { Action } from "./primitives";
 import { BreadcrumbTrail, HelpTip, PopoverPanel, RangeSlider } from "./surfaces";
 import { AppearanceContext, preferenceNamespace, PrivacyScope } from "./appearance";
+import { useConcealed } from "./portal";
 
 function Tool({ title, tipSide = "bottom", ...props }: React.ComponentProps<typeof Action> & { tipSide?: "bottom" | "right" }) {
   return (
@@ -75,7 +76,94 @@ type AreaOptions = {
   onChange: (id: string) => void;
 };
 type Path = readonly { label: string; onSelect?: () => void }[];
-type Contents = readonly { label: string; current?: boolean; onSelect: () => void }[];
+type Contents = readonly { id?: string; label: string; current?: boolean; onSelect: () => void }[];
+type WorkspaceGuide = Omit<PageHelpSheetProps, "open" | "onClose">;
+
+// One source for the drawer, rail, location disclosure and contextual Help.
+// The reading surface can replace sections without changing routes (filters,
+// tabs, conditional detail). Keep references only while that page is active.
+function useLiveContents(root: React.RefObject<HTMLDivElement | null>, visit?: string) {
+  const [outline, setOutline] = useState<{ visit: string; items: Contents }>();
+  useLayoutEffect(() => {
+    const host = root.current;
+    if (!host || !visit) {
+      setOutline(undefined);
+      return;
+    }
+    const key = visit;
+    let previous: { node: HTMLElement; label: string; current: boolean }[] | undefined;
+    let frame = 0;
+    let jump: HTMLElement | undefined;
+    const visible = (el: HTMLElement) => !!el.getClientRects().length &&
+      !el.closest("dialog, [role=dialog], [hidden], [aria-hidden=true], [inert]");
+    function refresh() {
+      frame = 0;
+      const main = Array.from(host!.querySelectorAll<HTMLElement>("main")).find(visible);
+      // Reader sections already name their internal headings. Keep surrounding
+      // page headings in the same outline (for example a revision comparison).
+      const nodes = main ? Array.from(main.querySelectorAll<HTMLElement>("[data-part], h2:not(.m-reader h2)")).filter(visible) : [];
+      const top = main?.getBoundingClientRect().top ?? 0;
+      // Match DocumentReader's sticky controls. A selected final section may
+      // never reach the top, so retain its identity while it stays in view.
+      const selected = jump && nodes.includes(jump) ? jump.getBoundingClientRect() : undefined;
+      if (!selected || selected.top < top - 1 || selected.top >= top + (main?.clientHeight ?? 0)) jump = undefined;
+      const labels = nodes.map(node => ({
+        node, label: node.getAttribute("aria-label") || node.innerText.trim(),
+      })).filter(item => item.label);
+      let active = labels[0]?.node;
+      for (const {node} of labels) {
+        const box = node.getBoundingClientRect();
+        if (box.top <= top + (node.dataset.part ? 84 : 32) || (box.top < top + (main?.clientHeight ?? 0) &&
+            node.closest('[data-selected="true"]'))) active = node;
+      }
+      const entries = labels.map(item => ({...item, current: item.node === (jump ?? active)}));
+      if (previous?.length === entries.length && previous.every((old, i) =>
+        old.node === entries[i].node && old.label === entries[i].label && old.current === entries[i].current)) return;
+      previous = entries;
+      setOutline({ visit: key, items: entries.map(({ node, label, current }) => ({
+        id: node.dataset.part || node.id || undefined, label, current,
+        onSelect() {
+          // Let the originating menu release focus before moving to the page.
+          requestAnimationFrame(() => {
+            if (!host?.contains(node) || !visible(node)) return;
+            if (!node.hasAttribute("tabindex")) node.tabIndex = -1;
+            node.scrollIntoView({ block: "start", behavior: "instant" });
+            node.focus({ preventScroll: true });
+          });
+        },
+      })) });
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(refresh);
+    }
+    function focus(event: FocusEvent) {
+      const element = event.target;
+      if (element instanceof HTMLElement && element.matches("h2,[data-part]")) {
+        jump = element;
+        schedule();
+      }
+    }
+    const mutations = new MutationObserver(records => {
+      if (records.some(record => record.attributeName !== "style" ||
+          (record.target as Element).matches("main, h2, [data-part]"))) schedule();
+    });
+    mutations.observe(host, { subtree: true, childList: true, characterData: true, attributes: true,
+      attributeFilter: ["aria-label", "aria-hidden", "class", "style", "hidden", "inert", "open", "data-part", "data-selected"] });
+    const size = new ResizeObserver(schedule);
+    size.observe(host);
+    host.addEventListener("scroll", schedule, true);
+    host.addEventListener("focusin", focus);
+    refresh();
+    return () => {
+      cancelAnimationFrame(frame);
+      mutations.disconnect();
+      size.disconnect();
+      host.removeEventListener("scroll", schedule, true);
+      host.removeEventListener("focusin", focus);
+    };
+  }, [root, visit]);
+  return outline?.visit === visit ? outline?.items : undefined;
+}
 
 type NavigationProps<Id extends string> = {
   inspector?: {
@@ -98,15 +186,16 @@ type NavigationProps<Id extends string> = {
   areas?: AreaOptions;
   /** Authorised path to the current record, including the record as the last item. */
   path?: Path;
-  /** Anchors within this visit. These do not create additional history entries. */
-  contents?: Contents;
+  /** Supply anchors or track visible DocumentReader parts / second-level headings automatically. */
+  contents?: Contents | "auto";
   sidebar: Pick<
     WorkspaceSidebarProps<Id>,
     "label" | "sections" | "current" | "onNavigate" | "pinned" | "onPin" | "shortcuts" | "resume"
   >;
   preferenceKey: string;
   commands?: readonly CmdEntry[];
-  help: Omit<PageHelpSheetProps, "open" | "onClose">;
+  /** A function receives the current section label, or undefined when there is no active section. */
+  help: WorkspaceGuide | ((section?: string) => WorkspaceGuide);
   dark: boolean;
   toggleTheme: () => void;
   about: ReactNode | ((close: () => void) => ReactNode);
@@ -139,11 +228,11 @@ export function WorkspaceNavigation<Id extends string>({
   destinations,
   areas,
   path,
-  contents,
+  contents: anchors,
   sidebar,
   preferenceKey,
   commands = [],
-  help,
+  help: guide,
   dark,
   toggleTheme,
   about,
@@ -155,6 +244,13 @@ export function WorkspaceNavigation<Id extends string>({
   children,
 }: NavigationProps<Id>) {
   const root = useScrollEdges();
+  const readingSurface = useRef<HTMLDivElement>(null);
+  const masked = useConcealed() || !!privacy?.masked;
+  const outline = useLiveContents(readingSurface, anchors === "auto" && !masked
+    ? JSON.stringify([areas?.current, sidebar.current, path?.at(-1)?.label]) : undefined);
+  const contents = anchors === "auto" ? outline : anchors;
+  const activeSection = contents?.find(item => item.current);
+  const help = typeof guide === "function" ? guide(activeSection?.label) : guide;
   const preserveReading = useReadingAnchor(root);
   const settings = useContext(AppearanceContext);
   const [standalone, setStandalone] = useState(() => !settings && initialRail(preferenceKey));
@@ -327,7 +423,6 @@ export function WorkspaceNavigation<Id extends string>({
 
   const location = breadcrumbs[breadcrumbs.length - 1].label;
   const area = areas?.items.find(item => item.id === areas.current);
-  const activeSection = contents?.find(item => item.current);
   const selectedLabel = current?.item.label;
   const record = path && selectedLabel && selectedLabel !== location && (
     <div className="m-nav-record"><small>Current record</small>{path.slice(-2).map(item => item.label).join(" › ")}</div>
@@ -634,7 +729,7 @@ export function WorkspaceNavigation<Id extends string>({
               )}
             </div>
           </header>
-          <div className="m-workspace-content">
+          <div className="m-workspace-content" ref={readingSurface}>
             <WorkspaceHelp.Provider value={{
               canMask: !!privacy && privacy.disabledLabel == null,
               expanded: !inspector && expanded,
@@ -767,8 +862,8 @@ function AreaSwitcher({ areas, change, rail = false }: {
 function PageContents({ contents, onClose }: { contents: Contents; onClose: () => void }) {
   return <div className="m-nav-index" role="group" aria-label="On this page">
     <h3>On this page</h3>
-    {contents.map(({ label, current, onSelect }, index) => (
-      <Action key={index} aria-label={"Go to " + label}
+    {contents.map(({ id, label, current, onSelect }, index) => (
+      <Action key={id ?? index} aria-label={"Go to " + label}
         aria-current={current ? "location" : undefined}
         onClick={() => { onClose(); onSelect(); }}>{label}</Action>
     ))}

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { structuredPatch } from "diff";
+import { diffLines, diffWordsWithSpace, structuredPatch } from "diff";
 import { CheckSquare, Download, ExternalLink as ExternalIcon, Square } from "lucide-react";
 import { Button } from "./controls";
 import { useConcealed } from "./portal";
@@ -315,7 +315,19 @@ export function DocumentView({
   );
 }
 
+type RevisionPassage = {
+  id: string;
+  title: string;
+  original: string;
+  revised: string;
+  evidence?: ReactNode;
+};
+
 export interface DiffViewProps {
+  /** Technical retains unified patch output. Document compares named, plain-text revisions. */
+  presentation?: "technical" | "document";
+  /** Optional individually navigable clauses for document presentation, in reading order. */
+  passages?: readonly RevisionPassage[];
   /** Pre-computed unified diff lines (+ added, - removed, @@ hunk header, or context). */
   lines?: readonly string[];
   /** Original document text to compare client-side via jsdiff when `lines` is omitted. */
@@ -399,11 +411,84 @@ function parseSuppliedLines(lines: readonly string[]): DiffRow[] {
   });
 }
 
-/**
- * Governed line-level document comparison view powered by jsdiff with
- * high-contrast semantic row treatments and explicit prefix markers.
- */
+function compareWording(original: string, revised: string, changesOnly: boolean) {
+  // Keep the sentence around every edit. Suppress only entire unchanged lines.
+  const before: ReactNode[] = [], after: ReactNode[] = [];
+  let oldText = "", newText = "";
+  function flush() {
+    if (!oldText && !newText) return;
+    for (const word of diffWordsWithSpace(oldText, newText)) {
+      if (!word.added) before.push(word.removed
+        ? <del key={before.length}><span className="sr-only">Removed </span>{word.value}</del> : word.value);
+      if (!word.removed) after.push(word.added
+        ? <ins key={after.length}><span className="sr-only">Added </span>{word.value}</ins> : word.value);
+    }
+    oldText = newText = "";
+  }
+  for (const line of diffLines(original, revised)) {
+    if (line.removed) oldText += line.value;
+    else if (line.added) newText += line.value;
+    else {
+      flush();
+      if (!changesOnly) {
+        before.push(line.value);
+        after.push(line.value);
+      }
+    }
+  }
+  flush();
+  return [before, after];
+}
+
+function DocumentComparison({
+  passages, original, revised, originalLabel = "Original", revisedLabel = "Revised",
+  summary, label, mode, onMode,
+}: DiffViewProps & { onMode: (mode: "unified" | "changes") => void }) {
+  const [active, select] = useState<string>();
+  const edits = passages?.filter(part => part.original !== part.revised);
+  const index = Math.max(0, edits?.findIndex(part => part.id === active) ?? 0);
+  const passage = edits?.[index];
+  const oldText = passages ? passage?.original : original;
+  const newText = passages ? passage?.revised : revised;
+  const comparison = useMemo(() => {
+    if (oldText === undefined || newText === undefined || oldText === newText) return null;
+    return compareWording(oldText, newText, mode === "changes");
+  }, [oldText, newText, mode]);
+
+  if (!comparison) return <div role="status">{!passages && (original === undefined || revised === undefined)
+    ? "Provide both revisions to compare their wording." : "No differences."}</div>;
+
+  return <div className="m-diff-wrap m-revisions" role="region" aria-label={label}>
+    {summary && <div className="m-diff-summary">{summary}</div>}
+    {passage && edits && <div className="m-diff-head">
+      <div role="status"><strong>{passage.title} · {index + 1} of {edits.length}</strong></div>
+      {edits.length === 2 && <Button emphasis="text" onClick={() => select(edits[index ? 0 : 1].id)}>
+        {index ? "Previous change" : "Next change"}
+      </Button>}
+      {edits.length > 2 && <div className="m-context-actions">
+        <Button emphasis="text" disabled={!index} onClick={() => select(edits[index - 1].id)}>Previous change</Button>
+        <Button emphasis="text" disabled={index === edits.length - 1} onClick={() => select(edits[index + 1].id)}>Next change</Button>
+      </div>}
+    </div>}
+    <div className="m-diff-head">
+      <ToggleChoice label="Comparison detail" value={mode ?? "unified"}
+        onChange={next => onMode(next === "changes" ? "changes" : "unified")}
+        options={[{ value: "unified", label: "Full text" }, { value: "changes", label: "Changes only" }]} />
+    </div>
+    <div className="m-revision-pair">
+      {[originalLabel, revisedLabel].map((name, i) => <div key={i}>
+        <strong>{name}</strong>
+        <div>{comparison[i].length ? comparison[i] : <em>No matching text</em>}</div>
+      </div>)}
+    </div>
+    {passage?.evidence}
+  </div>;
+}
+
+/** Both comparison presentations inherit the surrounding disclosure policy. */
 export function DiffView({
+  presentation = "technical",
+  passages,
   lines: suppliedLines,
   original,
   revised,
@@ -424,7 +509,7 @@ export function DiffView({
     setMode(initialMode);
   }
 
-  const canCompare = suppliedLines === undefined && original !== undefined && revised !== undefined;
+  const canCompare = presentation === "technical" && suppliedLines === undefined && original !== undefined && revised !== undefined;
 
   const computed = useMemo(() => {
     if (concealed || !canCompare) return null;
@@ -438,10 +523,10 @@ export function DiffView({
   }, [concealed, canCompare, original, revised, originalLabel, revisedLabel, mode]);
 
   const displayRows = useMemo<DiffRow[]>(() => {
-    if (concealed) return [];
+    if (concealed || presentation === "document") return [];
     if (suppliedLines !== undefined) return parseSuppliedLines(suppliedLines);
     return computed?.rows ?? [];
-  }, [concealed, suppliedLines, computed]);
+  }, [concealed, presentation, suppliedLines, computed]);
 
   if (concealed) {
     return (
@@ -451,6 +536,11 @@ export function DiffView({
         </div>
       </div>
     );
+  }
+
+  if (presentation === "document") {
+    return <DocumentComparison {...{ passages, original, revised, originalLabel, revisedLabel, summary, label, mode }}
+      onMode={setMode}/>;
   }
 
   const comparisonLabels =

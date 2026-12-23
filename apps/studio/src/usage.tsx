@@ -5,7 +5,7 @@ import { Bookmark, House, MapPin } from "lucide-react";
 import {
   About, ApplicationFrame, BrandMark, RecordWorkspace, WorkspacePage, WorkspaceSettings, useAppearance,
   Actions, AllocationBar, BooleanField, BreadcrumbTrail, Button, Chart, ChartGroup,
-  CollapsibleSection, ComparisonChart, DataTable, DiffView, DocumentReader, DocumentView, EChart,
+  CollapsibleSection, ComparisonChart, DataTable, DecisionList, DiffView, DocumentReader, DocumentView, EChart,
   EntityLink, Feedback, FormField, FormGroup, GroupedList, IconButton, IntervalBar,
   KeyValueList, LinkedViews, Matrix, MetricBand, Notice, PageNav, Panel,
   PopoverPanel, PrivacyScope, ProgressSummary, ProportionalBar, ProtectedField, RadioField, RangeSlider,
@@ -91,8 +91,11 @@ export function SelectSample({ task = false }) {
 export function FieldSample({ task = false }) {
   const [site, edit] = useState("Jetty");
   if (!task) return <FormField label="Site name" />;
-  return <FormField label="Site name" required value={site} onChange={e => edit(e.target.value)}
-    error={site.trim() ? undefined : "Enter a site name."} />;
+  return <FormGroup title="Visit draft">
+    <FormField label="Site name" required value={site} onChange={e => edit(e.target.value)}
+      error={site.trim() ? undefined : "Enter a site name."} />
+    <Button onClick={() => edit("Jetty")} disabled={site === "Jetty"}>Restore original</Button>
+  </FormGroup>;
 }
 
 export function SearchSample({ task = false }) {
@@ -138,7 +141,7 @@ export function MetricSample({ task = false }) {
 export function FactSample({ task = false }) {
   if (!task) return <KeyValueList rows={[["Site", "Beacon"]]} />;
   return <KeyValueList rows={[["Site", "Beacon"], ["Readings", formatNumber(0)],
-    ["Depth (m)", formatNumber(null)]]} />;
+    ["Depth (m)", formatNumber(null)], ["Access", "Take the signed footpath next to the signal station."]]} />;
 }
 
 export function TableSample({ task = false }) {
@@ -171,9 +174,12 @@ export function ListSample({ task = false }) {
   const sites = ["Beacon", "Point"];
   const [site, select] = useState(sites[0]);
   if (!task) return <GroupedList label="Sites" items={sites.map(title => ({ title }))} />;
-  return <GroupedList label="Sites" count={sites.length} items={sites.map(title => ({
-    title, current: title === site, onSelect: () => select(title),
-  }))} />;
+  return <DecisionList label="Next checks" selected={site} onSelect={select}
+    items={sites.map((name, i) => ({
+      id: name, label: name, when: i ? "11:00" : "10:30",
+      state: i ? "Pending" : "Review", tone: i ? "neutral" : "review",
+      title: name + " access", detail: i ? "Confirm permission before departure." : "Approach by the east path.",
+    }))} />;
 }
 
 export function ProtectedSample({ task = false }) {
@@ -198,7 +204,11 @@ export function DocumentSample({ task = false }) {
       { id: "tide", title: "Tide rule", markdown },
       { id: "route", title: "Return route", markdown: "Leave by the north gate." },
     ]} />
-    <DiffView label="Tide revision" original="Inspect at low tide." revised={markdown} />
+    <DiffView label="Tide revision" presentation="document"
+      originalLabel="March" revisedLabel="April" passages={[
+        { id:"tide", title:"Tide rule", original:"Inspect at low tide.", revised:"Inspect at high tide." },
+        { id:"exit", title:"Return route", original:"Leave by the east gate.", revised:"Leave by the north gate." },
+      ]} />
   </Panel>;
 }
 
@@ -236,13 +246,23 @@ export function BarSample({ task = false }) {
 
 export function LinkedSample({ task = false }) {
   const sites = ["Pier", "Bay"];
-  const chart = <ComparisonChart aLabel="May" bLabel="June" formatVal={formatNumber}
+  const [selected, select] = useState("Bay");
+  const chart = <ComparisonChart selectedKey={task ? selected : undefined}
+    onSelect={task ? point => select(point.label) : undefined} aLabel="May" bLabel="June" formatVal={formatNumber}
     data={sites.map((label, i) => ({ key: label, label, a: i, b: i + 1 }))} />;
   const table = <DataTable label="Linked sites" rows={sites} rowKey={s => s} linkKey={s => s}
     columns={[{ label: "Site", value: site => site }]} />;
   if (!task) return <LinkedViews>{chart}{table}</LinkedViews>;
-  return <LinkedViews selected="Bay">
-    <WorkspaceGrid>{chart}{table}</WorkspaceGrid>
+  const count = sites.indexOf(selected);
+  return <LinkedViews selected={selected}>
+    <WorkspaceGrid>
+      <Panel title={selected + " readings"}>
+        <KeyValueList rows={[["May", count], ["June", count + 1]]} />
+        <ToggleChoice label="Selected site" value={selected} onChange={select} options={sites} />
+      </Panel>
+      <ChartGroup heading="Readings by site">{chart}</ChartGroup>
+    </WorkspaceGrid>
+    {table}
   </LinkedViews>;
 }
 
@@ -335,7 +355,7 @@ export function IntervalSample({ task = false }) {
 }
 
 export function NetworkSample({ task = false }) {
-  const [selected, select] = useState("bay");
+  const [selected, select] = useState(task ? "lab" : "bay");
   const hub = { hubTitle: "Lab", hubSub: "Region", hubVal: "2 sites" };
   const graph = <RelationshipDiagram {...hub} selectedId={selected} onSelect={select} nodes={[
     { id: "bay", label: "Bay", sub: "East", val: "1 visit", tone: "ok" },
@@ -343,8 +363,22 @@ export function NetworkSample({ task = false }) {
   ]} />;
   if (!task) return graph;
   return <Panel title="Visit routes">
-    {graph}
-    <p>{selected === "bay" ? "Bay log received." : "Pier access pending."}</p>
+    <RelationshipDiagram network={{
+      label: "Sample processing",
+      nodes: [
+        { id:"bay", label:"Bay", column:0, detail:"Confirmed" },
+        { id:"pier", label:"Pier", column:0, detail:"Proposed" },
+        { id:"lab", label:"Lab", column:1, detail:"Shared facility" },
+        { id:"log", label:"Log", column:2, detail:"One report" },
+      ],
+      links: [
+        { id:"a", from:"bay", to:"lab", label:"Supplies" },
+        { id:"b", from:"pier", to:"lab", label:"May supply", provisional:true },
+        { id:"c", from:"lab", to:"log", label:"Produces" },
+      ],
+    }} selectedId={selected} onSelect={select} />
+    <p>{selected === "lab" ? "Both sites depend on this lab." :
+      selected === "bay" ? "Bay log received." : selected === "pier" ? "Pier access pending." : "One shared log."}</p>
   </Panel>;
 }
 
@@ -415,13 +449,18 @@ export function SidebarSample({ task = false }) {
   const [compact, set] = useState(false);
   const items = [{ id: "coast", label: "Coast", icon: <House /> },
     { id: "sites", label: "Sites", icon: <MapPin /> }];
-  const sidebar = <WorkspaceSidebar label="Field guide" current={id} onNavigate={go}
+  const [pins, setPins] = useState(["bay"]);
+  if (!task) return <WorkspaceSidebar label="Field guide" current={id} onNavigate={go}
     sections={[{ items }]} />;
-  if (!task) return sidebar;
+  const sidebar = <WorkspaceSidebar<string> label="Field guide"
+    current={id === "bay" ? "sites" : id} onNavigate={go}
+    pinned={pins} shortcuts={[{id:"bay", label:"Bay", parentId:"sites", context:"Sites"}]}
+    onPin={(key, add) => setPins(old => add ? [...old, key] : old.filter(item => item !== key))}
+    sections={[{title:"Visits", collapsible:true, items}]} />;
   return <>
     <WorkspaceToolbar compact={compact} onToggle={() => set(!compact)} breadcrumbs={[]} />
     {!compact && sidebar}
-    <p>{id === "coast" ? "Coast overview" : "Active sites"}</p>
+    <p>{id === "coast" ? "Coast overview" : id === "bay" ? "Bay record" : "Active sites"}</p>
   </>;
 }
 
@@ -484,7 +523,10 @@ export function SurveyApp({ children }: { children: React.ReactNode }) {
       dark={appearance.dark} toggleTheme={appearance.toggle}
       privacy={{ ...privacy.control, title: privacy.masked ? "Show figures" : "Hide figures" }}
       toggleSettings={() => open(true)}
-      help={{ title: "Visit help", whyUse: "Check the March log before sign-off." }}
+      contents="auto" help={section => ({
+        title: section ? "Help · " + section : "Visit help",
+        whyUse: section ? "Review " + section + " before sign-off." : "Check the March log before sign-off.",
+      })}
       about={<About version="Preview" environment="Local">Field guide</About>}>
       <WorkspacePage id={home.id} title={home.label} scope="March 2026">
         {privacy.masked ? <p>Show figures to review the log.</p> : children}

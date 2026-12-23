@@ -60,7 +60,12 @@ export function useVisits(masked:boolean){
   const previous=visit.previous&&trail.current.get(visit.previous);
   const parent=record(visit.id);
   const backId=(previous&&previous.id)||parent?.via||parent?.parent;
-  const back=()=>{if(previous)history.back();else if(backId)go(backId)};
+  const back=()=>{
+    if(previous)history.back();
+    // Direct entry has no previous visit. Replace it with the owning
+    // destination so Back keeps ascending instead of reopening the child.
+    else if(backId)depart(()=>show(create(backId),"pop"));
+  };
   useLayoutEffect(()=>{
     const initial=current.current;
     if(!trail.current.size) {

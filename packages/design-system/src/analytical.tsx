@@ -396,6 +396,10 @@ function TableView<T>({
   const dirty = customised || optionsChanged || query || onClearFilters || comparison ||
     sortChanged || pagination.pageIndex || pagination.pageSize !== initialSize;
   const visible = table.getVisibleLeafColumns();
+  // A fixed comparison has no register preferences to reset. Derive this
+  // from the requested features so filtering down to one row keeps controls.
+  const fixed = !advanced && !searchable && !sortable && !paged && !filters &&
+    !featureOptions && !onReset && !onClearFilters && !defaultSort && !optionsChanged;
   const partial = !!identifier && !group && width < Math.max(700, visible.length * 125 + detailsWidth);
   const inline = partial && !comparison;
   const list = inline && compact;
@@ -684,7 +688,7 @@ function TableView<T>({
     <div ref={host} className={advanced ? "m-analysis" : "m-table"}
       data-register={identifier ? list ? "list" : inline ? "split" : "table" : undefined}
       tabIndex={identifier ? -1 : undefined}>
-      {(identifier || tools || searchable || !!group || filters || featureOptions || onReset) && (
+      {((identifier && (!fixed || partial)) || tools || searchable || !!group || filters || featureOptions || onReset) && (
         <div
           className={advanced ? "m-options m-analysis-toolbar" : "m-table-bar"}
         >
@@ -715,7 +719,7 @@ function TableView<T>({
               Grouped by {group} <X aria-hidden="true" />
             </Button>
           )}
-          {!list && results}
+          {!fixed && !list && results}
           {(identifier || tools || featureOptions || onReset || onClearFilters) && (
             <div className="m-context-actions">
               {partial && (
@@ -753,14 +757,14 @@ function TableView<T>({
                   ? <Disclosure summary={columnLabel}>{columnTools}</Disclosure>
                   : columnTools}
               </PopoverPanel>}
-              <HelpTip label="Reset table" delay={400}>
+              {!fixed && <HelpTip label="Reset table" delay={400}>
                 <Button type="button" variant="ghost" size="sm" disabled={!dirty} onClick={reset} className="m-icon-only" aria-label="Reset table">
                   <RotateCcw aria-hidden="true" />
                 </Button>
-              </HelpTip>
+              </HelpTip>}
             </div>
           )}
-          {list && <div className="m-task-order">{sortPicker}{results}</div>}
+          {!fixed && list && <div className="m-task-order">{sortPicker}{results}</div>}
         </div>
       )}
       {!count ? (

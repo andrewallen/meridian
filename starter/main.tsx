@@ -67,7 +67,15 @@ function Notebook({ privacy, appearance, settings, children }: {
       preferenceKey={key + ".sidebar"} sidebar={sidebar} back={route.back}
       privacy={{ ...privacy.control, title: privacy.masked ? "Show figures" : "Hide figures" }}
       dark={appearance.dark} toggleTheme={appearance.toggle} toggleSettings={settings}
-      help={{ title: "Help · " + pages[route.current], whyUse: "Find overdue returns, open a site and follow its evidence. Back restores the register." }}
+      contents={privacy.masked ? [] : "auto"}
+      help={section => ({
+        title: "Help · " + (section || pages[route.current]),
+        whyUse: privacy.masked ? "Show figures to inspect the fictional sites." :
+          section === "Reporting chain" ? "Follow the selected site upstream to its lead and downstream to its region." :
+          section === "Handover" ? "Save a session note. Hiding figures or changing period clears the draft." :
+          route.current === "analysis" ? "Compare reported and expected counts. Missing months are excluded." :
+          "Find overdue returns, open a site and follow its evidence. Back restores the register.",
+      })}
       about={<About version="1.0" environment="Local">Notebook uses fictional records.</About>}
     >
       {privacy.masked ? (

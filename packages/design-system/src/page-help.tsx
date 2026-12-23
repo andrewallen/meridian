@@ -62,6 +62,8 @@ export interface PageHelpSheetProps {
   planningAhead?: {
     heading?: string;
     body: readonly string[];
+    /** Keep supplementary guidance available without displacing the user's task. */
+    collapsible?: boolean;
   };
   cautions?: readonly string[];
   sections?: readonly PageHelpSectionSummary[];
@@ -189,7 +191,13 @@ export function PageHelpContent({
         </section>
       )}
 
-      {planningAhead && planningAhead.body.length > 0 && (
+      {planningAhead && planningAhead.body.length > 0 && (planningAhead.collapsible ? (
+        <Disclosure quiet summary={planningAhead.heading || "Planning ahead"}>
+          <div className="m-help-prose">
+            {planningAhead.body.map((p, idx) => <p key={idx}>{p}</p>)}
+          </div>
+        </Disclosure>
+      ) : (
         <section className="m-help-section">
           <h3 className="m-help-heading">
             {planningAhead.heading || "Planning ahead"}
@@ -200,7 +208,7 @@ export function PageHelpContent({
             ))}
           </div>
         </section>
-      )}
+      ))}
 
       {cautions.length > 0 && (
         <section className="m-help-caution">

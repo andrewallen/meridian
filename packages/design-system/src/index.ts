@@ -15,6 +15,7 @@ export {
   About,
   Actions,
   EntityLink,
+  DecisionList,
   GroupedList,
   ProtectedField,
   Status,

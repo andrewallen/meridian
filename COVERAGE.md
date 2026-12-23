@@ -6,7 +6,7 @@ Standard entries require a live catalogue binding. Composed entries run in recor
 
 The last column lists named top-level props without a direct JSX binding in either view. Children, refs, keys and inherited DOM attributes are excluded. Props may have working defaults. Generic, spread, conditional and nested options need manual review. These are leads for review, not a pass rate.
 
-## index.ts · 115 runtime exports
+## index.ts · 116 runtime exports
 
 | Export | Role | Catalogue | Northbank Festival | No direct binding |
 |---|---|---|---|---|
@@ -23,10 +23,11 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `ChartGroup` | Standard | heading | heading | — |
 | `CollapsibleSection` | Standard | count, defaultOpen, onOpenChange, open, quiet, subtitle, summary | summary | className |
 | `CommandSearch` | Standard | close, empty, filter, items, label, limit, placeholder, q, setQ | — | — |
-| `ComparisonChart` | Standard | aLabel, arrangement, bColor, bLabel, data, formatVal, initialKey, key, pointPreview, reference, … | aLabel, bLabel, categoryLabel, data, formatVal, height, onSelect, reference, selectedKey | aColor, concealed |
+| `ComparisonChart` | Standard | aLabel, arrangement, bColor, bLabel, data, formatVal, initialKey, key, onSelect, pointPreview, reference, selectedKey, … | aLabel, bLabel, categoryLabel, data, formatVal, height, onSelect, reference, selectedKey | aColor, concealed |
 | `DataTable` | Standard | advanced, columnControls, columns, concealed, filters, key, label, linkKey, onClearFilters, onFilteredKeys, onInspect, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | advanced, columns, filterKey, filters, key, label, onClearFilters, onFilteredKeys, onReset, pageSize, rowKey, rows, searchable, selectedKey, sortable, totalRows | compactOrder, defaultSort, featureOptions |
+| `DecisionList` | Standard | items, label, onSelect, selected | items, label, onSelect, selected | — |
 | `DetailSummary` | Composed | — | — | context, source, status, value |
-| `DiffView` | Standard | concealed, label, lines, mode, original, originalLabel, revised, revisedLabel, summary | original, originalLabel, revised, revisedLabel | — |
+| `DiffView` | Standard | concealed, label, lines, mode, original, originalLabel, passages, presentation, revised, revisedLabel, summary | label, original, originalLabel, passages, presentation, revised, revisedLabel | — |
 | `DocumentReader` | Composed | label, sections | details, label, onReveal, resolveLink, sections | concealed |
 | `DocumentView` | Standard | concealed, label, markdown, onReveal, resolveLink | — | — |
 | `EChart` | Standard | concealed, height, label, legend, note, onSelect, option, parts, readings, table | — | signature, wide |
@@ -75,7 +76,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `FormActions` | Composed | atDefaults, dirty, onDiscard, onReset, onSave, saveLabel, saving, status | — | invalid |
 | `formatDate` | Support | call | — | — |
 | `formatNumber` | Support | call | — | — |
-| `FormField` | Standard | defaultValue, disabled, error, hint, label, multiline, onChange, placeholder, readOnly, required, rows, value | error, hint, label, maxLength, multiline, onChange, placeholder, rows, value | — |
+| `FormField` | Standard | defaultValue, disabled, error, hint, label, multiline, onChange, placeholder, readOnly, required, rows, value | error, hint, label, maxLength, multiline, onChange, placeholder, ref, required, rows, value | — |
 | `FormGroup` | Composed | title | title | — |
 | `GroupedList` | Standard | count, items, label | — | — |
 | `HelpTip` | Standard | align, delay, label, side | — | — |
@@ -100,7 +101,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `RecordPreview` | Standard | action, icon, label, point, record | action, onSelect, record | — |
 | `RecordWorkspace` | Standard | about, areas, back, commands, contents, dark, help, mark, name, path, preferenceKey, privacy, scope, sidebar, toggleSettings, toggleTheme | about, areas, back, commands, contents, dark, help, mark, name, path, preferenceKey, privacy, scope, sidebar, toggleSettings, toggleTheme | destinations, indexContent, onSearch, showSettings, sidebarShortcutB, utilityActions |
 | `registerEChartMap` | Support | — | — | — |
-| `RelationshipDiagram` | Standard | hubSub, hubTitle, hubVal, nodes, onSelect, selectedId, … | network, onSelect, selectedId | concealed |
+| `RelationshipDiagram` | Standard | hubSub, hubTitle, hubVal, network, nodes, onSelect, selectedId, … | network, onSelect, selectedId | concealed |
 | `SankeyDiagram` | Standard | columns, links, nodes, pointPreview, tableLabel, unit | — | concealed, formatVal, height, onSelectLink, onSelectNode, selectedLinkId, selectedNodeId |
 | `ScatterPlot` | Standard | formatY, label, missingNote, pointPreview, points, sizeLabel, xLabel, xTarget, yLabel, yTarget, … | — | concealed, formatSize, formatX |
 | `searchEntries` | Support | — | — | — |
@@ -123,7 +124,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `WorkspaceNavigation` | Composed | — | — | about, areas, back, commands, contents, dark, destinations, help, indexContent, inspector, mark, name, onSearch, path, preferenceKey, privacy, showSettings, sidebar, sidebarShortcutB, toggleSettings, toggleTheme, utilityActions |
 | `WorkspacePage` | Composed | id, scope, title | actions, context, scope, summary, title, width | active, headingId, onScroll |
 | `WorkspaceSettings` | Standard | close, idle, onIdleChange, preview, settings | close, idle, onIdleChange, preview, settings | defaultIdle |
-| `WorkspaceSidebar` | Standard | current, directoryToggle, identity, label, onNavigate, sections | — | atRoot, compact, footer, onPin, pinned, resume, search, shortcuts, showShortcuts |
+| `WorkspaceSidebar` | Standard | current, directoryToggle, identity, label, onNavigate, onPin, pinned, sections, shortcuts | — | atRoot, compact, footer, resume, search, showShortcuts |
 | `WorkspaceToolbar` | Standard | actions, breadcrumbs, compact, onToggle | — | back, extra, privacy, search, toggleRef |
 
 ## Declared choices
@@ -138,6 +139,7 @@ Top-level literal unions with multiple named or numeric choices. These are accep
 | `Chart` | `kind` | calendar, composition, flow, history, movement, projection |
 | `ComparisonChart` | `arrangement` | grouped, percentage, stacked |
 | `DiffView` | `mode` | changes, unified |
+| `DiffView` | `presentation` | document, technical |
 | `Feedback` | `kind` | empty, error, loading |
 | `HelpTip` | `align` | center, end, start |
 | `HelpTip` | `side` | bottom, left, right, top |

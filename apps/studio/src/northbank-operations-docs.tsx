@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  BooleanField, Button, DataTable, DiffView, DocumentReader, FormField,
+  BooleanField, Button, CollapsibleSection, DataTable, DiffView, DocumentReader, FormField,
   FormGroup, KeyValueList, Modal, Notice, Panel, RecordPreview,
   SelectMenu, Status, Timeline, ToggleChoice, WorkspaceGrid, WorkspacePage, type DocumentSection,
 } from "@meridian/design-system";
@@ -11,10 +11,11 @@ import { agreements, blockers, decide, eligibility, type DraftAction, opening, r
 const destination = "Lantern · Main";
 const baseline = "19:30 · After the Rain · Foundry · Main";
 const moved = "19:30 · After the Rain · " + destination;
-const original = "4.2 Hire includes projection equipment.";
-const revised = "4.2 Hire excludes projection equipment.";
-const setupOld = "4.3 Setup starts at 17:30.";
-const setupNew = "4.3 Setup starts at 17:00.";
+const original = "Hire includes projection equipment.";
+const revised = "Hire excludes projection equipment. Confirm a separate reservation before approval.";
+const setupChecks = "Complete alignment and playback tests before audience admission.";
+const setupOld = "Setup starts at 17:30.\n" + setupChecks;
+const setupNew = "Setup starts at 17:00.\n" + setupChecks;
 
 export function Change({ page, go, festival, setFestival, guard, reset }: NorthbankProps) {
   const request = festival.request ?? unsavedRequest;
@@ -22,6 +23,8 @@ export function Change({ page, go, festival, setFestival, guard, reset }: Northb
   const editable = !festival.approved && status !== "Rejected" && status !== "Submitted";
   const dirty = editable && JSON.stringify(proposal) !== JSON.stringify(saved ?? unsavedRequest.proposal);
   const [attempted, attempt] = useState(false);
+  const reasonField = useRef<HTMLTextAreaElement>(null);
+  const reviewerField = useRef<HTMLInputElement>(null);
   const [failure, fail] = useState(false);
   const [offline, simulate] = useState(false);
   const { authorised } = request;
@@ -64,7 +67,9 @@ export function Change({ page, go, festival, setFestival, guard, reset }: Northb
   const blocks = eligibility(festival);
   const submit = () => {
     attempt(true);
-    if (!proposal.reviewer.trim() || !proposal.reason.trim() || issues.length || failure) return;
+    if (!proposal.reason.trim()) { reasonField.current?.focus(); return; }
+    if (!proposal.reviewer.trim()) { reviewerField.current?.focus(); return; }
+    if (issues.length || failure) return;
     if (offline) { fail(true); return; }
     proceed("submit");
   };
@@ -85,21 +90,23 @@ export function Change({ page, go, festival, setFestival, guard, reset }: Northb
             value={proposal.room} onValueChange={room => edit({ room })}/>
           <ToggleChoice label="Screening time" options={["19:30", "20:00"]} value={proposal.time} onChange={time => edit({ time })}/>
           {issues.length > 0 && <Notice tone="review" title="Room or time conflict">{issues.join(" ")}</Notice>}
-          <FormField label="Reason" value={proposal.reason} multiline rows={2} maxLength={240}
+          <FormField label="Reason" value={proposal.reason} ref={reasonField} required multiline rows={2} maxLength={240}
             onChange={e => edit({reason:e.target.value})} error={attempted && !proposal.reason.trim() ? "Enter a reason." : undefined}/>
-          <FormField label="Reviewer" value={proposal.reviewer} maxLength={60} placeholder="Fictional name"
+          <FormField label="Reviewer" value={proposal.reviewer} ref={reviewerField} required maxLength={60} placeholder="Fictional name"
             onChange={e => edit({reviewer:e.target.value})} error={attempted && !proposal.reviewer.trim() ? "Enter a reviewer before submitting." : undefined}/>
           <small role="status">{dirty ? "Unsaved changes" : saved ? "Saved in this session" : "Session only · Use fictional details"}</small>
           {failure && <Notice tone="critical" title="Save failed" action={<Button emphasis="secondary" onClick={() => proceed("save")}>Retry</Button>}>
             Your draft is still here. Retry before submitting.
           </Notice>}
           <div className="m-context-actions">
+            <Button emphasis="primary" disabled={failure || issues.length > 0} onClick={submit}>{status === "Returned" ? "Resubmit" : "Submit for review"}</Button>
             <Button emphasis="secondary" disabled={failure || (!!saved && !dirty)}
               onClick={() => offline ? fail(true) : proceed("save")}>Save draft</Button>
             <Button emphasis="text" disabled={!dirty} onClick={discard}>Discard changes</Button>
-            <Button emphasis="primary" disabled={failure} onClick={submit}>{status === "Returned" ? "Resubmit" : "Submit for review"}</Button>
           </div>
-          <BooleanField label="Simulate save failure" checked={offline} onChange={simulate}/>
+          <CollapsibleSection summary="Test draft recovery">
+            <BooleanField label="Simulate save failure" checked={offline} onChange={simulate}/>
+          </CollapsibleSection>
         </FormGroup> : <KeyValueList rows={[
           ["Destination", destination], ["Time", proposal.time], ["Reason", proposal.reason], ["Reviewer", proposal.reviewer],
         ]}/>}
@@ -113,30 +120,32 @@ export function Change({ page, go, festival, setFestival, guard, reset }: Northb
           ["Uplift", <Button emphasis="text" onClick={() => go("cash")}>£1,200 · Cash forecast</Button>],
           ["Payment", <Button emphasis="text" onClick={() => go("invoice")}>INV-208 · £6,000</Button>],
         ]}/>
+        {!readonly && (blocks.length || !authorised ? <Notice tone="review" title="Approval blocked">
+          {blocks.join(" ")} {!authorised && "Reviewer authority is missing."}
+        </Notice> : <Status tone="ok">Checks passed</Status>)}
         {!readonly && <FormGroup title="Record evidence in this session">
           <BooleanField label="H-17 confirmed for 17:00–21:15" disabled={festival.expired} checked={festival.confirmed}
             onChange={confirmed => setFestival(s => ({ ...s, confirmed }))}/>
           <BooleanField label="Signed terms for INV-208 · Week 3" checked={festival.terms}
             onChange={terms => setFestival(s => ({ ...s, terms }))}/>
-          <BooleanField label="Simulate hold expiry" checked={festival.expired}
-            onChange={expired => setFestival(s => ({ ...s, expired, confirmed:false }))}/>
-          <BooleanField label="Reviewer has approval authority" checked={authorised} onChange={authorised => change({authorised})}/>
+          <CollapsibleSection summary="Test approval conditions">
+            <BooleanField label="Simulate hold expiry" checked={festival.expired}
+              onChange={expired => setFestival(s => ({ ...s, expired, confirmed:false }))}/>
+            <BooleanField label="Reviewer has approval authority" checked={authorised} onChange={authorised => change({authorised})}/>
+          </CollapsibleSection>
         </FormGroup>}
-        {!readonly && (blocks.length || !authorised ? <Notice tone="review" title="Approval blocked">
-          {blocks.join(" ")} {!authorised && "Reviewer authority is missing."}
-        </Notice> : <Status tone="ok">Checks passed</Status>)}
       </Panel>
     </WorkspaceGrid>
     <Panel title="Running order" treatment="ruled">
-      <DiffView original={baseline} revised={proposal.time + " · After the Rain · " + proposal.room + " · Main"}
+      <DiffView presentation="document" original={baseline} revised={proposal.time + " · After the Rain · " + proposal.room + " · Main"}
         originalLabel="Original" revisedLabel={festival.approved ? "Approved" : "Proposed"}/>
       {status === "Submitted" && <FormGroup title="Reviewer decision">
         <FormField label="Decision reason" hint="Required to return or reject." value={decision}
           onChange={e => change({decision:e.target.value})} maxLength={240}/>
         <div className="m-context-actions">
+          <Button emphasis="primary" disabled={!authorised || blocks.length > 0} onClick={() => confirm(true)}>Approve move</Button>
           <Button emphasis="secondary" disabled={!authorised || !decision.trim()} onClick={() => proceed("return")}>Return for changes</Button>
           <Button emphasis="destructive" disabled={!authorised || !decision.trim()} onClick={() => proceed("reject")}>Reject request</Button>
-          <Button emphasis="primary" disabled={!authorised || blocks.length > 0} onClick={() => confirm(true)}>Approve move</Button>
         </div>
       </FormGroup>}
     </Panel>
@@ -169,8 +178,8 @@ const clauses: DocumentSection[] = [
   {id:"price", title:"3. Price", markdown:"The venue receives an additional £1,200 if the proposed move is approved. Commit this amount once against [PO-104](order)."},
   {id:"projection", title:"4. Projection", markdown:"The festival’s production lead checks the setup, records the serial number and witnesses the handover between performances."},
   {id:"personnel", title:"4.1 Operator", level:3, markdown:"The operator must remain available throughout the feature and the changeover."},
-  {id:"equipment", title:"4.2 Equipment", level:3, markdown:revised.slice(4) + " Confirm a separate reservation before approval.\n\nSee [H-17](hold), supplier confirmation revision 2, line 3. The hold expires at 11:30. The required kit window is 17:00–21:15."},
-  {id:"setup", title:"4.3 Setup", level:3, markdown:setupNew.slice(4) + " Complete alignment and playback tests before audience admission."},
+  {id:"equipment", title:"4.2 Equipment", level:3, markdown:revised + "\n\nSee [H-17](hold), supplier confirmation revision 2, line 3. The hold expires at 11:30. The required kit window is 17:00–21:15."},
+  {id:"setup", title:"4.3 Setup", level:3, markdown:setupNew},
   {id:"handover", title:"5. Handover", markdown:"The feature ends at 21:05. Return equipment to the projection lead by 21:15. The later screening of Drift has its own allocation."},
   {id:"change", title:"6. Changes", markdown:"Record any change of room or time on the [change request](change). Prepare a written notice and retain the original ticket allocation."},
   {id:"expiry", title:"7. Expiry", markdown:"The agreement ends once the final room check is signed. Retain this revision with the running order as evidence for the decision."},
@@ -180,7 +189,6 @@ const resolve = (path: string) => ["order","hold","change","report","screening",
   ? { kind:"source" as const, path } : null;
 export function Documents({ page, go, festival: { approved } }: NorthbankProps) {
   const [comparing, compare] = useState(false);
-  const [setup, chooseSetup] = useState(false);
   if (page === "agreements") return <WorkspacePage title="Agreements" scope="2027 · Venue hire and access" width="wide">
     <DataTable label="Agreements" rows={agreements} rowKey={a => a.id} pageSize={10}
       columns={[
@@ -199,7 +207,7 @@ export function Documents({ page, go, festival: { approved } }: NorthbankProps) 
   if (page === "running") return <WorkspacePage title="Running orders" scope={opening + (approved ? " · Revision 2" : " · Revision 1")} actions={print}>
     <Panel title="After the Rain" tools={<Button emphasis="text" onClick={() => go("screening")}>View screening</Button>}>
       <p>{approved ? moved : baseline}</p>
-      <DiffView original={baseline} revised={moved} originalLabel="Revision 1" revisedLabel={approved ? "Revision 2" : "Proposal"}/>
+      <DiffView presentation="document" original={baseline} revised={moved} originalLabel="Revision 1" revisedLabel={approved ? "Revision 2" : "Proposal"}/>
     </Panel>
     {approved ? <Panel title="Draft venue notice">
       <Status tone="review">Awaiting action</Status>
@@ -215,20 +223,17 @@ export function Documents({ page, go, festival: { approved } }: NorthbankProps) 
     ]}/>
   </WorkspacePage>;
   return <WorkspacePage title="Lantern hire" scope="A-105 · Revision 3 · 14 May 2027" actions={print}>
-    <Panel title="Equipment obligation" tools={
+    <Panel title={comparing ? "Projection terms" : "Equipment obligation"} tools={
       <Button emphasis="secondary" aria-expanded={comparing} onClick={() => compare(!comparing)}>
         {comparing ? "Close comparison" : "Compare revisions"}
       </Button>}>
-      {comparing ? <>
-        <div className="m-context-actions">
-          <Status tone="info">{setup ? "4.3 Setup · 2 of 2" : "4.2 Equipment · 1 of 2"}</Status>
-          <Button emphasis="text" onClick={() => chooseSetup(!setup)}>{setup ? "Previous change" : "Next change"}</Button>
-        </div>
-        <DiffView original={"4. Projection\n" + (setup ? setupOld : original)}
-          revised={"4. Projection\n" + (setup ? setupNew : revised)}
-          originalLabel="Revision 2 · 7 May" revisedLabel="Revision 3 · 14 May"/>
-        {!setup && <Button emphasis="text" onClick={() => go("hold")}>Inspect H-17</Button>}
-      </> : <p>Clause 4.2 now excludes equipment. The festival must secure a separate projector.</p>}
+      {comparing ? <DiffView presentation="document" label="Changes to projection terms"
+        originalLabel="Revision 2 · 7 May" revisedLabel="Revision 3 · 14 May"
+        passages={[
+          { id:"equipment", title:"4.2 Equipment", original, revised,
+            evidence:<Button emphasis="text" onClick={() => go("hold")}>Inspect H-17</Button> },
+          { id:"setup", title:"4.3 Setup", original:setupOld, revised:setupNew },
+        ]}/> : <p>Clause 4.2 now excludes equipment. The festival must secure a separate projector.</p>}
     </Panel>
     <DocumentReader label="Lantern agreement" sections={clauses} resolveLink={resolve} onReveal={go}
       details={<KeyValueList rows={[["Room", destination],["Source", "A-105"],["Replaces", "Revision 2 · 7 May 2027"]]}/>}/>

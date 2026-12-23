@@ -100,6 +100,10 @@ function Statement({book,go}:Report) {
   ];
   if (prior) columns.splice(1,0,{label:"2026",value:r=>r.previous,numeric:true,format,priority:"secondary"});
   return <Panel title="Edition statement" tools={<BooleanField label="Compare 2026" checked={prior} onChange={compare}/>}>
+    <MetricBand items={[
+      {label:"Forecast surplus",value:money(book.surplus.forecast)},
+      {label:"Against budget",value:signed(book.surplus.impact),valTone:book.surplus.impact<0?"warn":"ok"},
+    ]}/>
     <p>Positive impact improves the surplus. Each bar uses the same ±£12,000 scale. Venue details are included in their parent.</p>
     <DataTable label="Edition statement in pounds" rows={rows} columns={columns} rowKey={accountKey} sortable={false} searchable={false}/>
     <div className="m-context-actions">
@@ -148,23 +152,56 @@ function Cash({book,go,festival}:Report) {
   const [week,choose]=useState(1);
   const rows=cash(book.scenario), selected=rows[week], existing=cash("Existing");
   const [missing,hideDate]=useState(false);
-  const low=rows[1];
-  const short=low.headroom<0;
+  const withheld=missing && week>0;
+  const short=selected.headroom<0;
+  const revised=cash("New terms")[1];
   return <>
     <MetricBand items={[
-      {label:"Week 2 close",value:missing?"Unknown":money(low.closing),sub:"28 May"},
-      {label:short?"Reserve shortfall":"Headroom",value:missing?"Unknown":money(Math.abs(low.headroom)),valTone:short?"warn":"ok"},
-      {label:"Week 4 close",value:missing?"Unknown":money(rows[3].closing),sub:"11 June"},
+      {label:selected.label+" close",value:withheld?"Unknown":money(selected.closing),role:"primary"},
+      {label:withheld?"To reserve":short?"Reserve shortfall":"Headroom",
+        value:withheld?"Unknown":money(Math.abs(selected.headroom)),valTone:withheld?"":short?"warn":"ok"},
     ]}/>
-    <Panel title="Weekly cash" tools={<BooleanField label="Missing receipt date" checked={missing} onChange={hideDate}/>}>
-      {missing ? <Notice tone="review" title="Timing unknown">A £10,000 sponsorship receipt has no payment date. Week 1 is unaffected. Later balances are withheld.</Notice> :
-      <ChartGroup heading="Will week-end cash meet the £15,000 reserve?">
-        <ComparisonChart aLabel="Existing" bLabel={book.scenario==="Existing"?"Selected baseline":book.scenario}
-          reference={{label:"Reserve",value:reserve}} categoryLabel="Week" height={210} selectedKey={selected.label}
-          data={rows.map((w,i)=>({key:w.label,label:w.label,a:existing[i].closing,b:w.closing}))}
-          formatVal={money} onSelect={point=>choose(rows.findIndex(w=>w.label===point.label))}/>
-      </ChartGroup>}
-      <p>Opening balance £76,000. Weekly closing balances do not guarantee daily liquidity.</p>
+    <WorkspaceGrid variant="equal">
+      <Panel title={"Closing "+selected.date} tools={
+        <SelectMenu label="Week ending" value={selected.label} options={rows.map(w=>w.label)}
+          onValueChange={label=>choose(rows.findIndex(w=>w.label===label))}/>
+      }>
+        <KeyValueList rows={[
+          ["Opening",missing && week>1?"Unknown":money(selected.opening)],
+          ["Receipts",withheld?"Date missing":signed(selected.receipts)],
+          ["Payments",money(-selected.payments)],
+        ]}/>
+        {missing ? <Notice tone="review" title="Timing unknown">A £10,000 sponsorship receipt has no payment date. Week 1 is unaffected. Later balances are withheld.</Notice> :
+          <p>{book.scenario==="Move only"&&week===1?
+            <>Paying INV-208 on 4 June {festival.terms?"leaves":"would leave"} <strong>{money(revised.closing)}</strong>, {money(revised.headroom)} above the {money(reserve)} reserve.</> :
+            <>The weekly reserve is {money(reserve)}. INV-208 falls due {book.scenario==="New terms"||book.scenario==="Late receipt"?"4 June":"28 May"} in this scenario.</>}
+            {" "}{festival.terms?"Revised terms agreed.":"Revised terms need supplier agreement."}</p>}
+        <div className="m-context-actions">
+          <Button emphasis="primary" onClick={()=>go("invoice")}>Inspect INV-208</Button>
+          <Button emphasis="text" onClick={()=>go("scenarios")}>Compare assumptions</Button>
+        </div>
+        <CollapsibleSection summary="Payment breakdown">
+          <KeyValueList rows={[
+            ["Sponsorship",withheld?"Date missing":money(selected.sponsor)],
+            ["Other payments",money(-selected.payments+selected.invoice+selected.change)],
+            ["INV-208",money(-selected.invoice)],["Change 02",money(-selected.change)],
+            ["Closing",withheld?"Unknown":money(selected.closing)],
+          ]}/>
+          <p>Deferring £6,000 until 4 June changes the week 2 cash test without changing the surplus.</p>
+        </CollapsibleSection>
+      </Panel>
+      <Panel title="Weekly cash">
+        {!missing && <ChartGroup heading="Will week-end cash meet the £15,000 reserve?">
+          <ComparisonChart aLabel="Existing" bLabel={book.scenario==="Existing"?"Selected baseline":book.scenario}
+            reference={{label:"Reserve",value:reserve}} categoryLabel="Week" height={210} selectedKey={selected.label}
+            data={rows.map((w,i)=>({key:w.label,label:w.label,a:existing[i].closing,b:w.closing}))}
+            formatVal={money} onSelect={point=>choose(rows.findIndex(w=>w.label===point.label))}/>
+        </ChartGroup>}
+        <p>Opening balance £76,000. Weekly closing balances do not guarantee daily liquidity.</p>
+        <BooleanField label="Missing receipt date" checked={missing} onChange={hideDate}/>
+      </Panel>
+    </WorkspaceGrid>
+    <Panel title="All four weeks" treatment="ruled">
       <DataTable label="Weekly cash flows" rows={rows} rowKey={w=>w.label} selectedKey={selected.label}
         sortable={false} searchable={false} columns={[
           {label:"Period",value:w=>w.label,priority:"identifier",format:(_,w)=><Button emphasis="text" onClick={()=>choose(w.index)} aria-pressed={week===w.index}>{w.label}</Button>},
@@ -174,18 +211,6 @@ function Cash({book,go,festival}:Report) {
           {label:"Closing",value:w=>missing && w.index>0?null:w.closing,numeric:true,format,priority:"primary"},
           {label:"To reserve",value:w=>missing && w.index>0?null:w.headroom,numeric:true,format:v=>signed(Number(v)),priority:"primary"},
         ]}/>
-    </Panel>
-    <Panel title={selected.label+" · "+selected.date} treatment="ruled" tools={<Button onClick={()=>go("invoice")}>Inspect INV-208</Button>}>
-      <KeyValueList rows={[
-        ["Opening",missing && week>1?"Unknown":money(selected.opening)],
-        ["Receipts",missing && week>0?"Unknown":money(selected.receipts)],
-        ["Sponsorship",missing && week>0?"Date missing":money(selected.sponsor)],
-        ["Other payments",money(-selected.payments+selected.invoice+selected.change)],
-        ["INV-208",money(-selected.invoice)],["Change 02",money(-selected.change)],
-        ["Closing",missing && week>0?"Unknown":money(selected.closing)],
-      ]}/>
-      <p>{festival.terms?"Revised terms agreed.":"Revised terms need supplier agreement."} Deferring £6,000 until 4 June changes the week 2 cash test without changing the surplus.</p>
-      <Button emphasis="text" onClick={()=>go("scenarios")}>Compare assumptions</Button>
     </Panel>
   </>;
 }
@@ -302,7 +327,7 @@ function Invoice({go,festival,setFestival,withdrawAccess}:Report) {
     <Panel title="Payment evidence" treatment="ruled">
       <Button emphasis="text" onClick={withdrawAccess}>Simulate loss of festival access</Button>
       <p>Supplier request dated 14 May 2027. Agreement records a session-only confirmation. No payment will be made.</p>
-      <DiffView originalLabel="Supplier invoice" revisedLabel="Proposed terms" original="INV-208 · £6,000 due 28 May 2027" revised="INV-208 · £6,000 due 4 June 2027"/>
+      <DiffView presentation="document" originalLabel="Supplier invoice" revisedLabel="Proposed terms" original="INV-208 · £6,000 due 28 May 2027" revised="INV-208 · £6,000 due 4 June 2027"/>
     </Panel>
   </>;
 }
@@ -310,12 +335,17 @@ function Scenarios({go,book,setFestival,festival}:Report) {
   const [price,update]=useState(15);
   const [seats,sell]=useState(184);
   const [refunds,repay]=useState(0);
+  const low=cash(book.scenario)[1];
   const contribution=(seats-refunds)*price*100-186000-book.move;
   const reset=()=>{
     update(15);sell(184);repay(0);
     setFestival(f=>({...f,scenario:f.approved?"New terms":"Existing"}));
   };
   return <>
+    <MetricBand items={[
+      {label:"Week 2 close",value:money(low.closing)},
+      {label:"To reserve",value:signed(low.headroom),valTone:low.headroom<0?"warn":"ok"},
+    ]}/>
     <Panel title="What changes the cash low?" tools={<Button emphasis="text" onClick={reset}>Reset scenario</Button>}>
       <DataTable label="Four weekly closing balances" sortable={false} searchable={false}
         rows={scenarios} selectedKey={book.scenario} rowKey={s=>s} columns={[
@@ -377,9 +407,9 @@ function Management({book,go,festival,withdrawAccess}:Report) {
     "**2027 edition · Revision 2 · "+book.scenario+" · 14 May at 10:10**\n\nForecast surplus is **"+money(book.surplus.forecast)+"**, "+signed(book.surplus.impact)+" against budget. Costs include only one allocation per order line. Check supplier readiness alongside the cash test.\n\n[Income and costs](statement)",
     "£150,000 gross less £6,000 refunds gives £144,000 booked. One batch worth £12,000 awaits settlement. Ticket income needs £46,000 more to reach forecast.\n\n[Reconcile ticket income](reconciliation)",
     "Lantern accounts for **"+money(book.expenses[0].forecast)+"** of "+money(book.venues.forecast)+" venue costs. The original £18,000 budget excludes the £6,000 room block. Change 02 adds £1,200 in move scenarios.\n\n[Check the order](order)",
-    "Weekly test against £15,000. Week-end balances cannot establish daily liquidity.\n\n| Closing date | Balance | To reserve |\n|---|---:|---:|\n"+
+    "Week 2 closes **"+money(Math.abs(weeks[1].headroom))+(weeks[1].headroom<0?" below":" above")+"** the £15,000 reserve. Week-end balances cannot establish daily liquidity.\n\n| Closing date | Balance | To reserve |\n|---|---:|---:|\n"+
       weeks.map(w=>"| "+w.date+" | "+money(w.closing)+" | "+signed(w.headroom)+" |").join("\n"),
-    "The low point is **"+money(weeks[1].closing)+"**. Revised terms move the entire £6,000 invoice to 4 June. "+(festival.terms?"Supplier agreement has been recorded.":"The change remains subject to supplier agreement.")+"\n\n[Inspect INV-208](invoice) · [Weekly cash forecast](cash)",
+    "The low point is **"+money(weeks[1].closing)+"**. Moving the £6,000 invoice to 4 June with sponsorship on time gives **"+money(cash("New terms")[1].closing)+"** after the venue move. "+(festival.terms?"Supplier agreement has been recorded.":"The change remains subject to supplier agreement.")+"\n\n[Inspect INV-208](invoice) · [Weekly cash forecast](cash)",
     "Kite Projection and Beam Works both depend on L17. The hold covers After the Rain only. The independent candidate needs delivery evidence and could only be ready at 20:30.\n\n[Explore dependencies](dependencies)",
     "The late receipt stress case delays sponsorship by two weeks on top of the invoice extension. It reduces week two cash to £6,800. Revised terms alone give £16,800. Both scenarios close on £72,800.\n\n[Compare assumptions](scenarios)",
     "Venue move · "+(festival.approved?"approved":"awaiting review")+". Review capacity, access, separate equipment and authority before relying on this scenario.\n\n[Open Change 02](change)",
@@ -391,7 +421,7 @@ function Management({book,go,festival,withdrawAccess}:Report) {
       resolveLink={path=>["statement","reconciliation","order","invoice","invoice-source","cash","dependencies","scenarios","change","agreement","hold"].includes(path)?{kind:"source",path}:null}
       onReveal={inspect}/>
     <CollapsibleSection summary="Compare revisions">
-      <DiffView originalLabel="Revision 1 · budget" revisedLabel={"Revision 2 · "+book.scenario}
+      <DiffView presentation="document" originalLabel="Revision 1 · budget" revisedLabel={"Revision 2 · "+book.scenario}
         original="Income £360,000\nCosts £324,000\nSurplus £36,000"
         revised={"Income "+money(book.income.forecast)+"\nCosts "+money(book.costs.forecast)+"\nSurplus "+money(book.surplus.forecast)}/>
     </CollapsibleSection>
@@ -407,12 +437,10 @@ export function Finance(props: NorthbankProps) {
   const {page,festival,setFestival}=props;
   const Page=pages[page];
   const book=ledger(festival.scenario);
-  return <WorkspacePage title={names[page]} width="wide" scope={"2027 edition · 14 May · GBP · "+book.scenario}
-    actions={<>
-      {page==="report" && <Button emphasis="text" onClick={()=>window.print()}>Print report</Button>}
-      <SelectMenu label="Financial scenario" options={scenarios} value={book.scenario}
-        onValueChange={value=>setFestival(f=>({...f,scenario:value as Scenario}))}/>
-    </>}>
+  return <WorkspacePage title={names[page]} width="wide" scope="2027 edition · 14 May · GBP"
+    context={<SelectMenu label="Financial scenario" options={scenarios} value={book.scenario}
+      onValueChange={value=>setFestival(f=>({...f,scenario:value as Scenario}))}/>}
+    actions={page==="report" ? <Button emphasis="text" onClick={()=>window.print()}>Print report</Button> : undefined}>
     <Page {...props} book={book}/>
   </WorkspacePage>;
 }

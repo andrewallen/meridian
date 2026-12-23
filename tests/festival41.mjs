@@ -86,15 +86,39 @@ try {
     await click("Read Lantern hire");
     await heading("Lantern hire");
     await click("Compare revisions");
+    const comparison = main.getByRole("region",{name:"Changes to projection terms"});
+    await comparison.waitFor();
+    const wording = () => comparison.locator(".m-revision-pair > div").evaluateAll(parts =>
+      parts.map(part => {
+        const text = part.cloneNode(true);
+        text.querySelectorAll(".sr-only").forEach(node => node.remove());
+        return text.textContent;
+      }));
+    assert.doesNotMatch(await comparison.innerText(), /@@|No newline at end of file|Unified/);
+    assert.match(await comparison.locator("del").first().innerText(),/includes/);
+    assert.match(await comparison.locator("ins").first().innerText(),/excludes/);
+    const columns = await comparison.locator(".m-revision-pair > div").evaluateAll(parts =>
+      parts.map(part=>part.getBoundingClientRect().top));
+    assert.equal(columns[0]===columns[1],width>500);
+    await fits();
     await click("Next change");
-    await main.getByText(/Setup starts at 17:30/).first().waitFor();
-    await click("Previous change");
+    const setup = await wording();
+    assert.match(setup[0],/Revision 2 · 7 May.*Setup starts at 17:30/);
+    assert.match(setup[1],/Revision 3 · 14 May.*Setup starts at 17:00/);
+    assert.match(setup[1], /Complete alignment/);
     await click("Changes only");
+    assert.doesNotMatch(await comparison.innerText(), /Complete alignment/);
+    await click("Previous change");
     await click("Inspect H-17");
     await page.waitForFunction(() => location.hash.endsWith("/equipment"));
+    if (width < 500) await page.setViewportSize({width:844,height:390});
     await page.goBack();
     await heading("Lantern hire");
+    if (width < 500) await page.setViewportSize({width,height});
     assert.equal(await button("Changes only").getAttribute("aria-pressed"),"true");
+    assert.match(await comparison.innerText(), /4.2 Equipment/);
+    assert.match((await wording())[1], /excludes projection equipment/);
+    await page.waitForFunction(el=>document.activeElement===el,await button("Inspect H-17").elementHandle());
     await fits();
     await page.goBack();
     await heading("Availability");
@@ -102,12 +126,14 @@ try {
     await heading("Change 02");
     await click("Submit for review");
     await main.getByText("Enter a reviewer before submitting.").waitFor();
+    assert.ok(await main.getByRole("textbox",{name:"Reviewer"}).evaluate(el=>el===document.activeElement));
     await click("Save draft");
     const reviewer = main.getByRole("textbox",{name:"Reviewer"});
     await reviewer.fill("Avery");
     await click("View PO-104");
     await click("Keep editing",page);
     assert.equal(await reviewer.inputValue(),"Avery");
+    await click("Test draft recovery");
     await check("Simulate save failure");
     await click("Save draft");
     await click("Retry");
@@ -118,6 +144,7 @@ try {
     assert.equal(await button("Approve move").isDisabled(),true);
     await check("H-17 confirmed for 17:00–21:15");
     await check("Signed terms for INV-208 · Week 3");
+    await click("Test approval conditions");
     await check("Reviewer has approval authority");
     assert.equal(await button("Approve move").isDisabled(),true);
     await check("Reviewer has approval authority");

@@ -366,7 +366,7 @@ export function PopoverPanel({
       setTop((bar?.getBoundingClientRect().bottom ?? 0) + 12);
     }}>
       {trigger && (triggerHint ? (
-        <HelpTip label={triggerHint} delay={400}>
+        <HelpTip label={triggerHint} delay={400} side={side}>
           <PopoverTrigger ref={triggerElement} render={trigger} />
         </HelpTip>
       ) : <PopoverTrigger ref={triggerElement} render={trigger} />)}

@@ -1,7 +1,7 @@
 import { Activity, useMemo, useState } from "react";
 import {
-  Button, CollapsibleSection, DataTable, Feedback, KeyValueList, MetricBand, Notice, Panel,
-  RecordPreview, SelectMenu, Status, Timeline, ToggleChoice, useRecords, WorkspaceGrid, WorkspacePage,
+  Button, CollapsibleSection, DataTable, DecisionList, Feedback, KeyValueList, MetricBand, Notice, Panel,
+  RecordPreview, SelectMenu, Status, Timeline, ToggleChoice, useRecords, WorkspacePage,
 } from "@meridian/design-system";
 import type { NorthbankProps } from "./northbank";
 import {
@@ -46,7 +46,7 @@ function Briefing(props: Visit) {
   const deadlines = [
     { time: "10:30", task: "Find another room", team: "Programme", status: approved ? "Moved" : "24 short",
       title: "After the Rain", detail: approved ? "All 184 tickets remain valid. Review the draft venue notice." :
-        "The Foundry balcony is closed. There are 184 tickets for 160 places. Six people need wheelchair spaces.",
+        "19:30 · Foundry has 184 tickets for 160 places. The balcony is closed. Six people need wheelchair spaces.",
       action: approved ? "Review notice" : "Review venue change", to: approved ? "running" : "screening" },
     { time: "11:00", task: "Review the uplift", team: "Finance", status: approved ? "Approved" : terms ? "Terms agreed" : "Review",
       title: "PO-104 · Change 02", detail: "Week 2 cash falls from £12,000 to £10,800 with £1,200 extra room hire. Moving INV-208 to week 3 restores £16,800 against a £15,000 reserve.",
@@ -55,32 +55,22 @@ function Briefing(props: Visit) {
       title: "H-17 · Kit L17", detail: "Kite and Beam Works both need Northlight’s projector. Confirm the 17:00–21:15 reservation before the hold expires.",
       action: "Inspect H-17", to: "hold" },
   ];
-  const current = deadlines.find(d => d.time === selected)!;
   return <WorkspacePage title={page === "today" ? "Today" : "Decisions"} scope={opening + " · 10:10 briefing"}
-    actions={<Button emphasis="secondary" onClick={() => go("schedule")}>Open schedule</Button>}
-    summary={<MetricBand items={[
+    actions={<Button emphasis="secondary" onClick={() => go("schedule")}>Open schedule</Button>}>
+    <DecisionList label="Morning deadlines" selected={selected} onSelect={select}
+      items={deadlines.map(d => ({
+        id:d.time, when:d.time, label:d.task, context:d.team, state:d.status,
+        tone:d.status==="24 short" || d.status==="Expired" ? "critical" :
+          d.status==="Moved" || d.status==="Confirmed" || d.status==="Approved" ? "ok" : "review",
+        title:d.title, detail:d.detail,
+        action:<Button emphasis="primary" onClick={() => go(d.to)}>{d.action}</Button>,
+      }))}/>
+    <MetricBand items={[
       { label: "Screenings", value: shows.filter(s => s.day === 0).length },
       { label: "Tickets today", value: shows.filter(s => !s.day).reduce((n, s) => n + s.tickets, 0) },
       { label: "Capacity shortfall", value: approved ? 0 : 24, valTone: approved ? "ok" : "bad" },
       { label: approved ? "Notice pending" : "Open decisions", value: approved ? 1 : confirmed && !expired ? 2 : 3 },
-    ]}/>}>
-    <WorkspaceGrid variant="overview-pair">
-      <Panel title="Morning deadlines">
-        <DataTable label="Morning deadlines" rows={deadlines} searchable={false} rowKey={r => r.time}
-          selectedKey={selected} columns={[
-            { label: "By", priority: "primary", value: d => d.time },
-            { label: "Decision", priority: "identifier", value: d => d.task,
-              format: (_, d) => <Button emphasis="text" aria-pressed={selected === d.time} onClick={() => select(d.time)}>{d.task}</Button> },
-            { label: "Owner", priority: "secondary", value: d => d.team },
-            { label: "State", priority: "primary", value: d => d.status },
-          ]}/>
-      </Panel>
-      <Panel title={current.title} treatment="inset">
-        <Status tone={approved ? "ok" : "review"}>{selected} · {current.team}</Status>
-        <p>{current.detail}</p>
-        <Button emphasis="primary" onClick={() => go(current.to)}>{current.action}</Button>
-      </Panel>
-    </WorkspaceGrid>
+    ]}/>
     <Panel title="Later today" treatment="ruled" tools={<Button emphasis="text" onClick={() => go("tonight")}>Tonight’s screenings</Button>}>
       <p>Drift starts at 21:45. Check the handover from After the Rain before relying on the same projector.</p>
       <Button emphasis="text" onClick={() => go("dependencies")}>Explore a possible outage</Button>

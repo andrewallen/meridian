@@ -75,6 +75,10 @@ async function settingsAndPins(mobile) {
   await press(button(navigation,"Settings"));
   for (const [label,value] of [["Accent colour","Teal"],["Density","Comfortable"]]) {
     await press(field(label));
+    if (mobile) {
+      await settings.getByRole("option").first().waitFor();
+      assert.ok(await settings.getByRole("option").evaluateAll(items => items.every(el => el.offsetHeight >= 44)));
+    }
     await press(settings.getByRole("option",{name:value,exact:true}));
     assert.ok(await settings.isVisible());
     assert.match(await field(label).innerText(),new RegExp(value));
@@ -103,6 +107,10 @@ async function settingsAndPins(mobile) {
     assert.equal(await star.locator("svg").getAttribute("fill"),"currentColor");
     assert.equal(await star.evaluate(el=>getComputedStyle(el).opacity),"1");
     await press(star);
+    if (mobile) {
+      await page.getByRole("menuitem").first().waitFor();
+      assert.ok(await page.getByRole("menuitem").evaluateAll(items => items.every(el => el.offsetHeight >= 44)));
+    }
     const toggle = name => press(page.getByRole("menuitem",{name,exact:true}));
     await toggle("Pin "+label);
     await press(button(navigation,name+". Pinned: "+label+", "+target));
@@ -126,7 +134,89 @@ async function settingsAndPins(mobile) {
   await page.close();
 }
 
+async function liveSections() {
+  const page = await sample({viewport:{width:390,height:664}, hasTouch:true, isMobile:true});
+  const main = page.getByRole("main");
+  const location = page.locator(".m-location");
+  const path = page.getByRole("dialog",{name:"Current location"});
+  await page.goto(studio+"#northbank/today");
+  const visibleAction = async name => {
+    const action = button(main,name);
+    await action.waitFor();
+    const box = await action.boundingBox();
+    assert.ok(box.y >= 0 && box.height >= 44 && box.y + box.height <= 664, name+" "+JSON.stringify(box));
+  };
+  await visibleAction("Review venue change");
+  assert.match(await main.locator(".m-decisions").innerText(), /184 tickets for 160 places/);
+  assert.equal(await main.getByRole("combobox").count(), 0);
+  await button(main,"Review the uplift").tap();
+  await visibleAction("Inspect Change 02");
+  await location.tap();
+  assert.match(await location.getAttribute("aria-label"),/Briefing.*Today/);
+  await button(path,"Go to PO-104 · Change 02").waitFor();
+  assert.match(await location.getAttribute("aria-label"), /PO-104 · Change 02/);
+  assert.doesNotMatch(await path.innerText(),/After the Rain/);
+  await button(path,"Go to PO-104 · Change 02").tap();
+  await page.waitForFunction(()=>document.activeElement?.textContent==="PO-104 · Change 02");
+  await button(main,"Inspect Change 02").tap();
+  await button(page,"Back to Today").tap();
+  await button(main,"Inspect Change 02").waitFor();
+  assert.equal(await button(main,"Review the uplift").getAttribute("aria-pressed"),"true");
+  await page.goto(studio+"#northbank/cash");
+  await visibleAction("Inspect INV-208");
+  await page.goto(studio+"#northbank/change");
+  await main.getByText("Approval checks",{exact:true}).waitFor();
+  for (const width of [320,390]) {
+    await page.setViewportSize({width,height:664});
+    const label = main.locator(".kv-k").filter({hasText:/^Lantern$/});
+    assert.ok(await label.evaluate(e => e.offsetHeight <= parseFloat(getComputedStyle(e).lineHeight)+1));
+    assert.ok(await main.getByRole("textbox",{name:"Reviewer"}).evaluate(e => parseFloat(getComputedStyle(e).fontSize)>=16));
+  }
+  await page.goto(studio+"#northbank/dependencies");
+  await location.tap();
+  await button(path,"Go to Relationship register").waitFor();
+  await page.keyboard.press("Escape");
+  await button(main,"Outage impact").tap();
+  await location.tap();
+  await button(path,"Go to Kit L17 · outage impact").waitFor();
+  assert.doesNotMatch(await path.innerText(),/Relationship register/);
+  await page.keyboard.press("Escape");
+  await page.goto(studio+"#northbank/agreement");
+  await button(main,"Compare revisions").tap();
+  await location.tap();
+  await button(path,"Go to Projection terms").waitFor();
+  await button(path,"Go to 4.2 Equipment").waitFor();
+  assert.doesNotMatch(await path.innerText(),/Equipment obligation/);
+  await page.keyboard.press("Escape");
+  await page.goto(studio+"#northbank/report");
+  await location.tap();
+  await button(path,"Go to 4 Cash and reserves").tap();
+  await page.waitForFunction(()=>document.activeElement?.matches('[data-part][aria-label="4 Cash and reserves"]'));
+  await button(page,"Help").tap();
+  const body = page.locator("dialog.side .m-help-body");
+  await body.getByText("4 Cash and reserves",{exact:true}).waitFor();
+  assert.match(await body.innerText(),/£15,000 reserve/);
+  assert.match(await body.innerText(),/INV-208/);
+  await body.getByText("How this page is built",{exact:true}).tap();
+  await body.getByText(/ApplicationFrame and RecordWorkspace/).waitFor();
+  await page.keyboard.press("Escape");
+  await button(page,"Hide figures").tap();
+  await button(page,"Help").tap();
+  await body.waitFor();
+  assert.doesNotMatch(await body.innerText(),/INV-208|£15,000|4 Cash and reserves/);
+  await page.close();
+
+  const direct = await sample({viewport:{width:390,height:844}, hasTouch:true, isMobile:true});
+  await direct.goto(studio+"#northbank/change");
+  await button(direct,"Back to PO-104").tap();
+  await direct.getByRole("heading",{level:1,name:"PO-104"}).waitFor();
+  await button(direct,"Back to Commitments").tap();
+  await direct.getByRole("heading",{level:1,name:"Commitments"}).waitFor();
+  await direct.close();
+}
+
 try {
+  await liveSections();
   await settingsAndPins(false);
   await settingsAndPins(true);
   const phone = await sample({ viewport:{width:390,height:664}, hasTouch:true, isMobile:true });
@@ -200,7 +290,8 @@ try {
   assert.equal((await flyout.locator('[aria-current="page"]').innerText()).trim(), "Cash forecast");
   await page.keyboard.press("Escape");
   await page.waitForFunction(()=>document.activeElement?.getAttribute("aria-label")==="Finance");
-  await button(rail,"Supply chain").press("Enter");
+  // A keyboard-triggered hint must leave adjacent destinations clickable.
+  await button(rail,"Supply chain").click();
   await button(flyout,"Manage pins for Equipment. Pinned: Kit L17").press("Enter");
   await page.getByRole("menuitem",{name:"Unpin Kit L17"}).press("Enter");
   await button(flyout,"Manage pins for Equipment").press("Enter");

@@ -1,6 +1,6 @@
-# Reviewing Meridian Studio 4.1
+# Reviewing Meridian Studio 4.2
 
-Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.2). Check About before comparing results. Use fictional data only.
+Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.2.0). Check About before comparing results. Use fictional data only.
 
 ## First working journey
 
@@ -8,7 +8,7 @@ Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified stan
 2. Compare alternatives and access evidence. Lantern has 220 places including eight wheelchair spaces. Market Hall has too few accessible places. Read Lantern hire revision 3 at clause 4.2. Compare revisions. Follow the linked evidence, rotate and return to the same passage.
 3. Open [Supply chain → Dependencies](https://andrewallen.github.io/meridian/#northbank/dependencies). Focus Kit L17. Two offers share one asset. Trace the two bookings, their different windows and 296 exposed tickets. Confirming E09 for Drift can reduce exposure to 184. Its earliest setup misses After the Rain.
 4. Review [Income and costs](https://andrewallen.github.io/meridian/#northbank/statement). Expand Venues. Verify £25,200 for Lantern and £103,200 for all venues. Compare £36,000 planned surplus with £26,000 existing and £24,800 after a £1,200 move. In Cash forecast, compare £10,800 with the £15,000 reserve. Delaying INV-208 moves the low point to £16,800. A late sponsorship receipt brings it down to £6,800. Check the bank balance separately from the surplus.
-5. Open [Change 02](https://andrewallen.github.io/meridian/#northbank/change). Try an incomplete reviewer, a failed save and retry, then submit. Check hold expiry and authority. Confirm H-17 and revised invoice terms before approving. Verify the running order, 36 spare places and draft communication. Reset the demonstration separately from appearance. No communication or payment is sent.
+5. Open [Change 02](https://andrewallen.github.io/meridian/#northbank/change). Try an incomplete reviewer, open **Test draft recovery** for a failed save and retry, then submit. Open **Test approval conditions** for simulated changes in authority and hold expiry. Check hold expiry and authority. Confirm H-17 and revised invoice terms before approving. Verify the running order, 36 spare places and draft communication. Reset the demonstration separately from appearance. No communication or payment is sent.
 6. In Northbank Help follow the Catalogue link, inspect Defaults and usage, copy TSX and return. Test a deep direct entry, browser Back and Forward, breadcrumbs, section links, search, pins, rail, drawer and area switching. Open the same page through more than one route and compare the current position.
 
 ### Inspect a restricted record
@@ -49,6 +49,28 @@ A full Git checkout must contain baseline commit `57b8aac`. Run `npm ci`, instal
 | A11–14 | Rebuild the extracted starter in isolation, verify compatibility, compare sizes, check licences, review hashes, test adoption and rehearse restore. |
 
 Test Help at 320×568, 375×667, 390×664, 390×844, 393×659, 428×746, 430×932 and 844×390. Read to the end and close with the trigger still available. Also sample split widths, tablet and both sides of the 760 px drawer and 960 px available dock thresholds. Try 200% text, reduced motion, disclosure changes and interrupted operations. Record candidate, platform, inputs, observed result, failures and exclusions. A WebKit run cannot certify physical iPhone behaviour, VoiceOver, browser chrome or system gestures. Record those checks separately with model, Safari version and orientation.
+
+## 4.2 regression checks
+
+Record the candidate, viewport, theme and observed result for each check. Keep failed or unverified cases visible. A passing shell test does not certify the device.
+
+| ID | Exercise | Expected result |
+|---|---|---|
+| R01 | Press the Settings colour and density controls, then select and reload | The choice persists. A real outside press still closes the dialog |
+| R02 | Open Schedule and Equipment in the drawer, sidebar and rail | The parent reflects its pinned shortcuts. Each ID toggles independently |
+| R03 | Read Change 02 approval checks at 320 and 390 px | Lantern remains intact. A long value wraps beneath it |
+| R04 | Switch Today to the uplift, then Dependencies to Outage impact | Only live headings appear in the outline |
+| R05 | Close the Finance flyout with Escape, then click Supply chain | The adjacent control receives the click |
+| R06 | Start Today at 390 × 664, Balanced, normal text | 184 tickets, 160 places, shortfall and the whole primary action fit |
+| R07 | Select the next deadline, then filter Bookings to one match | Evidence follows the deadline. Only the register retains table tools |
+| R08 | Change cash week, follow the invoice and return | The calculation, source, selection and scenario stay together |
+| R09 | Focus L17 and inspect the outage | Count 296 tickets once, identify the shared asset, inspect the unverified alternative |
+| R10 | Compare clauses 4.2 and 4.3, inspect H-17 and return | Named revisions, changed wording, original clause and focus. No technical patch markers |
+| R11 | Open Help at report section 4, then mask | Reserve and invoice guidance is contextual and disappears on masking |
+| R12 | Test controls using touch | Menu options and standalone controls meet the 44 px target. Check editable text, keyboard, scrolling and inline links separately |
+| R13 | Extract and rebuild Notebook, then run the unchanged prior host | No private imports, local styles or extra UI dependencies. Verify the selected evidence, session draft, report links and mask |
+
+Include 390 × 664 and 390 × 844 in both browser engines. Repeat the phone journey on real Safari with the keyboard open, changing toolbar heights, safe areas, enlarged text, landscape, Back gestures and VoiceOver. Record any unavailable device checks explicitly.
 
 ## Independent consumer checks
 

@@ -636,7 +636,10 @@
   font-size: var(--m-meta-size);
   line-height: 1.385;
 }
-.frame .m-workspace-page .m-panel :is(button, input, td, th) {
+.frame .m-workspace-page .m-panel input {
+  font-size: var(--m-edit-size, var(--m-label-size));
+}
+.frame .m-workspace-page .m-panel :is(button, td, th) {
   font-size: var(--m-label-size);
 }
 /* Table heights are minima. Long labels may still wrap. */
@@ -1252,4 +1255,49 @@
   .frame .m-reader-body section { margin-block: 1rem; }
   .frame .m-reader h2 { break-after: avoid; }
   .frame .m-reader tr { break-inside: avoid; }
+}
+
+/* Prose stays in document reading order. The available column decides whether
+   the two revisions can be read side by side, including in an inspector. */
+.frame .m-revisions {
+  container-type: inline-size;
+  gap: var(--m-related-gap);
+  overflow-wrap: anywhere;
+}
+.frame .m-revisions > .m-diff-head > [role=status] {
+  font-size: var(--m-body-size);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.frame .m-revision-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--m-related-gap);
+  font-size: var(--m-body-size);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.frame .m-revision-pair > div {
+  --revision: var(--red);
+  border-inline-start: 3px solid var(--revision);
+  padding: var(--m-related-gap) var(--m-field-gap);
+  background: color-mix(in srgb, var(--revision) 6%, var(--paper));
+}
+.frame .m-revision-pair > div + div { --revision: var(--ok); }
+.frame .m-revision-pair strong { font-size: var(--m-label-size); }
+.frame .m-revision-pair > div > div { white-space: pre-wrap; }
+.frame .m-revision-pair :is(ins, del) {
+  font-weight: 600;
+  text-decoration-color: var(--revision);
+  text-decoration-thickness: 2px;
+  text-underline-offset: .18em;
+  background: color-mix(in srgb, var(--revision) 16%, var(--paper));
+}
+.frame .m-revisions > button { justify-self: start; }
+@container (max-width: 41rem) {
+  .frame .m-revision-pair { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  .frame .m-revisions :is(button, .m-context-actions) { display: none; }
+  .frame .m-revision-pair { break-inside: avoid; }
 }

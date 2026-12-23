@@ -1,5 +1,12 @@
 # Meridian changes
 
+## 4.2.0 · 23 December 2026
+
+- Add DecisionList for ordered work, with the selected evidence and action directly under the trigger. Recompose Today, cash analysis, report evidence and the projection outage journey. Keep domain calculations in Studio.
+- Improve touch menus, input sizing, key-value wrapping and rail hints. Add live workspace contents, section-aware Help and a safe direct-entry return path in Studio. Preserve explicit navigation and pin controls.
+- Add document presentation and linked passage navigation to DiffView. Preserve technical output by default. Separate approval test scenarios from actual evidence in Northbank.
+- Group directed relationships around the focus on narrow screens. Simplify fixed comparison tables. Extend Notebook, copyable Catalogue examples, adoption instructions and browser regression checks. No dependency or template refresh.
+
 ## 4.1.2 · 23 December 2026
 
 - Keep Settings open when a select opens during a pointer press. Shared dialogs still dismiss on a genuine backdrop click.

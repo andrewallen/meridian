@@ -1,5 +1,5 @@
 import {createRoot} from "react-dom/client";
-import {Activity, useState, useLayoutEffect, useRef} from "react";
+import {Activity, useState, useRef} from "react";
 import {
  About, ApplicationFrame, BrandMark, Button, ExternalLink, KeyValueList, Modal,
  Notice, Panel, RecordWorkspace, Status, WorkspacePage, WorkspaceSettings,
@@ -15,7 +15,8 @@ import {Finance} from "./northbank-finance";
 import {Supply} from "./northbank-supply";
 import {initialFestival, type NorthbankProps} from "./northbank";
 import {areas,destinations,isGroup,owner,pages,record,records,sections,title} from "./routes";
-import {useVisits, visibleMain} from "./visits";
+import {money,reserve} from "./northbank-finance-model";
+import {useVisits} from "./visits";
 
 const application="Northbank Festival";
 const pinKey="meridian:v4:local:meridian-studio:northbank:pins";
@@ -29,7 +30,7 @@ function readPins():string[]{
 }
 
 const lessons:Record<string,[string,string,string]>={
-  Today:["Metric","Prioritise the room decision, payment review and hold expiry.","Use a summary above the actions. Follow the shortfall into the schedule and check activity after approval."],
+  Briefing:["List","Choose the next decision by deadline.","Choose a task to see its evidence and next action. Use Back to return to that decision."],
   Programme:["Table","Compare showings and find an accessible room for the affected screening.","Filter the schedule, inspect a screening and follow its related change. A full record has its own location. Back restores the result."],
   "Box office":["Table","Follow ticket revenue from bookings to the settlement evidence.","Check the screening and payment status before comparing numbers. Zero attendance and missing returns have different meanings."],
   Venues:["Key-value list","Check the room, time window and verified access evidence.","Read the hire clause before relying on the proposed room. Capacity alone does not establish access or equipment availability."],
@@ -37,37 +38,46 @@ const lessons:Record<string,[string,string,string]>={
   Finance:["Explorable chart","Review budget, forecast, commitments and the cash reserve.","Compare the selected scenario with existing terms. Follow a balance into the underlying invoice. An improvement in timing can leave the projected surplus unchanged."],
   Documents:["Document","Locate the supporting revision and follow its evidence.","Search within this revision. Compare the original wording, follow a link and use Back to return to the same passage."],
 };
-function lessonFor(id:string){
-  const group=owner(id)?.group??"Today";
-  const [topic,whyUse,detail]=lessons[group];
-  const label=id==="change"?"Text field":id==="report"?"Document":id==="statement"?"Table":topic;
-  const entry=componentIndex.find(item=>item.label===label)??componentIndex.find(item=>item.label==="Workspace")!;
-  return {entry,whyUse,detail};
+type Guidance = [why: string, action: string, next?: string];
+function guidance(id:string,section:string|undefined,festival:NorthbankProps["festival"]):Guidance|undefined{
+  if(id==="cash"||id==="report"&&section?.startsWith("4"))return [
+    "Compare the closing balance with the "+money(reserve)+" reserve. A shortfall means cash falls below that level, even when the festival expects a surplus.",
+    "Inspect INV-208 to check its due date. Moving the payment changes cash timing without changing the surplus. "+
+      (festival.terms?"The supplier has agreed the revised terms.":"The revised date still needs supplier agreement."),
+    id==="cash"?"invoice":"cash"
+  ];
+  if(id==="report"){
+    if(section?.startsWith("2 "))return ["Reconcile gross sales to ticket income after refunds.","Follow the settlement batch to distinguish sales from cash received.","reconciliation"];
+    if(section?.startsWith("3 "))return ["Check venue costs against the budget.","Trace the proposed uplift from the venue to its order. A room block is a separate commitment.","order"];
+    if(section?.startsWith("5 "))return ["Test whether two suppliers really provide independent cover.","Follow each route to the physical asset. Check both reservation windows.","dependencies"];
+    if(section?.startsWith("6 "))return ["Compare the low point under different receipt dates.","Check sponsorship timing alongside invoice terms. The same closing balance can hide a temporary shortfall.","scenarios"];
+    if(section?.startsWith("7 "))return ["Check the move before notifying the audience.","Confirm capacity, access, payment terms and projection equipment before approval.","change"];
+    if(section?.startsWith("8 "))return ["Trace a figure to its source.","Open a linked record and use Back to return to the same passage."];
+    return ["Compare the festival forecast with the budget.","Use Document contents to move between sections. Inspect the underlying accounts before relying on the forecast.","statement"];
+  }
+  if(id==="change")return section==="Approval checks"?
+    ["Check that the proposed move can be approved.","Verify the equipment reservation and payment terms. An expired hold or missing authority blocks approval.","hold"]:
+    ["Review the proposed move and record a decision.","Save an incomplete draft or give a reason and reviewer to submit. Review the agreement before approval.","agreement"];
+  if(id==="dependencies")return section==="Relationship register"?
+    ["Check the direction and evidence for each connection.","Follow the source to its target. A proposal is not a confirmed reservation.","types"]:
+    ["Find shared dependencies before counting a second route as backup.","Focus on the asset, then compare the outage window with each screening. Count affected tickets only once.","types"];
+  if(id==="agreement")return section?.startsWith("4.3")?
+    ["Check the revised setup time.","Compare both revisions and confirm the reservation covers setup as well as the screening.","hold"]:
+    ["Identify the equipment obligation in clause 4.2.","Compare the two revisions. Check the separate hold and setup time before relying on the room booking.","hold"];
+  if(id==="today"||id==="decisions"){
+    if(section?.includes("PO-104"))return ["Understand the cost of moving the screening.","Compare the uplift with the cash reserve before you approve the change.","cash"];
+    if(section?.includes("H-17"))return ["Check the hold before it expires.","Verify the asset and the required handover window.","hold"];
+    if(section==="After the Rain")return ["Compare usable places with confirmed tickets.","Check wheelchair capacity and access before choosing the room.","screening"];
+  }
 }
 
-// DocumentReader keeps its own search and revision. Expose its named sections
-// in the location disclosure without creating a second browsing history.
-function useSections(id:string,masked:boolean) {
-  const [items,set]=useState<{label:string;current:boolean;onSelect:()=>void}[]>([]);
-  useLayoutEffect(()=>{
-    const main=visibleMain();
-    if(!main||masked||!owner(id)){set([]);return}
-    const parts=Array.from(main.querySelectorAll<HTMLElement>("[data-part]")).filter(el=>el.getClientRects().length);
-    const nodes=parts.length?parts:Array.from(main.querySelectorAll<HTMLElement>("h2")).filter(el=>el.getClientRects().length);
-    let last=-1;
-    function update(){
-      const edge=main!.getBoundingClientRect().top+84;
-      const index=Math.max(0,nodes.filter(node=>node.getBoundingClientRect().top<=edge).length-1);
-      if(last===index)return;
-      last=index;
-      set(nodes.map((el,i)=>({label:el.getAttribute("aria-label")||el.innerText,current:index===i,
-        onSelect:()=>{el.scrollIntoView({block:"start",behavior:"instant"});el.focus({preventScroll:true})}})));
-    }
-    update();
-    main.addEventListener("scroll",update,{passive:true});
-    return ()=>main.removeEventListener("scroll",update);
-  },[id,masked]);
-  return items;
+function lessonFor(id:string,section:string|undefined,festival:NorthbankProps["festival"],withheld:boolean){
+  const group=owner(id)?.group??"Briefing";
+  const [topic,why,action]=lessons[group];
+  const label=id==="change"?"Text field":id==="report"?"Document":id==="statement"?"Table":topic;
+  const entry=componentIndex.find(item=>item.label===label)??componentIndex.find(item=>item.label==="Workspace")!;
+  const [whyUse,detail,next]=withheld?[why,action]:guidance(id,section,festival)??[why,action];
+  return {entry,whyUse,detail,next};
 }
 
 // Keep each report's inspection state independent. The programme owns its
@@ -108,7 +118,6 @@ function Studio(){
   const retired=id==="Retired example";
   const active:Category=isGroup(id)?id:"Controls";
   const [part,selectPart]=useState<string>();
-  const headings=useSections(id,withheld);
   const catalogueParts=componentIndex.filter(item=>item.group===active);
   const lastTopic=catalogueParts.some(c=>c.label===part)?part:catalogueParts[0]?.label;
   const restore=(area:string)=>area==="catalogue"?(recent.find(isGroup)??"Controls"):
@@ -154,7 +163,6 @@ function Studio(){
     ...(detail?.via?[crumb(detail.via)]:[]),
     {label:title(id)}
   ]:retired?[{label:"Previous release"},{label:id}]:[{label:"Catalogue"},{label:active}];
-  const {entry,whyUse,detail:explanation}=lessonFor(id);
   const commands=[
     {id:"start",label:"Build an app",aliases:"install setup starter source notebook",tag:"Meridian",run:()=>setIntro(true)},
     ...componentIndex.map(({group,label,source,aliases})=>({id:"component-"+label,label,sub:source,tag:group,aliases,run:()=>go(group,label)})),
@@ -169,33 +177,36 @@ function Studio(){
       name="Meridian Studio" mark={<BrandMark/>} preferenceKey="meridian-studio-sidebar"
       areas={{items:areas,current:current?"northbank":"catalogue",onChange:area=>navigate(restore(area))}}
       sidebar={sidebar} path={path}
-      contents={current?headings:retired?[]:catalogueParts.map(({label})=>({
+      contents={current?(withheld?[]:"auto"):retired?[]:catalogueParts.map(({label})=>({
         label,current:label===lastTopic,onSelect:()=>{selectPart(label);go(active,label)}
       }))}
       commands={commands} back={backId?{label:title(backId),onClick:back}:undefined}
       dark={settings.dark} toggleTheme={settings.toggle} toggleSettings={()=>setPrefs(true)}
-      help={{
-        title:"Help · "+title(id),
-        whyUse:current?whyUse:"Choose a public Meridian pattern, compare defaults and copy a complete working example.",
-        currentTab:{label:title(id),summary:current?"Northbank Film Festival · 2027 · Fictional session":"Catalogue · "+lastTopic},
-        understanding:{
-          heading:current?"Working with the evidence":"Defaults and usage",
-          body:[current?explanation:"Expand Defaults and usage. Compare the smallest public example with the recommended composition and copy TSX into a fresh matching starter.",
-            "Use the location control for the full path and On this page for sections. A breadcrumb opens a parent. Back retraces the previous visit.",
-            "Use Search to find a page, record or component. Open the area selector above Search to change between Catalogue and Northbank Festival.",
-          ]},
-        planningAhead:{heading:current?"How this page is built":"Try the working application",body:current?
-          ["ApplicationFrame and RecordWorkspace provide the shared navigation, disclosure controls and Help. WorkspacePage supplies the heading and scrollable reading surface.",
-          entry.label+" uses "+entry.source+". Northbank supplies the authorised records, scenario and actions. Compare the default and recommended compositions in Catalogue."]:
-          ["Explore a fictional festival with a room shortage, a shared projector and a payment due before ticket receipts arrive. Return to this section using Back."]},
-        relatedPages:current?[{id:"guide",label:"Catalogue · "+entry.label,reason:"Inspect the public API and copy the example.",onSelect:()=>go(entry.group,entry.label)}]:
-          [{id:"festival",label:"Open Northbank Festival",reason:"Follow a screening into its supporting evidence.",onSelect:()=>navigate("schedule")}],
-        keyboardShortcuts:[
-          {label:"⌘ K or Ctrl K",detail:"Search by name or identifier. Move with the arrow keys and press Enter to open."},
-          {label:"Shift+M",detail:"Conceal or show figures. Concealing clears the active inspection and private navigation history."},
-          {label:"?",detail:"Open contextual Help outside a text field."},
-          {label:"Escape",detail:"Close the current layer and return to the task."},
-        ],
+      help={section=>{
+        const {entry,whyUse,detail:explanation,next}=lessonFor(id,section,festival,withheld);
+        return {
+          title:"Help · "+title(id),
+          whyUse:current?whyUse:"Choose a public Meridian pattern, compare defaults and copy a complete working example.",
+          currentTab:{label:title(id),summary:current?section??"Northbank Film Festival · 2027 · Fictional session":"Catalogue · "+lastTopic},
+          understanding:{
+            heading:current?"Working with the evidence":"Defaults and usage",
+            body:[current?explanation:"Expand Defaults and usage. Compare the smallest public example with the recommended composition and copy TSX into a fresh matching starter.",
+            ]},
+          planningAhead:{collapsible:!!current,heading:current?"How this page is built":"Try the working application",body:current?
+            ["ApplicationFrame and RecordWorkspace provide the shared navigation, disclosure controls and Help. WorkspacePage supplies the heading and scrollable reading surface.",
+            entry.label+" uses "+entry.source+". Northbank supplies the authorised records, scenario and actions. Compare the default and recommended compositions in Catalogue."]:
+            ["Explore a fictional festival with a room shortage, a shared projector and a payment due before ticket receipts arrive. Return to this section using Back."]},
+          relatedPages:current?[
+            ...(next?[{id:next,label:title(next),reason:"Review the supporting evidence.",onSelect:()=>navigate(next)}]:[]),
+            {id:"guide",label:"Catalogue · "+entry.label,reason:"Inspect the public API and copy the example.",onSelect:()=>go(entry.group,entry.label)}]:
+            [{id:"festival",label:"Open Northbank Festival",reason:"Follow a screening into its supporting evidence.",onSelect:()=>navigate("schedule")}],
+          keyboardShortcuts:[
+            {label:"⌘ K or Ctrl K",detail:"Search by name or identifier. Move with the arrow keys and press Enter to open."},
+            {label:"Shift+M",detail:"Conceal or show figures. Concealing clears the active inspection and private navigation history."},
+            {label:"?",detail:"Open contextual Help outside a text field."},
+            {label:"Escape",detail:"Close the current layer and return to the task."},
+          ],
+        };
       }}
         about={
           <About

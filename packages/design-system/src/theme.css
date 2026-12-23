@@ -353,7 +353,21 @@
 .overview-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .m-key-values, .kv-v { margin: 0; }
 .kv-row {
-  line-height: 1.429; align-items: center; overflow-wrap: anywhere; display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--hair); font-size: var(--m-label-size); }
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--hair);
+  font-size: var(--m-label-size);
+  line-height: 1.429;
+}
+/* Wrap between the two fields before breaking either field. Keep a short
+   value aligned to the end and a displaced value at the reading edge. */
+.kv-row > :is(dt, dd) { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.kv-row > dt { flex-shrink: 0; }
+.kv-row > dd { text-align: start; }
 .kv-row:last-child { border-bottom: 0; }
 .kv-k { color: var(--muted); }
 .kv-v { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
@@ -625,7 +639,7 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
 .frame .seg-tabs { padding: 0; }
 .frame .seg-tab { min-height: var(--control); }
 @media (pointer: coarse) {
-  .frame :is(.seg-tab,.m-title-actions button) { min-height: 40px; }
+  .frame :is(.seg-tab,.m-title-actions button) { min-height: var(--control); }
 }
 
 .frame {--flow-secondary:#0f766e;--warn:var(--amber);--bad:var(--red);--bg:var(--base);--purple:#7651b5}
@@ -1115,7 +1129,7 @@ dialog.cmd-backdrop[open] { padding-top: 11vh;
   .kv-row:has(.m-reveal) { align-items: baseline; }
   .kv-v .m-reveal { flex-direction: column-reverse; align-items: flex-end; }
 }
-.kv-row:has(.m-reveal) > dt { flex-shrink: 0; }
+
 .m-reveal {
   display: flex;
   align-items: center;

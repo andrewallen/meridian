@@ -66,11 +66,29 @@ try {
       await page.goto(studio+"#northbank/"+pageId);
       await main.getByRole("heading",{level:1}).waitFor();
     };
+    const inView=async target=>{
+      await target.waitFor();
+      const box=await target.boundingBox();
+      const top=(await main.boundingBox()).y;
+      assert.ok(box.y>=top-1 && box.y+box.height<=height,
+        `${await target.innerText()} outside ${width} × ${height} at ${box.y}`);
+    };
     await visit("cash");
     await read("£4,200");
+    for(const label of ["£10,800","£32,000","+£14,000","−£35,200","£16,800","Inspect INV-208","Compare assumptions"]) {
+      await inView(main.getByText(label,{exact:true}).first());
+    }
+    assert.equal(await main.getByRole("button",{name:"Reset table"}).count(),0);
+    const timing=main.getByRole("checkbox",{name:"Missing receipt date"});
+    await timing.check();
+    await read("Timing unknown");
+    assert.doesNotMatch(await main.innerText(),/£10,800|£16,800|£4,200/);
+    await timing.uncheck();
     await read("Select Week 2");
     await click("Week 3");
     await read("Select Week 3");
+    await read("Closing 4 Jun");
+    await read("Week 3 close");
     await click("Week 2");
     await read("Select Week 2");
     await fits();
@@ -132,6 +150,8 @@ try {
     await fits();
     await visit("dependencies");
     await read("42 entities · 68 relationships");
+    await inView(main.getByText("296",{exact:true}).first());
+    await inView(main.getByText("E09 · 20:30 · Delivery unverified",{exact:true}).first());
     await fits();
     await click("Expand Northlight Hire");
     await main.getByText("Evidence and access scenarios",{exact:true}).first().click();
@@ -140,8 +160,16 @@ try {
     assert.doesNotMatch(await main.innerText(),/Northlight|42 entities|68 relationships/);
     await click("Reset view");
     await click("Focus L17");
+    await inView(main.getByText("296",{exact:true}).first());
     await click("Outage impact");
-    await read("296");
+    await inView(main.getByText("296",{exact:true}).first());
+    assert.equal(await main.getByRole("heading",{name:"Relationship register"}).count(),0);
+    if(width<=390){
+      const upstream=main.getByRole("group",{name:"Upstream",exact:true});
+      const downstream=main.getByRole("group",{name:"Downstream",exact:true});
+      assert.match(await upstream.innerText(),/Kite Projection[\s\S]*Confirmed[\s\S]*Beam Works[\s\S]*Proposed/);
+      assert.match(await downstream.innerText(),/After the Rain[\s\S]*184 tickets[\s\S]*Drift[\s\S]*112 tickets/);
+    }
     await main.getByRole("checkbox",{name:"Assume verified E09 delivery"}).click();
     await read("184");
     await click("Reset view");

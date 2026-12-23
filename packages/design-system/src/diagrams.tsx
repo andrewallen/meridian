@@ -98,16 +98,39 @@ function Network({ network, selectedId, onSelect, concealed }: NetworkProps) {
   function describe(node: NetworkNode) {
     return [node.label, node.detail, ...links
       .filter(link => link.from === node.id)
-      .map(link => link.label + " " + lookup.get(link.to)!.label)].join(" · ");
+      .map(link => link.label + " " + lookup.get(link.to)!.label + (link.provisional ? " · Provisional" : ""))].join(" · ");
   }
+  // Follow edge direction, never screen position. A cycle can make the
+  // same node both a source and a target without creating another node.
+  const focus = lookup.get(selectedId);
+  const incoming = new Set(links.filter(l => l.to === selectedId).map(l => l.from));
+  const outgoing = new Set(links.filter(l => l.from === selectedId).map(l => l.to));
+  const sections = focus ? [
+    { label: "Selected", items: [focus] },
+    { label: "Upstream", items: nodes.filter(n => n !== focus && incoming.has(n.id) && !outgoing.has(n.id)) },
+    { label: "Downstream", items: nodes.filter(n => n !== focus && outgoing.has(n.id) && !incoming.has(n.id)) },
+    { label: "Both directions", items: nodes.filter(n => n !== focus && incoming.has(n.id) && outgoing.has(n.id)) },
+    { label: "Other entities", items: nodes.filter(n => n !== focus && !incoming.has(n.id) && !outgoing.has(n.id)) },
+  ] : [{ label: network.label, items: nodes }];
   return (
     <div className="m-relationships" role="group" aria-label={network.label}>
       <div className="m-relationship-list">
-        <strong>{network.label}</strong>
-        <div>{nodes.map(n => <Action key={n.id} emphasis="secondary"
-          aria-pressed={selectedId === n.id} onClick={() => onSelect(n.id)}>
-          {describe(n)}
-        </Action>)}</div>
+        {sections.map(({label, items}) => items.length > 0 && (
+          <div key={label} role="group" aria-label={label}>
+            <strong>{label}</strong>
+            {items.map(n => <Action key={n.id} emphasis="secondary"
+              aria-pressed={selectedId === n.id} onClick={() => onSelect(n.id)}>
+              <span>
+                <strong>{n.label}</strong> · {n.detail}
+                {links.filter(link => link.from === n.id).map(link => (
+                  <small key={link.id}>
+                    {link.label} {lookup.get(link.to)!.label}{link.provisional ? " · Provisional" : ""}
+                  </small>
+                ))}
+              </span>
+            </Action>)}
+          </div>
+        ))}
       </div>
       <div className="onto-svg" style={{ height: count * 88, maxHeight: "none" }}>
         <EnginePlot parts={relationshipParts} draw={draw} signature={nodes}>

@@ -190,3 +190,12 @@
 /* Keep the absolute screen-reader text for a missing observation local even
    when its column or row is far outside the visible scroll area. */
 .frame :is(.m-table, .m-analysis) :is(.m-scroll, .m-task-list) { position: relative; }
+
+/* A pair of related measures should read together inside a narrow panel.
+   Match the workspace summary's minimum track and grow with enlarged type. */
+@container (max-width: 34rem) {
+  .frame .m-workspace-main .m-panel > .m-metrics-ruled:has(> :nth-child(2):last-child) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    column-gap: var(--m-related-gap);
+  }
+}

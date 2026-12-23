@@ -1,6 +1,6 @@
 # Meridian design contract
 
-Meridian 4.1 uses one application shell and a small set of page compositions. Start with the decision the reader has to make. Show the period, unit, coverage and uncertainty needed to make it. Give each important conclusion a route to its supporting evidence. The [portable guide](PORTABLE.md) supplies the starting project. The [review guide](REVIEW.md) turns this contract into checks in Studio and in an independent build.
+Meridian 4.2 uses one application shell and a small set of page compositions. Start with the decision the reader has to make. Show the period, unit, coverage and uncertainty needed to make it. Give each important conclusion a route to its supporting evidence. The [portable guide](PORTABLE.md) supplies the starting project. The [review guide](REVIEW.md) turns this contract into checks in Studio and in an independent build.
 
 ## Ownership
 
@@ -67,6 +67,14 @@ The containing surface owns each gap. Do not stack a heading margin, wrapper pad
 
 Start with a vertical stack. WorkspaceGrid places peers beside one another when they fit. Choose a lead layout for unequal importance. Preserve reading order when stacked. Use an open Panel for a normal section, ruled for an adjoining group, contained for a distinct bounded task and inset for subordinate detail. MetricBand defaults to a ruled strip. Keep identities, units and status close to their values. Reserve the wide page treatment for registers and broad comparisons. Avoid decorative card grids and repeated captions.
 
+### Small screens and decision order
+
+Use the available reading width, independently of device name. Lead with the question, current evidence and action. Keep supporting comparisons and secondary controls later in reading order. At 390 × 664, the first urgent task in Studio must fit with its scope, values and primary action at default size. Allow vertical scrolling at large text sizes. Wrapping occurs between label and value before splitting an ordinary word. On coarse pointers give discrete choices and menu rows at least 44 CSS pixels of height and standalone icon controls equivalent width. Inline links preserve prose line spacing. Editable text starts at 16 CSS pixels on touch screens. Respect system zoom.
+
+Use DecisionList for a short ordered set of tasks that share a single selection. Evidence belongs directly after its trigger. A filtered register stays a register, even at one result. For analysis, lead with the selected result and show how the source values and a conditional alternative compare. Put the wider context beside it when there is room. Keep a shared key as readers move between exact figures and charts.
+
+For a directed dependency, lead with the consequence and the basis of the count. A narrow view groups upstream and downstream connections around the selected node. The host filters authorised links and calculates the effect of repeated routes. For business documents compare named revisions and changed words, with linked evidence beside its passage. Use technical patches for source material.
+
 ## Common navigation
 
 Derive sidebar branches, pinned shortcuts, breadcrumbs and search from stable destination IDs. Distinguish destinations from in-page anchors. Use a single active destination, preserve its visible ancestry and give aliases the same target. Keep Settings and About in the sidebar footer. Place disclosure, appearance, help and inspector actions in the top bar. Name every icon action and provide discoverable keyboard equivalents.
@@ -82,6 +90,8 @@ Use the area switcher only for genuinely different contexts such as Catalogue an
 Use named Back for the previous visit, a breadcrumb for an ancestor and contents for a local section. Keep the host router in charge. Only an explicit navigation should create a visit. Distinguish separate records on the same page. Direct entry needs a safe parent. Restore permitted filters, selection, reading position and focus after browser navigation or a change of area. Revalidate before restoring. A temporary drawer or inspector must leave saved preferences intact.
 
 Give long Help sections their natural height. Keep Close reachable over a single scrolling body. Replace the current inspector temporarily and restore only a still-authorised selection. Test enlarged text in portrait and short landscape.
+
+For changing pages, update the contents when the active reading surface changes. Current location, desktop contents and contextual Help share the same active section. Remove stale entries immediately on a scope or access change. Put section-specific meaning and actions before implementation guidance. Keep technical notes optional.
 
 ## Registers and record inspection
 

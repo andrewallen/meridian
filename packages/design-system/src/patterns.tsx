@@ -7,7 +7,7 @@ import { ActionMenu } from "./surfaces";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { useConcealed } from "./portal";
-import { type ReactNode, createContext, useContext, useState, useEffect } from "react";
+import { type ReactNode, createContext, useContext, useState, useEffect, useId, useRef, useLayoutEffect } from "react";
 import {
   ChevronRight,
   Folder,
@@ -270,4 +270,67 @@ export function GroupedList({
       </ul>
     </div>
   );
+}
+
+/** Short, ordered tasks. Only the selected evidence is mounted. The host
+ * supplies the priority and selection, including any safe fallback. */
+export function DecisionList<Id extends string>({ label, items, selected, onSelect }: {
+  label: string;
+  items: readonly {
+    id: Id;
+    label: string;
+    when?: string;
+    context?: string;
+    state?: string;
+    tone?: MeridianTone;
+    title: string;
+    detail: ReactNode;
+    action?: ReactNode;
+  }[];
+  selected: Id;
+  onSelect: (id: Id) => void;
+}) {
+  const prefix = useId();
+  const hidden = useConcealed();
+  const pending = useRef<Id | null>(null);
+  const active = useRef<HTMLLIElement>(null);
+  useLayoutEffect(() => {
+    if (pending.current === selected && active.current) {
+      const row = active.current;
+      const height = row.closest("main")?.clientHeight ?? window.innerHeight;
+      row.scrollIntoView({ block: row.offsetHeight > height ? "start" : "nearest" });
+    }
+    pending.current = null;
+  }, [selected, hidden]);
+  if (hidden) return <p role="status">Decisions hidden</p>;
+  return <section className="m-decisions">
+    <h2>{label}</h2>
+    <ul aria-label={label}>
+      {items.map((item, index) => {
+        const open = selected === item.id;
+        const id = prefix + "-" + index;
+        return <li key={item.id} ref={open ? active : null} data-selected={open}>
+          <Action className="m-decision" aria-label={item.label} aria-pressed={open}
+            aria-description={[item.when, item.context, item.state].filter(Boolean).join(", ")}
+            aria-controls={open ? id : undefined}
+            onClick={() => {
+              if (!open) pending.current = item.id;
+              onSelect(item.id);
+            }}>
+            {item.when && <span>{item.when}</span>}
+            <strong>{item.label}</strong>
+            {item.context && <span>{item.context}</span>}
+            {item.state && <Status tone={item.tone ?? "neutral"}>{item.state}</Status>}
+          </Action>
+          {open && <div id={id} className="m-decision-detail">
+            <div>
+              <h2>{item.title}</h2>
+              <div>{item.detail}</div>
+            </div>
+            {item.action}
+          </div>}
+        </li>;
+      })}
+    </ul>
+  </section>;
 }

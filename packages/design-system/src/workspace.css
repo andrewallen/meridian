@@ -2182,3 +2182,96 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
     background: linear-gradient(to top, var(--paper), transparent var(--fade-bottom));
   }
 }
+
+/* Options can be portalled outside the page container. Keep the same
+   touch target as the trigger, including inside top-layer dialogs. */
+.m-popup:is(.m-menu-content, [role=listbox]) {
+  max-width: min(var(--available-width, 100vw), 100vw - 16px);
+  overflow-wrap: anywhere;
+}
+.m-popup [role=option] > span { white-space: normal; min-width: 0; }
+.frame .m-popup.m-tooltip { pointer-events: none; }
+@media (pointer: coarse) {
+  .frame { --m-edit-size: max(16px, 1rem); }
+  .m-popup :is([role=option], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio]),
+  .frame .m-comparison-reading button, .frame input[type=range],
+  .frame .cmd-item, .frame .m-navigation-surface button.m-pin-control,
+  .frame .m-workspace-main .m-panel-head button[data-emphasis],
+  .frame button:is(.m-group-row-main,.m-branch-toggle,.seg-tab,.icon,.action-trigger) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .frame :is(input:is([type=text],[type=search],[type=email],[type=number],[type=tel],[type=url],[type=password],:not([type])), textarea, select) {
+    font-size: var(--m-edit-size);
+    scroll-margin-block: 1rem;
+  }
+  .frame .m-navigation-surface button.m-pin-control { flex-shrink: 0; }
+  .frame .m-settings-done { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .frame .m-settings-body > section > dl > div { flex-wrap: wrap; gap: 4px 12px; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .frame .m-popup.m-tooltip { display: none; }
+}
+
+/* Short priority lists keep the selected evidence attached to its trigger.
+   The priority order is supplied by the application and never sorted here. */
+.frame .m-decisions {
+  container: decisions / inline-size;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.frame .m-decisions > ul {
+  list-style: none;
+  margin: var(--m-related-gap) 0 0;
+  padding: 0;
+  border-block: 1px solid var(--line);
+}
+.frame .m-decisions li {
+  padding: 0;
+  margin: 0;
+  scroll-margin-block: 12px;
+  border-inline-start: 3px solid transparent;
+}
+.frame .m-decisions li + li { border-top: 1px solid var(--line); }
+.frame .m-decisions li[data-selected=true] {
+  border-inline-start-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper));
+}
+.frame .m-decisions button.m-decision {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px var(--m-field-gap);
+  width: 100%;
+  height: auto;
+  min-height: var(--m-row-height);
+  padding: 8px 12px;
+  border-radius: 0;
+  font-size: var(--m-label-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.429;
+  white-space: normal;
+  text-align: start;
+  color: var(--ink);
+}
+.frame .m-decision > strong { font-weight: 600; flex: 1 1 9rem; }
+.frame .m-decision > span:not(.status) { color: var(--muted); }
+.frame .m-decision-detail {
+  display: flex;
+  gap: var(--m-field-gap);
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px var(--m-field-gap);
+  font-size: var(--m-body-size);
+  line-height: 1.5;
+}
+.frame .m-decision-detail > div { max-width: 65ch; min-width: 0; }
+.frame .m-decision-detail > button { flex-shrink: 0; }
+.frame .m-decision-detail h2 + div { margin-top: 4px; }
+@container decisions (max-width: 36rem) {
+  .frame .m-decision-detail { flex-direction: column; align-items: stretch; }
+  .frame .m-decisions button.m-decision { gap: 4px 10px; }
+  .frame .m-decision > strong { flex-basis: 74%; }
+  .frame .m-decision > .status { margin-inline-start: auto; }
+}

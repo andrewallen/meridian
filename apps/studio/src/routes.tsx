@@ -14,7 +14,7 @@ function group(title:string, icon:React.ReactNode, pages:Record<string,string>) 
 }
 
 export const sections = [
-  group("Today", <Sun/>, {today:"Briefing", decisions:"Decisions", activity:"Recent changes"}),
+  group("Briefing", <Sun/>, {today:"Today", decisions:"Decisions", activity:"Activity"}),
   group("Programme", <CalendarDays/>, {schedule:"Schedule", films:"Films", changes:"Changes"}),
   group("Box office", <Ticket/>, {sales:"Sales", bookings:"Bookings", refunds:"Refunds", attendance:"Attendance"}),
   group("Venues", <MapPin/>, {venues:"Directory", availability:"Availability", access:"Access checks"}),
@@ -26,10 +26,10 @@ export const sections = [
 export const pages = sections.flatMap(s=>s.items.map(i=>({...i,group:s.title})));
 export const records = [
   ["screening","After the Rain","schedule"],["tonight","Tonight’s screenings","schedule"],
-  ["batch","B-14","bookings"],["change","Change 02","commitments","order"],
+  ["batch","Batch B-14","bookings"],["change","Change 02","commitments","order"],
   ["order","PO-104","commitments"],["invoice","INV-208","invoices"],
-  ["lantern-account","Lantern","statement"],["agreement","Lantern hire · Revision 3","agreements"],
-  ["kit","Kit L17","equipment"],["hold","H-17","equipment","kit"],
+  ["lantern-account","Lantern account","statement"],["agreement","Lantern hire · Revision 3","agreements"],
+  ["kit","Kit L17","equipment"],["hold","Hold H-17","equipment","kit"],
 ].map(([id,label,parent,via])=>({id,label,parent,via}));
 export const destinations = new Map([...pages,...records].map(item=>[item.id,item]));
 export const record = (id:string)=>records.find(r=>r.id===id);

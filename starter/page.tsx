@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import {
-  Button, ChartGroup, ComparisonChart, DataTable, DocumentReader, KeyValueList,
-  MetricBand, Notice, Panel, ProgressSummary, RecordPreview, SelectMenu,
+  Button, ChartGroup, ComparisonChart, DataTable, DecisionList, DiffView, DocumentReader, FormField, KeyValueList,
+  MetricBand, Notice, Panel, ProgressSummary, RecordPreview, RelationshipDiagram, SelectMenu,
   Status, Timeline, Trend, WorkspaceGrid, WorkspacePage, formatDate, formatNumber,
   type usePageHistory,
 } from "@meridian/design-system";
@@ -30,8 +30,11 @@ export function Pages({ route, period, changePeriod }: {
   const [status, setStatus] = useState(all);
   const [region, setRegion] = useState("All regions");
   const [selected, select] = useState<Site>();
+  const [priority, choose] = useState("urgent");
+  const [area, selectArea] = useState(regions[0]);
+  const [notes, save] = useState<Record<string,string>>({});
   const source = useRef<HTMLElement | null>(null);
-  const site = selected ?? rows[0];
+  const site = selected;
   const count = (state: string) => rows.filter(row => row.status === state).length;
   const received = count("Received"), overdue = count("Overdue");
   const filtered = rows.filter(row => (region === "All regions" || row.region === region) &&
@@ -52,6 +55,7 @@ export function Pages({ route, period, changePeriod }: {
     label: name, a: rows.filter(row => row.region === name && row.status === "Received").length,
     b: rows.filter(row => row.region === name).length,
   }));
+  const current = breakdown.find(row => row.label === area)!;
   const month = <SelectMenu label="Reporting period" options={periods} value={period} onValueChange={changePeriod} />;
   return (
     <>
@@ -91,24 +95,32 @@ export function Pages({ route, period, changePeriod }: {
         />
       </WorkspacePage>
       {route.current === "overview" && (
-        <WorkspacePage {...route.page("overview")} title={pages.overview} scope={period} actions={reviewButton}
+        <WorkspacePage {...route.page("overview")} title={pages.overview} scope={period}
           summary={<MetricBand items={[
             { label: "Expected", value: rows.length }, { label: "Received", value: received },
             { label: "Pending", value: count("Pending") }, { label: "Overdue", value: overdue },
           ]} />}>
-          <WorkspaceGrid>
-            <ChartGroup heading="Regional completion">
-              <ComparisonChart categoryLabel="Region" aLabel="Received" bLabel="Expected" data={breakdown} formatVal={formatNumber} />
-            </ChartGroup>
-            <Panel title="Next review">
-              <p>{overdue ? "Check the oldest overdue returns and review each site's field note." : "Every site has reported."}</p>
-              <Button emphasis="secondary" onClick={() => route.open("analysis")}>Compare regions</Button>
-            </Panel>
-          </WorkspaceGrid>
+          <DecisionList label="Next review" selected={priority} onSelect={choose} items={[
+            {id:"urgent", label:"Check deadlines", state:overdue + " overdue", tone:overdue ? "critical" : "ok",
+              title:"Submission deadlines", detail:overdue ? "Check the oldest overdue returns first." : "All sites reported.",
+              action:reviewButton},
+            {id:"compare", label:"Check coverage", state:received + " received", title:"Regional coverage",
+              detail:"Compare the four regional totals and inspect any missing returns.",
+              action:<Button emphasis="primary" onClick={() => route.open("analysis")}>Open regional review</Button>},
+          ]}/>
+          <Panel title="Regional completion" tools={<Button onClick={() => route.open("analysis")}>Compare regions</Button>}>
+            <ComparisonChart categoryLabel="Region" aLabel="Received" bLabel="Expected" data={breakdown}
+              formatVal={formatNumber} selectedKey={area} onSelect={point => selectArea(point.label)} />
+            <p>{area} · {current.a} of {current.b} received</p>
+          </Panel>
         </WorkspacePage>
       )}
       {route.current === "analysis" && (
         <WorkspacePage {...route.page("analysis")} title={pages.analysis} scope={period} actions={reviewButton}>
+          <Panel title="Selected region" tools={<SelectMenu label="Review area" value={area} options={regions} onValueChange={selectArea}/>}>
+            <KeyValueList rows={[["Expected", current.b], ["Received", current.a], ["Outstanding", current.b - current.a]]}/>
+            <Button onClick={() => { setRegion(area); setStatus(all); route.open("returns"); }}>Inspect {area} returns</Button>
+          </Panel>
           <ChartGroup heading="Returns received">
             <Trend fixed tableLabel="Monthly returns" series={{
               labels: ["Oct", "Nov", "Dec", "Jan", "Feb", "Mar"].slice(0, period === periods[0] ? 6 : 5),
@@ -127,7 +139,14 @@ export function Pages({ route, period, changePeriod }: {
           </Panel>
         </WorkspacePage>
       )}
-      {route.inHistory("site") && (
+      {!site && (route.current === "note" || route.current === "site") && (
+        <WorkspacePage {...route.page(route.current)} title={pages[route.current]}>
+          <Notice title="Choose a site" action={<Button onClick={() => route.open("returns")}>Browse returns</Button>}>
+            Select a site in Returns to see its record and follow-up note.
+          </Notice>
+        </WorkspacePage>
+      )}
+      {site && route.inHistory("site") && (
         <WorkspacePage key={"site-" + site.id} {...route.page("site")} title={site.name} context={badge(site)} scope={period}
           actions={<Button emphasis="primary" onClick={() => route.open("note")}>Follow-up note</Button>}>
           <WorkspaceGrid>
@@ -136,9 +155,11 @@ export function Pages({ route, period, changePeriod }: {
               { date: period, label: site.action }, { date: dueDate(site), label: "Reporting deadline" },
             ]} /></Panel>
           </WorkspaceGrid>
+          <SiteEvidence key={site.id} site={site} saved={notes[site.id] ?? site.action}
+            onSave={text => save(old => ({ ...old, [site.id]:text }))}/>
         </WorkspacePage>
       )}
-      {route.inHistory("note") && (
+      {site && route.inHistory("note") && (
         <WorkspacePage key={"note-" + site.id} {...route.page("note")} title={site.name + " follow-up note"} scope={period + " · " + site.lead}
           actions={<Button emphasis="secondary" onClick={() => window.print()}>Print</Button>}>
           <DocumentReader label={pages.note} details={facts(site)}
@@ -154,4 +175,36 @@ export function Pages({ route, period, changePeriod }: {
       )}
     </>
   );
+}
+
+// Keep the draft in this mounted visit. The host removes all notes on masking.
+function SiteEvidence({site, saved, onSave}: {site: Site; saved: string; onSave: (text: string) => void}) {
+  const [focus, inspect] = useState("site");
+  const [draft, edit] = useState(saved);
+  const valid = !!draft.trim();
+  return <>
+    <Panel title="Handover">
+      <FormField label="Session note" value={draft} required onChange={e => edit(e.target.value)}
+        error={valid ? undefined : "Enter the next action."}/>
+      {draft !== saved && <DiffView presentation="document" originalLabel="Saved" revisedLabel="Draft"
+        original={saved} revised={draft}/>}
+      <Button emphasis="primary" disabled={!valid || draft === saved} onClick={() => onSave(draft)}>Save in session</Button>
+      <Button disabled={draft === saved} onClick={() => edit(saved)}>Discard draft</Button>
+      <p>Changing period or hiding figures clears these notes.</p>
+    </Panel>
+    <Panel title="Reporting chain">
+      <RelationshipDiagram selectedId={focus} onSelect={inspect} network={{
+        label:"Reporting responsibilities",
+        nodes:[
+          {id:"lead", column:0, label:site.lead, detail:"Lead"},
+          {id:"site", column:1, label:site.name, detail:site.status},
+          {id:"region", column:2, label:site.region, detail:"Reporting area"},
+        ],
+        links:[
+          {id:"manages", from:"lead", to:"site", label:"Oversees"},
+          {id:"reports", from:"site", to:"region", label:"Reports to"},
+        ],
+      }}/>
+    </Panel>
+  </>;
 }
