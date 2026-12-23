@@ -13,8 +13,8 @@ export function GettingStarted({ close, example, foundations }: {
   return (
     <Modal title="Build an app with Meridian" wide close={close}>
       <Panel title="Try the working application">
-        <p>Find the overdue March returns. Open Brook, follow its field note and use Back to return to the same row. Try the same task with the sidebar collapsed or on a phone.</p>
-        <Button emphasis="primary" onClick={example}>Open Station returns <ArrowRight aria-hidden="true" /></Button>
+        <p>Northbank Film Festival has 184 ticket holders and only 160 seats. Find a new room, check the hire agreement, trace the payment and review the proposed move. The demonstration resets when you reload.</p>
+        <Button emphasis="primary" onClick={example}>Open Northbank Festival <ArrowRight aria-hidden="true" /></Button>
       </Panel>
       <Panel title={"Start with Meridian " + version} treatment="ruled">
         <p>Download <strong>Meridian-Source-{version}.tar.gz</strong> and <strong>SHA256SUMS</strong> from the matching release. Verify the archive, unpack it into an empty project’s <code>meridian/</code> directory and follow the portable guide.</p>

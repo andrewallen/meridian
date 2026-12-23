@@ -94,30 +94,17 @@ try {
         "Feedback",
         "Layout and navigation",
         "Foundations",
-        "Example",
-        "Observatory funding",
+
       ]) {
         await click(panel);
-        report[name][panel] = await scan(
-          { Example: "main.m-workspace-main", "Observatory funding": "main#finance" }[panel] ?? "main.m-catalogue",
-        );
-        console.log(panel, report[name][panel]);
+        report[name][panel] = await scan("main.m-catalogue");
       }
-      await page.goto("file://" + process.cwd() + "/" + path + "#station-returns");
-      const main = page.getByRole("main");
-      const action = name => main.getByRole("button", {name, exact:true});
-      const checkTask = async name => {
-        await main.getByRole("heading", { level: 1, name, exact: true }).waitFor();
-        report[pageKey][name] = await scan("html");
-        console.log(name, report[pageKey][name]);
-      };
-      const pageKey = name;
-      await checkTask("Station returns");
-      await action("Brook").click();
-      await click("View station");
-      await checkTask("Brook");
-      await action("Field note").click();
-      await checkTask("Brook field note");
+      for (const target of ["today","schedule","bookings","change","statement","cash","report","dependencies","agreement"]) {
+        await page.goto("file://" + process.cwd() + "/" + path + "#northbank/" + target);
+        await page.getByRole("main").getByRole("heading",{level:1}).waitFor();
+        report[name][target] = await scan("html");
+        console.log(name, target, report[name][target]);
+      }
     }
     await page.close();
   }

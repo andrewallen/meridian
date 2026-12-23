@@ -228,7 +228,7 @@ async function checkExample(page) {
     name: "Moonlight Pier",
   });
   await heading.waitFor();
-  await page.goto(new URL("../dist/index.html#example", import.meta.url).href);
+  await page.goto(new URL("../dist/compat/apps/studio/dist/index.html#example", import.meta.url).href);
   await page.reload();
   await heading.waitFor();
   assert.equal(await page.locator("main.m-catalogue").count(), 0);
@@ -434,7 +434,7 @@ async function checkSpacing(browser, width) {
     reducedMotion: "reduce", colorScheme: width === 390 ? "dark" : "light",
   });
   try {
-    await page.goto(new URL("../dist/index.html#example", import.meta.url).href);
+    await page.goto(new URL("../dist/compat/apps/studio/dist/index.html#example", import.meta.url).href);
     await page.locator("#survey-panel .hc-val").first().waitFor();
     const tops = () => page.locator("#survey-panel .hc-val").evaluateAll(nodes =>
       nodes.map(el => el.getBoundingClientRect().top));
@@ -494,7 +494,7 @@ try {
       page.on("request", (r) => {
         if (!r.url().startsWith("file:")) errors.push(r.url());
       });
-      await page.goto(new URL("../dist/index.html", import.meta.url).href);
+      await page.goto(new URL("../dist/compat/apps/studio/dist/index.html", import.meta.url).href);
       assert.equal(
         await page.locator(".frame").first().getAttribute("data-dark"),
         String(colorScheme === "dark"),

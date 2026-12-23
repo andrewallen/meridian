@@ -71,7 +71,7 @@ async function checkStudio(browser, width) {
       }
       if (label === "Table") {
         await action.click();
-        await page.getByRole("heading", { name: "Station returns", level: 1, exact: true }).waitFor();
+        await page.getByRole("heading", { name: "Bookings", level: 1, exact: true }).waitFor();
         await button(page, "Back to Information").click();
         await usage.waitFor();
         assert.equal(await button(usage, "Recommended").getAttribute("aria-pressed"), "true");

@@ -19,7 +19,7 @@ try {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const go = (hash) =>
-      page.goto(new URL("../dist/index.html#" + hash, import.meta.url).href);
+      page.goto(new URL("../dist/compat/apps/studio/dist/index.html#" + hash, import.meta.url).href);
     await go("charts");
     const button = (scope, name) =>
       scope.getByRole("button", { name, exact: true });

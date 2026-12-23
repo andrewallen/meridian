@@ -65,7 +65,7 @@ try {
     const escape = () => page.keyboard.press("Escape");
     const survey = page.locator("main#coastal-survey");
     await page.goto(
-      new URL("../dist/index.html#example", import.meta.url).href,
+      new URL("../dist/compat/apps/studio/dist/index.html#example", import.meta.url).href,
     );
     await survey.waitFor();
     const icons = survey.locator("button:is(.icon, .m-icon-only, .action-trigger):visible");

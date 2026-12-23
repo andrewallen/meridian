@@ -7,6 +7,9 @@ const { version } = JSON.parse(
 const bundle = "Meridian-Source-" + version + ".tar.gz";
 const hash = (path) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
+const bytes = readFileSync("dist/index.html").length;
+if (bytes > 2.5 * 1024 * 1024) throw Error("Studio exceeds 2.5 MiB including notices");
+console.log("Standalone Studio:", bytes, "bytes");
 cpSync("dist/index.html", "dist/Meridian-Studio.html");
 cpSync("PORTABLE.md", "dist/PORTABLE.md");
 writeFileSync(

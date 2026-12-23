@@ -1,30 +1,30 @@
-# Meridian 4
+# Meridian 4.1
 
 A React and TypeScript design system for applications where people need to find a record, understand a number and follow the evidence. One public stylesheet supplies light and dark themes, responsive navigation, typography, density, controls, charts and reading layouts.
 
-**[Try the working application](https://andrewallen.github.io/meridian/#station-returns)** · **[Build your own app](PORTABLE.md#start-a-page)** · **[Download 4.0.0](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.0.0)** · **[Upgrade from 3.x](MIGRATION.md)**
+**[Try the working application](https://andrewallen.github.io/meridian/#northbank/schedule)** · **[Build your own app](PORTABLE.md#start-a-page)** · **[Download 4.1.0](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.0)** · **[Upgrade an existing application](MIGRATION.md)**
 
 ## See the defaults in use
 
-[Meridian Studio](https://andrewallen.github.io/meridian/#start) is the interactive reference. Its Moonlight Pier application uses fictional records and the same package as an independent consumer.
+[Meridian Studio](https://andrewallen.github.io/meridian/#start) is the interactive reference. Choose **Northbank Festival** in the area switcher. Festival records are fictional, changes last for this session and no message, payment or booking is sent.
 
-1. Open [Station returns](https://andrewallen.github.io/meridian/#station-returns). Choose **Review overdue**, search for **Brook** and open **View station**.
-2. Enter a short fictional handover message. Simulate a failed save, retry, then open **Field note**. Find **6.2 Logger faults** and follow the linked record. Use Back to return to the same paragraph and then the filtered register.
-3. Try [survey analysis](https://andrewallen.github.io/meridian/#example) and [funding](https://andrewallen.github.io/meridian/#finance). Collapse the sidebar, change density or switch to dark mode. On a phone, use the navigation drawer and inline detail.
+1. Open [Schedule](https://andrewallen.github.io/meridian/#northbank/schedule) and inspect **After the Rain**. Compare 184 tickets with 160 available places. Choose another room and inspect the Lantern agreement at clause 4.2.
+2. Follow the [equipment dependencies](https://andrewallen.github.io/meridian/#northbank/dependencies). Two suppliers name the same projector. Explore the effect on both performances and verify the proposed substitute.
+3. Review [income and costs](https://andrewallen.github.io/meridian/#northbank/statement) and the [cash forecast](https://andrewallen.github.io/meridian/#northbank/cash). Test a change to payment terms, then review [Change 02](https://andrewallen.github.io/meridian/#northbank/change).
 4. In [the catalogue](https://andrewallen.github.io/meridian/), expand **Defaults and usage**. Each of 48 entries includes a minimal and a recommended composition. **Copy TSX** gives you a complete file to run in a spare starter.
 
-Studio does not store handover messages after reload. **Shift+M** toggles masking outside an input. **Ctrl/⌘+K** opens search. **Escape** dismisses the top layer. The live Studio follows main. Use the versioned download to inspect an exact release offline.
+**Shift+M** toggles masking outside an input. **Ctrl/⌘+K** opens search. **Escape** dismisses the top layer. The live Studio follows main. Use the versioned download to inspect an exact release offline.
 
 ## Create an independent application
 
-Use Node.js 22.13+ in the 22 series or 24+, and npm. Download [Meridian-Source-4.0.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/Meridian-Source-4.0.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/SHA256SUMS) from the [release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.0.0) into an empty project directory. Use the named portable archive. GitHub’s automatic archives are development checkouts.
+Use Node.js 22.13+ in the 22 series or 24+, and npm. Download [Meridian-Source-4.1.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Meridian-Source-4.1.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/SHA256SUMS) from the [release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.0) into an empty project directory. Use the named portable archive. GitHub’s automatic archives are development checkouts.
 
 Run these commands in that directory on macOS or Linux. The first command checks the archive against the trusted release entry. [Windows instructions and troubleshooting](PORTABLE.md#start-a-page) are in the portable guide.
 
 ```sh
-grep '  Meridian-Source-4\.0\.0\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
+grep '  Meridian-Source-4\.1\.0\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
 mkdir meridian &&
-tar -xzf Meridian-Source-4.0.0.tar.gz -C meridian &&
+tar -xzf Meridian-Source-4.1.0.tar.gz -C meridian &&
 node meridian/tools/start.mjs &&
 npm install &&
 npm run build
@@ -48,10 +48,10 @@ Keep the public package and `@meridian/design-system/meridian.css` as the only p
 
 | Asset | Purpose |
 | --- | --- |
-| [Meridian-Studio.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/Meridian-Studio.html) | Standalone reference with no remote runtime dependencies |
-| [Meridian-Source-4.0.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/Meridian-Source-4.0.0.tar.gz) | Local npm package, shared stylesheet, starter, checker and guides |
+| [Meridian-Studio.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Meridian-Studio.html) | Standalone reference with no remote runtime dependencies |
+| [Meridian-Source-4.1.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Meridian-Source-4.1.0.tar.gz) | Local npm package, shared stylesheet, starter, checker and guides |
 | [PORTABLE.md](PORTABLE.md) | Installation, usage, selection and troubleshooting |
-| [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/SHA256SUMS) | SHA-256 entries for the three files above |
+| [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/SHA256SUMS) | SHA-256 entries for the three files above |
 
 See the [design contract](DESIGN.md), [API inventory](COVERAGE.md), [acceptance scenarios](REVIEW.md), [migration guide](MIGRATION.md), [foundation decisions](EVALUATION.md) and [change history](CHANGELOG.md). Existing projects adopt each release separately. Meridian uses the [MIT licence](LICENSE) and retains [shadcn/ui attribution](packages/design-system/LICENSE.shadcn).
 
@@ -69,6 +69,8 @@ npm test
 npm run audit:ui
 ```
 
+Use a Git checkout containing the 4.0.0 commit for the unchanged-host regression suite. Install the matching WebKit browser with `npx playwright install webkit` and run `npm run test:webkit` after `npm test`.
+
 The suite runs `npm run snapshot` and checks the portable archive, independent builds and browser interactions. Review generated output under `dist/` separately from source changes. Use `npm run versions` after committing version changes. Keep reusable presentation in `packages/design-system/src`, fictional demonstrations in `apps/studio/src` and adopting applications outside the repository.
 
-Verify downloads against the published `SHA256SUMS` before extraction. The 4.0.0 release files were built with Node.js 26.15.0 and npm 11.21.3 on macOS arm64. Other Node.js versions can compress the same tar archive differently. When comparing two local builds, compare the decompressed tar files and the included `manifest.json`. Keep the original release checksum for adoption.
+Verify downloads against the published `SHA256SUMS` before extraction. The 4.1.0 release files were built with Node.js 26.15.0 and npm 11.21.3 on macOS arm64. Other Node.js versions can compress the same tar archive differently. When comparing two local builds, compare the decompressed tar files and the included `manifest.json`. Keep the original release checksum for adoption.

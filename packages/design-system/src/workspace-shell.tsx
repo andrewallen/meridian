@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, LayoutGrid, PanelLeft, Search, Star } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, History, LayoutGrid, PanelLeft, Search, Star } from "lucide-react";
 import { Action } from "./primitives";
 import { BreadcrumbTrail, HelpTip } from "./surfaces";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
@@ -75,6 +75,11 @@ export type WorkspaceSidebarProps<Id extends string = string> = {
   sections: readonly WorkspaceSidebarSection<Id>[];
   /** Ordered shortcuts referencing the same IDs as the hierarchy. */
   pinned?: readonly Id[];
+  /** Additional authorised saved views or records targeted by pinned IDs. */
+  shortcuts?: readonly { id: Id; label: string; context: string }[];
+  onPin?: (id: Id, pinned: boolean) => void;
+  /** Session visits, deliberately distinct from pinned destinations. */
+  resume?: readonly { label: string; context?: string; onSelect: () => void }[];
   current: Id;
   onNavigate: (id: Id) => void;
   compact?: boolean;
@@ -102,31 +107,108 @@ export function sidebarRoutes<Id extends string>(
   ]));
 }
 
+type Shortcuts<Id extends string> = Pick<WorkspaceSidebarProps<Id>,
+  "label" | "sections" | "pinned" | "shortcuts" | "resume" | "onNavigate" | "onPin" | "compact">;
+
+export function pinnedLinks<Id extends string>({ sections, pinned, shortcuts, label }: Shortcuts<Id>) {
+  const routes = sidebarRoutes(sections);
+  return [...new Set(pinned)].flatMap(id => {
+    const destination = routes.find(route => route.item.id === id);
+    if (!destination) return shortcuts?.filter(link => link.id === id) ?? [];
+    const { section, parent, item } = destination;
+    return [{ id, label: item.label, context: [section.title || label, parent?.label].filter(Boolean).join(" › ") }];
+  });
+}
+
+function Pin({ label, pinned, onClick }: { label: string; pinned: boolean; onClick: () => void }) {
+  const action = (pinned ? "Unpin " : "Pin ") + label;
+  return <HelpTip label={action} side="right" delay={400}>
+    <Action className="m-pin-control" emphasis="icon" aria-label={action}
+      onClick={event => {
+        const row = event.currentTarget.closest(".m-shortcuts .m-branch");
+        const next = row?.nextElementSibling ?? row?.previousElementSibling;
+        const fallback = next?.querySelector<HTMLElement>("button") ??
+          row?.closest(".m-nav-scroll")?.querySelector<HTMLElement>(".nav-btn.active, .m-nav-root") ??
+          row?.closest(".m-rail-flyout")?.querySelector<HTMLElement>('[aria-label="Close"]');
+        onClick();
+        if (row) requestAnimationFrame(() => {
+          if (document.activeElement === document.body) fallback?.focus();
+        });
+      }}><Star fill={pinned ? "currentColor" : "none"} /></Action>
+  </HelpTip>;
+}
+
+export function WorkspaceShortcuts<Id extends string>(props: Shortcuts<Id>) {
+  const { onNavigate, onPin, resume, compact } = props;
+  const links = pinnedLinks(props);
+  return <>
+    {links.length > 0 && (
+      <div role="group" aria-label="Pinned" className="m-shortcuts">
+        <div className="nav-section">Pinned</div>
+        {links.map(link => (
+          <div className="m-branch" key={link.id}>
+            <Action className="nav-btn" aria-label={compact ? link.label : undefined} title={compact ? link.label : undefined}
+              aria-description={onPin && !compact ? undefined : link.context} data-pin onClick={() => onNavigate(link.id)}>
+              <span className="nav-btn-inner">
+                <span className="nav-label">
+                  {(!onPin || compact) && <span className="nav-ico" aria-hidden="true"><Star size={16} /></span>}
+                  <span>{link.label}{onPin && !compact && <small> {link.context}</small>}</span>
+                </span>
+              </span>
+            </Action>
+            {onPin && !compact && <Pin label={link.label} pinned onClick={() => onPin(link.id, false)} />}
+          </div>
+        ))}
+      </div>
+    )}
+    {!!resume?.length && !compact && (
+      <div role="group" aria-label="Resume" className="m-shortcuts">
+        <div className="nav-section">Resume</div>
+        {resume.map(({ label, context, onSelect }, index) => (
+          <Action key={index} className="nav-btn"
+            onClick={onSelect}>
+            <span className="nav-label"><History size={16} />
+              <span>{label}{context && <small> {context}</small>}</span>
+            </span>
+          </Action>
+        ))}
+      </div>
+    )}
+  </>;
+}
+
 export function WorkspaceSidebar<Id extends string>({
+  atRoot = false,
+  showShortcuts = true,
   label,
   identity,
   sections,
   current,
   pinned,
+  onPin,
+  shortcuts,
+  resume,
   onNavigate,
   compact = false,
   search,
   directoryToggle,
   footer,
-}: WorkspaceSidebarProps<Id>) {
+}: WorkspaceSidebarProps<Id> & { atRoot?: boolean; showShortcuts?: boolean }) {
   const nav = useRef<HTMLElement>(null);
   const [disclosures, setDisclosures] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState(current);
   const routes = sidebarRoutes(sections);
   const selected = routes.find(route => route.item.id === current);
-  // A route change opens its ancestry even if the user previously closed it.
+  // Open only the current ancestry by default. A disclosure explored elsewhere
+  // stays as the reader left it. A visited branch follows its default on exit.
   if (active !== current) {
     setActive(current);
-    if (selected) setDisclosures(prev => ({
-      ...prev,
-      ["section:" + sections.indexOf(selected.section)]: true,
-      ["item:" + (selected.parent ?? selected.item).id]: true,
-    }));
+    if (selected) setDisclosures(prev => {
+      const next = { ...prev };
+      delete next["section:" + sections.indexOf(selected.section)];
+      delete next["item:" + (selected.parent ?? selected.item).id];
+      return next;
+    });
   }
   function toggle(key: string, open: boolean) {
     setDisclosures(prev => ({ ...prev, [key]: open }));
@@ -142,7 +224,7 @@ export function WorkspaceSidebar<Id extends string>({
   ) => {
     if (!section.collapsible || !section.title) return true;
     if (section.expanded !== undefined) return section.expanded;
-    return disclosures["section:" + index] ?? (selected?.section === section || (section.defaultExpanded ?? true));
+    return disclosures["section:" + index] ?? ((!atRoot && selected?.section === section) || (section.defaultExpanded ?? true));
   };
   const sectionExpansionKey = sections
     .map((section, index) => (isSectionExpanded(section, index) ? "1" : "0"))
@@ -161,7 +243,8 @@ export function WorkspaceSidebar<Id extends string>({
       const item = active.getBoundingClientRect();
       const top = item.top - box.top;
       const bottom = item.bottom - box.top;
-      const inset = el === nav.current ? 0 : 24;
+      const inset = el === nav.current ? 0 : Math.min(32, el.clientHeight * .15);
+      if (bottom <= el.clientHeight - inset && el.scrollTop < 8) return;
       if (top < inset) el.scrollTop += top - inset;
       else if (bottom > el.clientHeight - inset)
         el.scrollTop += bottom - (el.clientHeight - inset);
@@ -182,10 +265,8 @@ export function WorkspaceSidebar<Id extends string>({
       button
     );
 
-  function button(item: WorkspaceSidebarItem<Id>, pin = false) {
-    return (
-      <Fragment key={(pin ? "pin:" : "route:") + item.id}>
-        {railTip(item.label,
+  function button(item: WorkspaceSidebarItem<Id>) {
+    const routeButton = railTip(item.label,
           <Action
             aria-label={compact ? item.label : undefined}
             title={item.title}
@@ -196,7 +277,6 @@ export function WorkspaceSidebar<Id extends string>({
             }}
             aria-description={item.description}
             data-view={item.dataView}
-            data-pin={pin || undefined}
             aria-current={current === item.id ? "page" : undefined}
             className={current === item.id ? "nav-btn active" : "nav-btn"}
             onClick={() => onNavigate(item.id)}
@@ -211,15 +291,15 @@ export function WorkspaceSidebar<Id extends string>({
               )}
             </span>
           </Action>
-        )}
-      </Fragment>
-    );
+      );
+    if (!onPin || compact || item.children?.length) return <Fragment key={item.id}>{routeButton}</Fragment>;
+    const saved = !!pinned?.includes(item.id);
+    return <div className="m-branch" key={item.id}>
+      {routeButton}
+      <Pin label={item.label} pinned={saved} onClick={() => onPin(item.id, !saved)} />
+    </div>;
   }
 
-  const shortcuts = [...new Set(pinned)].flatMap(id => {
-    const route = routes.find(entry => entry.item.id === id);
-    return route ? [button({ ...route.item, icon: <Star size={16} /> }, true)] : [];
-  });
   const identityContent = identity && (
     <>
       {identity.mark ?? <BrandMark />}
@@ -255,12 +335,7 @@ export function WorkspaceSidebar<Id extends string>({
         ))}
       {search &&
         railTip(search.label ?? search.title ?? "Search", <SearchTrigger {...search} />)}
-      {shortcuts.length > 0 && (
-        <div role="group" aria-label="Pinned">
-          <div className="nav-section">Pinned</div>
-          {shortcuts}
-        </div>
-      )}
+      {showShortcuts && <WorkspaceShortcuts {...{ label, sections, onNavigate, pinned, onPin, shortcuts, resume, compact }} />}
       {sections.map((section, index) => (
         <Fragment key={section.title || index}>
           {index === directoryStart &&
@@ -342,6 +417,7 @@ export function WorkspaceSidebar<Id extends string>({
                       }
                       title={section.title}
                     >
+                      {section.icon}
                       <span>{section.title}</span>
                       {sectionOpen ? (
                         <ChevronDown size={14} aria-hidden="true" />
@@ -349,7 +425,7 @@ export function WorkspaceSidebar<Id extends string>({
                         <ChevronRight size={14} aria-hidden="true" />
                       )}
                     </CollapsibleTrigger>
-                    <CollapsibleContent>{navItems}</CollapsibleContent>
+                    <CollapsibleContent className="m-section-items">{navItems}</CollapsibleContent>
                   </Collapsible>
                 );
               }

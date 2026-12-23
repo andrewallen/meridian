@@ -1,0 +1,393 @@
+import { useState } from "react";
+import {
+  AllocationBar, BooleanField, Button, ChartGroup, CollapsibleSection, ComparisonChart, DataTable,
+  DiffView, DocumentReader, KeyValueList, MetricBand, Notice, Panel, RangeSlider, RecordPreview,
+  SelectMenu, Status, WaterfallChart, WorkspaceGrid, WorkspacePage, type DataColumn, type DocumentSection,
+} from "@meridian/design-system";
+import type { NorthbankProps } from "./northbank";
+import {
+  cash, invoices, ledger, money, orders, reserve, scenarios, signed, suppliers, sum, termsBill,
+  type Account, type Ledger, type Scenario,
+} from "./northbank-finance-model";
+import { buildBookings, screenings } from "./northbank-data";
+
+type Report = NorthbankProps & { book: Ledger };
+const format = (v: string | number) => money(Number(v));
+const names: Record<string,string> = {
+  overview:"Financial overview", statement:"Income and costs", reconciliation:"Box office reconciliation",
+  commitments:"Commitments", invoices:"Invoices", scenarios:"Scenarios", cash:"Cash forecast",
+  report:"Management report", invoice:"INV-208", order:"PO-104", "lantern-account":"Lantern account",
+};
+function key<T extends {id:string}>(row:T) {return row.id}
+function accountKey(r:Account) {return r.label}
+function route(row:Account) {
+  switch(row.label) {
+    case "Tickets": return "reconciliation";
+    case "Lantern": case "Venues": return "lantern-account";
+    case "Income": case "Surplus": return "overview";
+    case "Production": return "invoice";
+    case "Grants": case "Other sales": case "Sponsorship": return "cash";
+    default:return "commitments";
+  }
+}
+function Amounts({row}: {row:Account}) {
+  return <KeyValueList rows={[
+    ["2026 actual",money(row.previous)],["Budget",money(row.budget)],["Recorded",money(row.recorded)],
+    ["Existing forecast",money(row.existing)],["Selected forecast",money(row.forecast)],
+    ["Surplus impact",signed(row.impact)],
+  ]}/>;
+}
+function Overview({book,go}:Report) {
+  const {income,costs,surplus,move} = book;
+  const low = cash(book.scenario)[1];
+  return <>
+    <MetricBand items={[
+      {label:"Forecast surplus",value:money(surplus.forecast),change:{value:signed(surplus.impact),direction:"down",desirability:"adverse",basis:"to budget"}},
+      {label:"Margin",value:(100*surplus.forecast/income.forecast).toFixed(1)+"%",sub:"10.0% planned"},
+      {label:"Cash low · week 2",value:money(low.closing),sub:"28 May · "+signed(low.headroom)+" to reserve"},
+      {label:"Cash reserve",value:money(reserve),sub:low.headroom<0?"Action needed":"Weekly test met"},
+    ]}/>
+    <Notice quiet tone={low.headroom<0?"review":"ok"} title={low.headroom<0?"Cash falls below reserve":"Check the terms before relying on this balance"}
+      action={<Button emphasis="text" onClick={()=>go("cash")}>Review cash forecast</Button>}>
+      A surplus does not guarantee cash on the payment date. INV-208 changes when cash leaves the account.
+    </Notice>
+    <Panel title="Surplus bridge" tools={<Button emphasis="text" onClick={()=>go("statement")}>Income and costs</Button>}>
+      <ChartGroup heading="What changed against budget?">
+        <WaterfallChart formatVal={money} tableLabel="Forecast surplus movements" steps={[
+          {id:"budget",kind:"anchor",label:"Budget",value:surplus.budget},
+          {id:"sales",kind:"delta",label:"Income",value:income.impact},
+          {id:"base",kind:"delta",label:"Costs",value:costs.budget-costs.existing},
+          {id:"prior",kind:"subtotal",label:"Existing",value:surplus.existing},
+          {id:"change",kind:"delta",label:"Move",value:-move},
+          {id:"forecast",kind:"total",label:"Forecast",value:surplus.forecast},
+        ]} onSelectStep={step=>go(step.id==="change"?"change":"statement")}/>
+      </ChartGroup>
+    </Panel>
+    <WorkspaceGrid>
+      <Panel title="Trading" treatment="ruled">
+        <KeyValueList rows={[["Forecast income",money(income.forecast)],["Forecast cost",money(costs.forecast)],["Prior surplus",money(surplus.previous)]]}/>
+        <Button emphasis="text" onClick={()=>go("report")}>Read management report</Button>
+      </Panel>
+      <Panel title="After the Rain" treatment="ruled">
+        <KeyValueList rows={[["Tickets · 184 × £15","£2,760"],["Direct cost",money(186000+move)],["Contribution before shared costs",money(90000-move)]]}/>
+        <p>The move honours every booking even though it reduces the screening contribution.</p>
+        <Button emphasis="text" onClick={()=>go("change")}>Review Change 02</Button>
+      </Panel>
+    </WorkspaceGrid>
+  </>;
+}
+
+function Statement({book,go}:Report) {
+  const [expanded,toggle]=useState(true);
+  const [prior,compare]=useState(false);
+  const rows = [...book.sales,book.income,book.venues,...book.expenses.slice(expanded ? 0 : 2),book.costs,book.surplus];
+  const columns:DataColumn<Account>[]=[
+    {label:"Account",priority:"identifier",value:accountKey,format:(_,r)=>{
+      if (r===book.venues) return <Button emphasis="text" aria-expanded={expanded} onClick={()=>toggle(!expanded)}>
+        {expanded?"−":"+"} Venues</Button>;
+      const total = r===book.income || r===book.costs || r===book.surplus;
+      return <>{total?<strong>{r.label}</strong>:<RecordPreview action={<Button emphasis="text" data-record-preview>{book.expenses.slice(0,2).some(a=>a===r) ? "↳ "+r.label : r.label}</Button>} record={{
+        id:"ledger-"+r.label, title:r.label,context:"2027 · "+book.scenario,value:money(r.forecast),source:"Edition ledger · 14 May",
+        actions:<Button onClick={()=>go(route(r))}>Open {names[route(r)]}</Button>,
+        details:<Amounts row={r}/>,
+      }}/>}</>;
+    }},
+    {label:"Budget",value:r=>r.budget,numeric:true,format,priority:"primary"},
+    {label:"Recorded",value:r=>r.recorded,numeric:true,format,priority:"secondary"},
+    {label:"Existing",value:r=>r.existing,numeric:true,format,priority:"secondary"},
+    {label:"Forecast",value:r=>r.forecast,numeric:true,format:(_,r)=><strong>{money(r.forecast)}</strong>,priority:"primary"},
+    {label:"Impact",value:r=>r.impact,numeric:true,variance:1200000,format:v=>signed(Number(v)),priority:"primary"},
+  ];
+  if (prior) columns.splice(1,0,{label:"2026",value:r=>r.previous,numeric:true,format,priority:"secondary"});
+  return <Panel title="Edition statement" tools={<BooleanField label="Compare 2026" checked={prior} onChange={compare}/>}>
+    <p>Positive impact improves the surplus. Each bar uses the same ±£12,000 scale. Venue details are included in their parent.</p>
+    <DataTable label="Edition statement in pounds" rows={rows} columns={columns} rowKey={accountKey} sortable={false} searchable={false}/>
+    <div className="m-context-actions">
+      <Button onClick={()=>go("lantern-account")}>Lantern account</Button>
+      <Button emphasis="text" onClick={()=>go("commitments")}>Inspect costs</Button>
+      <Button emphasis="text" onClick={()=>go("reconciliation")}>Compare films</Button>
+    </div>
+  </Panel>;
+}
+function CostSplit({row,provisional}: {row:Account; provisional:boolean}) {
+  return <AllocationBar formatVal={money} items={[
+    {id:"posted",label:"Recorded",value:row.recorded,color:"var(--series-1)"},
+    {id:"orders",label:provisional?"Ordered + proposed":"Ordered",value:row.ordered,color:"var(--series-2)"},
+    {id:"estimate",label:"Estimated",value:row.estimate,color:"var(--series-3)"},
+  ]}/>;
+}
+function Lantern({book,go,festival,page}:Report) {
+  const order = page==="order", row=book.expenses[0];
+  return <>
+    <MetricBand items={[
+      {label:order?"Order value":"Forecast",value:money(row.forecast-(order?row.estimate:0)),sub:order?"Excludes remaining estimates":"Lantern · venue hire"},
+      {label:"Room block",value:"+£6,000",sub:"Above £18,000 budget"},
+      {label:"Change 02",value:signed(book.move),sub:festival.approved?"Approved · one commitment":"Proposal · no posting"},
+    ]}/>
+    <Panel title={order?"PO-104 · Venue hire":"Account allocation"} tools={<Button onClick={()=>go(order?"lantern-account":"order")}>{order?"Lantern account":"Open PO-104"}</Button>}>
+      {!order && <CostSplit row={row} provisional={!!book.move&&!festival.approved}/>}
+      <KeyValueList rows={[
+        ["Recorded invoices",money(row.recorded)],["Open order balance",money(row.ordered)],
+        ...(!order?[{key:"Remaining estimate",value:money(row.estimate)}]:[]),
+        ["Agreement",<Button emphasis="text" onClick={()=>go("agreement")}>Revision 3 · clause 4.2</Button>],
+        ["Screening",<Button emphasis="text" onClick={()=>go("screening")}>After the Rain</Button>],
+      ]}/>
+      <p>The extra projection requirement needs separate evidence. The hold alone adds no expense.</p>
+      <div className="m-context-actions"><Button onClick={()=>go("change")}>Review Change 02</Button>
+        <Button emphasis="text" onClick={()=>go("hold")}>Inspect H-17</Button>
+        <Button emphasis="text" onClick={()=>go("invoices")}>Invoices</Button>
+      </div>
+    </Panel>
+    <Panel title="Supply evidence" treatment="ruled">
+      <p>Follow the service and timing decisions separately. Production invoice INV-208 spans two order lines.</p>
+      <Button emphasis="text" onClick={()=>go("invoice")}>View INV-208</Button>
+    </Panel>
+  </>;
+}
+function Cash({book,go,festival}:Report) {
+  const [week,choose]=useState(1);
+  const rows=cash(book.scenario), selected=rows[week], existing=cash("Existing");
+  const [missing,hideDate]=useState(false);
+  const low=rows[1];
+  const short=low.headroom<0;
+  return <>
+    <MetricBand items={[
+      {label:"Week 2 close",value:missing?"Unknown":money(low.closing),sub:"28 May"},
+      {label:short?"Reserve shortfall":"Headroom",value:missing?"Unknown":money(Math.abs(low.headroom)),valTone:short?"warn":"ok"},
+      {label:"Week 4 close",value:missing?"Unknown":money(rows[3].closing),sub:"11 June"},
+    ]}/>
+    <Panel title="Weekly cash" tools={<BooleanField label="Missing receipt date" checked={missing} onChange={hideDate}/>}>
+      {missing ? <Notice tone="review" title="Timing unknown">A £10,000 sponsorship receipt has no payment date. Week 1 is unaffected. Later balances are withheld.</Notice> :
+      <ChartGroup heading="Will week-end cash meet the £15,000 reserve?">
+        <ComparisonChart aLabel="Existing" bLabel={book.scenario==="Existing"?"Selected baseline":book.scenario}
+          reference={{label:"Reserve",value:reserve}} categoryLabel="Week" height={210}
+          data={rows.map((w,i)=>({label:w.label,a:existing[i].closing,b:w.closing}))}
+          formatVal={money} onSelect={point=>choose(rows.findIndex(w=>w.label===point.label))}/>
+      </ChartGroup>}
+      <p>Opening balance £76,000. Weekly closing balances do not guarantee daily liquidity.</p>
+      <DataTable label="Weekly cash flows" rows={rows} rowKey={w=>w.label} selectedKey={selected.label}
+        sortable={false} searchable={false} columns={[
+          {label:"Period",value:w=>w.label,priority:"identifier",format:(_,w)=><Button emphasis="text" onClick={()=>choose(w.index)} aria-pressed={week===w.index}>{w.label}</Button>},
+          {label:"Date",value:w=>w.date,priority:"primary"},
+          {label:"Receipts",value:w=>missing && w.index>0?null:w.receipts,numeric:true,format,priority:"primary"},
+          {label:"Payments",value:w=>-w.payments,numeric:true,format,priority:"primary"},
+          {label:"Closing",value:w=>missing && w.index>0?null:w.closing,numeric:true,format,priority:"primary"},
+          {label:"To reserve",value:w=>missing && w.index>0?null:w.headroom,numeric:true,format:v=>signed(Number(v)),priority:"primary"},
+        ]}/>
+    </Panel>
+    <Panel title={selected.label+" · "+selected.date} treatment="ruled" tools={<Button onClick={()=>go("invoice")}>Inspect INV-208</Button>}>
+      <KeyValueList rows={[
+        ["Opening",missing && week>1?"Unknown":money(selected.opening)],
+        ["Receipts",missing && week>0?"Unknown":money(selected.receipts)],
+        ["Sponsorship",missing && week>0?"Date missing":money(selected.sponsor)],
+        ["Other payments",money(-selected.payments+selected.invoice+selected.change)],
+        ["INV-208",money(-selected.invoice)],["Change 02",money(-selected.change)],
+        ["Closing",missing && week>0?"Unknown":money(selected.closing)],
+      ]}/>
+      <p>{festival.terms?"Revised terms agreed.":"Revised terms need supplier agreement."} Deferring £6,000 until 4 June changes the week 2 cash test without changing the surplus.</p>
+      <Button emphasis="text" onClick={()=>go("scenarios")}>Compare assumptions</Button>
+    </Panel>
+  </>;
+}
+
+function Reconciliation({book,go}:Report) {
+  const [bookings] = useState(buildBookings);
+  const gross=sum(bookings,b=>b.amount)*100;
+  const refunds=sum(bookings.filter(b=>b.refunded),b=>b.amount)*100;
+  const due=sum(bookings.filter(b=>b.batch==="B-14"),b=>b.amount)*100;
+  const booked=gross-refunds;
+  const films=screenings.filter(s=>!s.cancelled).map(s=>({...s, amount:s.tickets*s.price*100}));
+  return <>
+    <MetricBand items={[
+      {label:"Gross",value:money(gross),sub:"All tickets"},
+      {label:"Refunds",value:money(-refunds),sub:"R-04"},
+      {label:"Net booked",value:money(booked),sub:money(book.sales[0].forecast-booked)+" to forecast"},
+      {label:"Settled",value:money(booked-due),sub:"Bank receipts"},
+    ]}/>
+    <Notice title={"Batch B-14 · "+money(due)+" outstanding"} tone="review"
+      action={<Button onClick={()=>go("batch")}>Find B-0001</Button>}>
+      The bank has yet to settle B-14. Trace the first ticket for After the Rain, £15, before chasing a mismatch.
+    </Notice>
+    <Panel title="Ticket income by screening" tools={<Button emphasis="text" onClick={()=>go("refunds")}>Review R-04</Button>}>
+      <DataTable advanced pageSize={10} label="Net ticket income" rows={films} rowKey={key} columns={[
+        {label:"Film",value:r=>r.film.name,priority:"identifier",format:(_,r)=><RecordPreview record={{
+          id:r.id,title:r.film.name,value:money(r.amount),context:r.date+" · "+r.time,
+          details:<p>{r.tickets} tickets at £{r.price} each, net of refunds.</p>,
+          actions:<Button onClick={()=>go(r.id==="S-106"?"screening":"schedule")}>View schedule</Button>,
+        }}/>},
+        {label:"Date",value:r=>r.date,priority:"secondary"},
+        {label:"Tickets",value:r=>r.tickets,priority:"primary",numeric:true,sum:true},
+        {label:"Price",value:r=>r.price*100,priority:"secondary",numeric:true,format},
+        {label:"Net",value:r=>r.amount,priority:"primary",numeric:true,format,sum:true,aggregateFormat:money},
+      ]}/>
+    </Panel>
+  </>;
+}
+
+function Commitments({book,festival,go}:Report) {
+  const bySupplier = suppliers.map(name=>{
+    const lines=orders.filter(o=>o.supplier===name);
+    return {name,posted:sum(lines,l=>l.posted),ordered:sum(lines,l=>l.outstanding)+(name==="Lantern"?book.move:0)};
+  }).filter(r=>r.ordered).sort((a,b)=>b.ordered-a.ordered);
+  return <>
+    <Panel title={money(book.costs.forecast)+" forecast costs"} tools={<Button emphasis="text" onClick={()=>go("order")}>PO-104 · Venue hire</Button>}>
+      <CostSplit row={book.costs} provisional={!!book.move&&!festival.approved}/>
+      <p>When an invoice posts, its allocation moves from open orders to recorded activity. Quotes and holds have no posting.</p>
+      <DataTable sortable={false} searchable={false} label="Cost allocations" rowKey={accountKey}
+        rows={[book.venues,...book.expenses.slice(2),book.costs]} columns={[
+          {label:"Cost centre",value:accountKey,priority:"identifier",format:(_,r)=><Button emphasis="text" onClick={()=>go(r===book.venues?"lantern-account":r===book.costs?"statement":"orders")}>{r.label}</Button>},
+          {label:"Recorded",value:r=>r.recorded,numeric:true,format,priority:"primary"},
+          {label:"Ordered",value:r=>r.ordered,numeric:true,format,priority:"primary"},
+          {label:"Estimated",value:r=>r.estimate,numeric:true,format,priority:"primary"},
+          {label:"Forecast",value:r=>r.forecast,numeric:true,format,priority:"primary"},
+        ]}/>
+    </Panel>
+    <Panel title="Supplier concentration" tools={<Button emphasis="text" onClick={()=>go("suppliers")}>Suppliers</Button>}>
+      <DataTable label="Open order exposure" rows={bySupplier} rowKey={r=>r.name} pageSize={8} columns={[
+        {label:"Supplier",value:r=>r.name,priority:"identifier"},
+        {label:"Recorded",value:r=>r.posted,numeric:true,format,priority:"primary"},
+        {label:"Ordered",value:r=>r.ordered,numeric:true,format,priority:"primary"},
+        {label:"Share of orders",value:r=>100*r.ordered/book.costs.ordered,numeric:true,format:v=>Number(v).toFixed(1)+"%",priority:"primary"},
+      ]}/>
+    </Panel>
+  </>;
+}
+function Invoices({festival,go}:Report) {
+  const [openOnly,showOpen] = useState(true);
+  const paid = sum(invoices,r=>r.paid);
+  const balance = sum(invoices,r=>r.balance);
+  return <>
+    <MetricBand items={[
+      {label:"Recorded",value:money(paid+balance),sub:invoices.length+" invoices"},
+      {label:"Paid",value:money(paid),sub:"Payments posted"},
+      {label:"Outstanding",value:money(balance),sub:"None overdue"},
+    ]}/>
+    <Panel title="Invoice register" tools={<BooleanField label="Outstanding only" checked={openOnly} onChange={showOpen}/>}>
+      <DataTable label="Recorded invoices" pageSize={10} rows={invoices.filter(r=>!openOnly||r.balance>0)}
+        filterKey={String(openOnly)} totalRows={invoices.length} onClearFilters={()=>showOpen(false)} rowKey={key} columns={[
+          {label:"Invoice",value:key,priority:"identifier",format:(_,r)=><RecordPreview record={{
+            id:r.id,title:r.id,value:money(r.amount),context:r.category+" · "+(r.balance?"Approved":"Settled"),
+            summary:r.payment+" · "+money(r.paid)+" paid",
+            actions:<Button onClick={()=>go(r===termsBill?"invoice":r.account===0?"order":"orders")}>{r===termsBill?"View INV-208":"Trace order"}</Button>,
+            details:<KeyValueList rows={r.lines.map(l=>({key:l.order,value:money(l.amount)}))}/>,
+          }}/>},
+          {label:"Account",value:r=>r.category,priority:"secondary"},
+          {label:"Due",value:r=>r===termsBill&&festival.terms?"4 Jun":r.due,priority:"primary",compare:(a,b)=>Date.parse(a+" 2027")-Date.parse(b+" 2027")},
+          {label:"Status",value:r=>!r.balance?"Paid":r.paid?"Partial":"Approved",priority:"primary"},
+          {label:"Total",value:r=>r.amount,numeric:true,format,priority:"secondary"},
+          {label:"Unpaid",value:r=>r.balance,numeric:true,format,priority:"primary"},
+        ]}/>
+    </Panel>
+  </>;
+}
+function Invoice({go,festival,setFestival}:Report) {
+  return <>
+    <Panel title="Kite Projection" tools={<Status tone={festival.terms?"ok":"review"}>{festival.terms?"New terms agreed":"Agreement required"}</Status>}>
+      <MetricBand items={[
+        {label:"Outstanding",value:money(termsBill.balance),sub:"Approved · production"},
+        {label:"Due",value:festival.terms?"4 Jun":"28 May",sub:"Original terms · 28 May"},
+        {label:"Paid",value:money(termsBill.paid),sub:"No settlement recorded"},
+      ]}/>
+      <KeyValueList rows={termsBill.lines.map(l=>({key:l.order,value:money(l.amount)}))}/>
+      <p>Two order lines share this invoice. The balance enters cash once. Moving the payment by seven days releases £6,000 in week 2.</p>
+      <div className="m-context-actions">
+        <Button emphasis="primary" disabled={festival.terms} onClick={()=>setFestival(f=>({...f,terms:true,scenario:"New terms"}))}>
+          {festival.terms?"Terms recorded":"Agree new terms"}
+        </Button>
+        <Button emphasis="secondary" onClick={()=>go("change")}>Change 02</Button>
+        <Button emphasis="text" onClick={()=>go("cash")}>View cash forecast</Button>
+      </div>
+    </Panel>
+    <Panel title="Payment evidence" treatment="ruled">
+      <p>Supplier request dated 14 May 2027. Agreement records a session-only confirmation. No payment will be made.</p>
+      <DiffView originalLabel="Supplier invoice" revisedLabel="Proposed terms" original="INV-208 · £6,000 due 28 May 2027" revised="INV-208 · £6,000 due 4 June 2027"/>
+    </Panel>
+  </>;
+}
+function Scenarios({go,book,setFestival,festival}:Report) {
+  const [price,update]=useState(15);
+  const [seats,sell]=useState(184);
+  const [refunds,repay]=useState(0);
+  const contribution=(seats-refunds)*price*100-186000-book.move;
+  const reset=()=>{
+    update(15);sell(184);repay(0);
+    setFestival(f=>({...f,scenario:f.approved?"New terms":"Existing"}));
+  };
+  return <>
+    <Panel title="What changes the cash low?" tools={<Button emphasis="text" onClick={reset}>Reset scenario</Button>}>
+      <DataTable label="Four weekly closing balances" sortable={false} searchable={false}
+        rows={scenarios} selectedKey={book.scenario} rowKey={s=>s} columns={[
+          {label:"Scenario",value:s=>s,priority:"identifier",format:(_,s)=><Button emphasis="text" aria-pressed={s===book.scenario}
+            onClick={()=>setFestival(f=>({...f,scenario:s}))}>{s}</Button>},
+          ...[0,1,2,3].map(i=>({label:"Week "+(i+1),value:(s:Scenario)=>cash(s)[i].closing,numeric:true,format,priority:"primary" as const})),
+        ]}/>
+      <p>New terms move INV-208 from week 2 to week 3. Late receipt also delays £10,000 sponsorship from week 2 to week 4.</p>
+      <Button emphasis="text" onClick={()=>go("cash")}>Review weekly flows</Button>
+    </Panel>
+    <Panel title="After the Rain · sensitivity" treatment="ruled">
+      <p>Preview one screening independently. This calculation changes neither bookings nor the edition ledger. {festival.approved?"The approved change remains in force.":""}</p>
+      <WorkspaceGrid>
+        <div>
+          <p>Ticket price · £{price}</p><RangeSlider label="Ticket price" min={10} max={25} value={price} onValueChange={update}/>
+          <p>Tickets · {seats}</p><RangeSlider label="Tickets" min={100} max={220} value={seats} onValueChange={sell}/>
+          <p>Refunds · {refunds}</p><RangeSlider label="Refunds" min={0} max={50} value={refunds} onValueChange={repay}/>
+        </div>
+        <KeyValueList rows={[
+          ["Net receipts",money((seats-refunds)*price*100)],["Direct cost",money(186000+book.move)],
+          ["Contribution",money(contribution)],["Change from original",signed(contribution-90000)],
+          ["Venue capacity",seats-refunds>(book.move?220:160)?"Above capacity":"Within capacity"],
+        ]}/>
+      </WorkspaceGrid>
+    </Panel>
+  </>;
+}
+
+export const reportSections = [
+  "1 Summary","2 Ticket income","3 Venue costs","4 Cash and reserves","4.1 Payment timing",
+  "5 Supplier exposure","6 Scenarios","7 Decisions","8 Sources",
+].map((title,i)=>({title,id:"report-"+i}));
+function Management({book,go,festival}:Report) {
+  const weeks = cash(book.scenario);
+  const description = [
+    "**2027 edition · Revision 2 · "+book.scenario+" · 14 May at 10:10**\n\nForecast surplus is **"+money(book.surplus.forecast)+"**, "+signed(book.surplus.impact)+" against budget. Costs include only one allocation per order line. Check supplier readiness alongside the cash test.\n\n[Income and costs](statement)",
+    "£150,000 gross less £6,000 refunds gives £144,000 booked. One batch worth £12,000 awaits settlement. Ticket income needs £46,000 more to reach forecast.\n\n[Reconcile ticket income](reconciliation)",
+    "Lantern accounts for **"+money(book.expenses[0].forecast)+"** of "+money(book.venues.forecast)+" venue costs. The original £18,000 budget excludes the £6,000 room block. Change 02 adds £1,200 in move scenarios.\n\n[Check the order](order)",
+    "Weekly test against £15,000. Week-end balances cannot establish daily liquidity.\n\n| Closing date | Balance | To reserve |\n|---|---:|---:|\n"+
+      weeks.map(w=>"| "+w.date+" | "+money(w.closing)+" | "+signed(w.headroom)+" |").join("\n"),
+    "The low point is **"+money(weeks[1].closing)+"**. Revised terms move the entire £6,000 invoice to 4 June. "+(festival.terms?"Supplier agreement has been recorded.":"The change remains subject to supplier agreement.")+"\n\n[Inspect INV-208](invoice) · [Weekly cash forecast](cash)",
+    "Kite Projection and Beam Works both depend on L17. The hold covers After the Rain only. The independent candidate needs delivery evidence and could only be ready at 20:30.\n\n[Explore dependencies](dependencies)",
+    "The late receipt stress case delays sponsorship by two weeks on top of the invoice extension. It reduces week two cash to £6,800. Revised terms alone give £16,800. Both scenarios close on £72,800.\n\n[Compare assumptions](scenarios)",
+    "Venue move · "+(festival.approved?"approved":"awaiting review")+". Review capacity, access, separate equipment and authority before relying on this scenario.\n\n[Open Change 02](change)",
+    "Edition ledger through 14 May 2027. All amounts in pounds. Financial projections assume remaining receivables and costs settle within four weeks.\n\n- [Lantern hire · revision 3](agreement)\n- [Hold H-17](hold)\n- [Order PO-104](order)\n- [Production invoice INV-208](invoice)",
+  ];
+  const sections:DocumentSection[]=reportSections.map((s,i)=>({...s,markdown:description[i],level:i===4?3:2}));
+  return <>
+    <DocumentReader label="Festival management report" sections={sections}
+      resolveLink={path=>["statement","reconciliation","order","invoice","cash","dependencies","scenarios","change","agreement","hold"].includes(path)?{kind:"source",path}:null}
+      onReveal={go}/>
+    <CollapsibleSection summary="Compare revisions">
+      <DiffView originalLabel="Revision 1 · budget" revisedLabel={"Revision 2 · "+book.scenario}
+        original="Income £360,000\nCosts £324,000\nSurplus £36,000"
+        revised={"Income "+money(book.income.forecast)+"\nCosts "+money(book.costs.forecast)+"\nSurplus "+money(book.surplus.forecast)}/>
+    </CollapsibleSection>
+  </>;
+}
+
+const pages:Record<string,(props:Report)=>React.JSX.Element> = {
+  overview:Overview, statement:Statement, reconciliation:Reconciliation,
+  commitments:Commitments, invoices:Invoices, cash:Cash, scenarios:Scenarios, report:Management,
+  order:Lantern, invoice:Invoice, "lantern-account":Lantern,
+};
+export function Finance(props: NorthbankProps) {
+  const {page,festival,setFestival}=props;
+  const Page=pages[page];
+  const book=ledger(festival.scenario);
+  return <WorkspacePage title={names[page]} width="wide" scope={"2027 edition · 14 May · GBP · "+book.scenario}
+    actions={<>
+      {page==="report" && <Button emphasis="text" onClick={()=>window.print()}>Print report</Button>}
+      <SelectMenu label="Financial scenario" options={scenarios} value={book.scenario}
+        onValueChange={value=>setFestival(f=>({...f,scenario:value as Scenario}))}/>
+    </>}>
+    <Page {...props} book={book}/>
+  </WorkspacePage>;
+}

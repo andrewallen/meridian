@@ -1,25 +1,25 @@
-# Building an application with Meridian 4.0.0
+# Building an application with Meridian 4.1.0
 
-Use this guide with the [4.0.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.0.0). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
+Use this guide with the [4.1.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.0). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
 
 **Already using Meridian?** Follow the [3.x migration guide](MIGRATION.md) in a separate candidate. The generator below is for an empty project.
 
 ## Start a page
 
-Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.0.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/Meridian-Source-4.0.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.0.0/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
+Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.1.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Meridian-Source-4.1.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
 
 In that directory, run the following on macOS or Linux. The checksum must report **OK** before extraction. On systems without `shasum`, use `sha256sum -c -` instead.
 
 ```sh
-grep '  Meridian-Source-4\.0\.0\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
+grep '  Meridian-Source-4\.1\.0\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
 mkdir meridian &&
-tar -xzf Meridian-Source-4.0.0.tar.gz -C meridian &&
+tar -xzf Meridian-Source-4.1.0.tar.gz -C meridian &&
 node meridian/tools/start.mjs &&
 npm install &&
 npm run build
 ```
 
-On Windows, run `Get-FileHash .\Meridian-Source-4.0.0.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
+On Windows, run `Get-FileHash .\Meridian-Source-4.1.0.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
 
 Open `dist/index.html` offline or use `npm run dev` during development. Installation needs npm packages or an approved cache. Keep `.npmrc`, the reviewed `meridian/` directory, the generated project files and `package-lock.json`. Run `npm ci` from the project root on later clean installs. The private local package uses `file:./meridian`. There is no separate npm registry release of Meridian.
 
@@ -104,6 +104,14 @@ Use the generated Notebook as the complete example. Choose stable IDs for author
 
 For a small app, `usePageHistory(names, start)` returns `current`, `open`, `back`, `page`, `inHistory` and `reset`. Pass `back` to RecordWorkspace and spread `page(id)` into each WorkspacePage. Keep a register mounted to retain query, filters, sort and pagination. Pass the opener from `RecordPreview.onSelect` to `open(id, opener)`. Use `inHistory(id)` for a stateful document or form while a return is possible. Remount per record key. Reset on a scope change and unmount protected content when hiding figures. Hidden pages alone do not protect data. An existing router can own the same contract.
 
+### Adding more levels
+
+Use one authorised destination list. In `RecordWorkspace`, pass `areas` only if independent application contexts share the same shell. Its current ID, labelled items and onChange describe the switcher. Use titled `sidebar.sections` for expandable groups. A leaf goes directly to a page. Give each group an icon. `sidebar.pinned` holds IDs, `onPin` accepts an ID and boolean, and `shortcuts` provides names and contexts for permitted extra targets such as saved views. Keep `resume` in the current session. An action that opens a record should name its parent and call the same host callback from the tree, search and shortcut.
+
+The current page owns the highlighted sidebar row. Pass the full `path` as an ordered list of labels, adding `onSelect` to ancestors. Pass `contents` as labelled section actions with one current item. Keep the previous visit in `back`. Use the simple in-memory `usePageHistory` in Notebook or connect the same callbacks to your existing router. The shell never takes ownership of the browser history. Use safe page URLs and keep any permitted transient selection, query, sort, opener and reading position in memory. Invalidate them on masking and access changes.
+
+For a statement, use a numeric `DataTable` column with a signed numeric value, a formatter and a positive `variance` in the same units. It sets a minimum symmetric extent. Choose a common extent for comparable groups and keep exact values. For complex relationships, pass `network` to `RelationshipDiagram` with a label, nodes (id, label, detail and column 0, 1 or 2), links (id, from, to, label and optional provisional), plus selectedId and onSelect on the component. Group large networks before rendering. Supply a register and source links. Derive edges, access rules and any exposure totals in your own application.
+
 ### A register that adapts
 
 Start from `src/page.tsx`. A stable `rowKey` identifies each permitted record. Name one column with `priority: "identifier"`. Assign `primary` to decision fields such as status and due date, `secondary` to region, and leave supporting detail at its default. Use a `RecordPreview` for the identifying value. Supply `summary`, `details` and explicit `actions` for the preview. Keep a route to complete evidence. Leave priorities off a comparison table that requires all columns together.
@@ -112,7 +120,7 @@ Use `pageSize={10}` where paging helps. Set `defaultSort` to a column ID matchin
 
 ### Find a pattern in Studio
 
-Open the [working register](https://andrewallen.github.io/meridian/#station-returns), [survey](https://andrewallen.github.io/meridian/#example), [funding analysis](https://andrewallen.github.io/meridian/#finance) or [workspace catalogue entry](https://andrewallen.github.io/meridian/#workspace). Find the closest question. Expand **Defaults and usage**, switch between **Default** and **Recommended**, then choose **Copy TSX**. The snippet replaces the whole `src/main.tsx` in a spare starter. Run `npm run build`, open the result and choose **Show figures**. Bring just the pattern you need into your existing shell.
+Open the [working register](https://andrewallen.github.io/meridian/#northbank/schedule), [festival briefing](https://andrewallen.github.io/meridian/#northbank/today), [cash forecast](https://andrewallen.github.io/meridian/#northbank/cash) or [workspace catalogue entry](https://andrewallen.github.io/meridian/#workspace). Find the closest question. Expand **Defaults and usage**, switch between **Default** and **Recommended**, then choose **Copy TSX**. The snippet replaces the whole `src/main.tsx` in a spare starter. Run `npm run build`, open the result and choose **Show figures**. Bring just the pattern you need into your existing shell.
 
 ## Choose an interaction
 
@@ -120,17 +128,17 @@ Start with the decision, relevant records, unit, period, uncertainty and disclos
 
 | Question | Default composition and when to vary it | Studio |
 |---|---|---|
-| Where do things stand? | Ruled `MetricBand` in the page summary, exceptions in `Notice`, facts in `KeyValueList`. Omit metrics for a purely descriptive task. | Example → Survey summary |
-| What changed over time? | `ChartGroup` and analytical `Trend` with a line (`fill={false}`), interval labels and a value table. Use area shading to emphasise magnitude. Use `fixed` for a fixed period. | Example → Monthly samples |
-| How do groups compare? | Grouped `ComparisonChart` then the supporting register. Stack additive quantities or use percentages for shares. | Sample analysis |
-| How close are we to plan? | `TargetBar` for a single actual and target. Include forecast only when available. Use comparison bars across groups. | Laboratory review |
-| What explains a change? | `WaterfallChart` for known movements between totals with a reconciliation table. Use `Chart` movement for linked exploration. | Observatory funding |
-| How is a total distributed? | `AllocationBar` and a labelled breakdown. Use composition drill-down for a hierarchy. | Sample analysis and Observatory funding |
-| Which records need attention? | `ProgressSummary` and `DataTable` with an identifying `RecordPreview`. Choose priority fields. Use `pageSize` for paging and `advanced` for column tools. | Station returns |
-| What did the source say? | `DocumentReader` with stable section IDs, details and scoped links for a long report. Use `DocumentView` for short Markdown and `DiffView` for revisions. | Station returns → Brook → Field note |
-| How are entities connected? | Start with a list. Use `RelationshipDiagram` for direct relationships or `SankeyDiagram` for measured flows. Keep the table or narrow list. | Monitoring stations and Laboratory review |
-| Can I rely on this information? | `Status` with words, `KeyValueList` for source and date, `Notice` for limitations. Use `Matrix` for coverage by period. | Data quality and Monitoring coverage |
-| How do I edit a record? | `FormField` and appropriate choice controls grouped by topic. Keep errors beside fields and a single primary Save action beside Discard. Use `notify` for transient confirmation. | Survey configuration → Prepare a handover |
+| Where do things stand? | Ruled `MetricBand` in the page summary, exceptions in `Notice`, facts in `KeyValueList`. Omit metrics for a purely descriptive task. | Today → Briefing |
+| What changed over time? | `ChartGroup` and analytical `Trend` with a line (`fill={false}`), interval labels and a value table. Use area shading to emphasise magnitude. Use `fixed` for a fixed period. | Catalogue → Charts → Line and area chart |
+| How do groups compare? | Grouped `ComparisonChart` then the supporting register. Stack additive quantities or use percentages for shares. | Catalogue → Charts → Bar chart |
+| How close are we to plan? | `TargetBar` for a single actual and target. Include forecast only when available. Use comparison bars across groups. | Catalogue → Charts → Target bar |
+| What explains a change? | `WaterfallChart` for known movements between totals with a reconciliation table. Use `Chart` movement for linked exploration. | Finance → Financial overview |
+| How is a total distributed? | `AllocationBar` and a labelled breakdown. Use composition drill-down for a hierarchy. | Finance → Income and costs → Lantern |
+| Which records need attention? | `ProgressSummary` and `DataTable` with an identifying `RecordPreview`. Choose priority fields. Use `pageSize` for paging and `advanced` for column tools. | Programme → Schedule |
+| What did the source say? | `DocumentReader` with stable section IDs, details and scoped links for a long report. Use `DocumentView` for short Markdown and `DiffView` for revisions. | Documents → Agreements → Lantern hire |
+| How are entities connected? | Start with a list. Use `RelationshipDiagram` for direct relationships or `SankeyDiagram` for measured flows. Keep the table or narrow list. | Supply chain → Dependencies |
+| Can I rely on this information? | `Status` with words, `KeyValueList` for source and date, `Notice` for limitations. Use `Matrix` for coverage by period. | Catalogue → Charts → Matrix |
+| How do I edit a record? | `FormField` and appropriate choice controls grouped by topic. Keep errors beside fields and a single primary Save action beside Discard. Use `notify` for transient confirmation. | Programme → Changes → Change 02 |
 | How do I configure the application? | `WorkspaceSettings` inside the workspace. Disable optional idle choices when the application enforces a fixed timeout. | Settings in the sidebar |
 
 Keep a register first for operational work. Use Overview to summarise change and exceptions. Keep a period or filter on the section it affects. Use `LinkedViews` and stable keys when a selection should follow the reader across views. Keep search, sorting, position and focus on return. Clear a filtered-out selection with `onFilteredKeys`. For a missing input use a gap and explicit explanation, for partial evidence show the limitation before the conclusion. Use `Feedback` for loading, empty, restricted or failed views with a permitted recovery action. Keep no matches distinct from no records.

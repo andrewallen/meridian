@@ -411,9 +411,13 @@ export function DiffView({
 }: DiffViewProps) {
   const concealed = useConcealed(concealedProp);
   const [mode, setMode] = useState<"unified" | "changes">(initialMode);
-  useEffect(() => {
+  // An Activity reconnection re-runs effects. Only an actual change of
+  // caller preference should replace the reader's current comparison.
+  const [previousMode, rememberMode] = useState(initialMode);
+  if (previousMode !== initialMode) {
+    rememberMode(initialMode);
     setMode(initialMode);
-  }, [initialMode]);
+  }
 
   const canCompare = suppliedLines === undefined && original !== undefined && revised !== undefined;
 

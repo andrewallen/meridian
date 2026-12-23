@@ -1,6 +1,6 @@
 # Meridian design contract
 
-Meridian 4.0 uses one application shell and a small set of page compositions. Start with the decision the reader has to make. Show the period, unit, coverage and uncertainty needed to make it. Give each important conclusion a route to its supporting evidence. The [portable guide](PORTABLE.md) supplies the starting project. The [review guide](REVIEW.md) turns this contract into checks in Studio and in an independent build.
+Meridian 4.1 uses one application shell and a small set of page compositions. Start with the decision the reader has to make. Show the period, unit, coverage and uncertainty needed to make it. Give each important conclusion a route to its supporting evidence. The [portable guide](PORTABLE.md) supplies the starting project. The [review guide](REVIEW.md) turns this contract into checks in Studio and in an independent build.
 
 ## Ownership
 
@@ -75,6 +75,14 @@ On desktop, start with a 240px labelled sidebar. Collapse to a 60px rail with la
 
 Preserve scroll per destination. Re-selecting the current page returns to its top. An explicit anchor takes priority over a remembered position. Use Back to return to the previous authorised result, with its query, filters, sort, page, selection, scroll and opener. Use Escape to dismiss the top layer and restore focus. Help can temporarily replace inspection. Return to inspection only if the selection is still valid. Keep recent destinations in the session. Never persist a private search, revealed value or record history.
 
+### Areas, visits and local contents
+
+Use the area switcher only for genuinely different contexts such as Catalogue and Northbank Festival. A saved shortcut aliases a permitted destination and names its parent. Resume represents recent visits in this session. Groups expand. Leaves navigate directly. A selected record has an owning page, even when opened through a link in another area. On a narrow screen make the full path and the current section available from Current location. Keep focus visible and restore it to the invoking control after Escape.
+
+Use named Back for the previous visit, a breadcrumb for an ancestor and contents for a local section. Keep the host router in charge. Only an explicit navigation should create a visit. Distinguish separate records on the same page. Direct entry needs a safe parent. Restore permitted filters, selection, reading position and focus after browser navigation or a change of area. Revalidate before restoring. A temporary drawer or inspector must leave saved preferences intact.
+
+Give long Help sections their natural height. Keep Close reachable over a single scrolling body. Replace the current inspector temporarily and restore only a still-authorised selection. Test enlarged text in portrait and short landscape.
+
 ## Registers and record inspection
 
 Keep the period summary separate from the matching count. A known total allows a labelled proportion. Withhold a misleading overall total when coverage is incomplete. Identify each record with a stable domain key. Mark one field as the identifier, keep decision fields primary and give remaining fields an explicit priority. At split width move secondary evidence into local disclosure. On a phone use a labelled task list, filters and sort control. A comparison that genuinely needs columns can scroll inside the table. Keep exact values and displaced fields reachable.
@@ -115,7 +123,7 @@ Use the public chart patterns first. For a new analytical need, consult `analyti
 
 ## Production foundation
 
-Studio is the only interactive reference. Its catalogue and integrated Moonlight Pier application use fictional inputs. The portable source excludes gallery CSS and Studio. Generated Notebook projects belong to their consumer. No shared running service or automatic update is required. A separate adoption decision, verified snapshot, comparison and rollback route belong to each deployment.
+Studio is the only interactive reference. Its catalogue and integrated Northbank Festival application use fictional inputs. The portable source excludes gallery CSS and Studio. Generated Notebook projects belong to their consumer. No shared running service or automatic update is required. A separate adoption decision, verified snapshot, comparison and rollback route belong to each deployment.
 
 Base Nova (`base-nova`) is the production foundation. Preserve provenance in `src/ui/provenance.json`. Reuse a Meridian pattern, then consider a thin wrapper around a stock component or configuration of an existing engine. Reserve custom interaction or SVG code for requirements with a rationale in `src/foundation.tsx`. Keep engine updates separate from template refreshes. See [foundation evaluation](EVALUATION.md).
 

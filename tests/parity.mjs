@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { openBrowser } from "./browser.mjs";
 
-const studio = new URL("../dist/index.html#station-returns", import.meta.url).href;
+const studio = new URL("../dist/compat/apps/studio/dist/index.html#station-returns", import.meta.url).href;
 
 async function register(page, url, key, density) {
   await page.addInitScript(({ key, density }) => {

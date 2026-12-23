@@ -10,7 +10,7 @@ try {
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto(new URL("../dist/index.html#example", import.meta.url).href);
+  await page.goto(new URL("../dist/compat/apps/studio/dist/index.html#example", import.meta.url).href);
   const line = page.locator("#samples"), bars = page.locator("#analysis"),
     returns = page.locator("#returns"), register = page.locator("#register");
   const marks = async () => ({
@@ -105,7 +105,7 @@ try {
 
   // The catalogue entry shows all three views without scrolling.
   const entry = async (view) => {
-    await view.goto(new URL("../dist/index.html", import.meta.url).href);
+    await view.goto(new URL("../dist/compat/apps/studio/dist/index.html", import.meta.url).href);
     await view.getByRole("button", { name: "Search", exact: true }).first().click();
     await view.locator("dialog input").fill("linked views");
     await view.keyboard.press("Enter");

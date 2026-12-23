@@ -152,7 +152,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     const file = process.argv[2];
     await workingJourney(browser, file ? pathToFileURL(resolve(file)).href :
-      new URL("../dist/index.html#station-returns", import.meta.url).href, !file);
+      new URL("../dist/compat/apps/studio/dist/index.html#station-returns", import.meta.url).href, !file);
   } finally {
     await browser.close();
   }

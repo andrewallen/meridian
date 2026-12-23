@@ -4,7 +4,7 @@ import { openBrowser } from "./browser.mjs";
 // A record grows from what opened it and folds back, without holding up the page.
 const browser = await openBrowser();
 const errors = [];
-const url = new URL("../dist/index.html#example", import.meta.url).href;
+const url = new URL("../dist/compat/apps/studio/dist/index.html#example", import.meta.url).href;
 async function open(options = {}, hold = true) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 }, offline: true, reducedMotion: "no-preference", ...options,

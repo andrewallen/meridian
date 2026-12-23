@@ -1,6 +1,6 @@
 # Building with Meridian
 
-Read the [portable guide](PORTABLE.md) and [design contract](DESIGN.md). The approved Meridian snapshot is in `meridian/`. Keep the project lockfile and use `npm ci` after the initial install. Follow the [upgrade guide](MIGRATION.md) to change the approved version. Consult Studio's matching catalogue and integrated Example when choosing an interaction. Keep vendor files unchanged.
+Read the [portable guide](PORTABLE.md) and [design contract](DESIGN.md). The approved Meridian snapshot is in `meridian/`. Keep the project lockfile and use `npm ci` after the initial install. Follow the [upgrade guide](MIGRATION.md) to change the approved version. Consult Studio's matching catalogue and Northbank Festival when choosing an interaction. Keep vendor files unchanged.
 
 1. Identify the decision, evidence, unit, period, uncertainty and disclosure rules. Choose the default in the [interaction guide](PORTABLE.md#choose-an-interaction). Vary the content and order when the task demands it.
 2. Keep the starter shell in `src/main.tsx`, shared Settings, privacy and public stylesheet. Begin with the closest page in `src/page.tsx` and replace fictional inputs in `src/data.ts`. Use `WorkspacePage` for each destination. Reuse Meridian components for every control, chart, record and layout. Use one authorised destination list and stable record keys. Preserve context and return focus when closing evidence. Reset private history and drop confidential content on disclosure changes.

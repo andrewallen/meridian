@@ -13,7 +13,7 @@ try {
   });
   await page.context().setOffline(true);
   page.setDefaultTimeout(2800);
-  await page.goto(new URL("../dist/index.html", import.meta.url).href);
+  await page.goto(new URL("../dist/compat/apps/studio/dist/index.html", import.meta.url).href);
   const button = (name) =>
     page.getByRole("button", { name, exact: true }).last().click();
   const press = (k) => page.keyboard.press(k);
@@ -141,12 +141,16 @@ try {
         .evaluate((el) => el.getBoundingClientRect().left),
       60,
     );
-    assert.ok(await left.locator("[aria-current=true]").first().isVisible());
+    // Controls is a leaf. Only branches open rail flyouts.
+    const selected = left.getByRole("button", { name: "Controls", exact: true });
+    assert.equal(await selected.getAttribute("aria-current"), "page");
+    assert.equal(await selected.getAttribute("aria-haspopup"), null);
   }
   // The temporary rail opens a drawer over the task and leaves Help intact.
   await button("Help");
   await right.waitFor();
-  await page.setViewportSize({ width: 1000, height: 900 });
+  // A 60px rail leaves the required 960px for a dock at 1020px.
+  await page.setViewportSize({ width: 1020, height: 900 });
   await action("Open navigation").waitFor();
   await page.locator("main.m-catalogue").focus();
   await press("Control+\\");

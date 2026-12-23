@@ -23,7 +23,7 @@ import {
   type EChartTheme,
   type RecordItem,
 } from "@meridian/design-system";
-import { financeCharts } from "./finance";
+import { financeCharts } from "./chart-fixtures";
 
 const radarDimensions = [
   { name: "Return completeness", short: "Return\nrate", max: 100 },
@@ -354,23 +354,23 @@ const interactionDestinations: Record<
 > = {
   compare: {
     catalogue: "Bar chart",
-    survey: { id: "analysis", label: "Sample analysis" },
+    survey: { id: "statement", label: "Sample analysis" },
   },
   trace: {
     catalogue: "Sankey diagram",
-    survey: { id: "processing", label: "Laboratory review · Flow", view: "Flow" },
+    survey: { id: "overview", label: "Laboratory review · Flow", view: "Flow" },
   },
   explain: {
     catalogue: "Waterfall chart",
-    survey: { id: "processing", label: "Laboratory review · Reconciliation", view: "Reconciliation" },
+    survey: { id: "overview", label: "Laboratory review · Reconciliation", view: "Reconciliation" },
   },
   explore: {
     catalogue: "Explorable chart",
-    survey: { id: "finance", label: "Observatory funding" },
+    survey: { id: "cash", label: "Observatory funding" },
   },
   investigate: {
     catalogue: "Linked views",
-    survey: { id: "samples", label: "Monthly samples" },
+    survey: { id: "dependencies", label: "Monthly samples" },
   },
 };
 
@@ -442,7 +442,7 @@ export function AnalyticalInteractionsGuide({
           )}
           {onSurvey && (
             <Button emphasis="text" onClick={() => onSurvey(dest.survey.id, dest.survey.view)}>
-              See in Moonlight Pier · {dest.survey.label}
+              Explore in Northbank Festival
             </Button>
           )}
         </div>

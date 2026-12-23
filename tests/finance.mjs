@@ -4,7 +4,7 @@ import { openBrowser } from "./browser.mjs";
 
 // The funding page and chart engine cover reconciled figures, pointer and
 // keyboard reading, drilling, cross-filtering, masking, themes and narrow width.
-const url = new URL("../dist/index.html#finance", import.meta.url).href;
+const url = new URL("../dist/compat/apps/studio/dist/index.html#finance", import.meta.url).href;
 const browser = await openBrowser();
 const amount = (text) => Number(text.replace("−", "-").replace(/[£,+]/g, ""));
 

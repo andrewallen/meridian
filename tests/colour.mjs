@@ -24,7 +24,7 @@ try {
       await page.addInitScript((palette) => {
         localStorage.setItem("meridian-studio", JSON.stringify({ palette }));
       }, palette);
-      const url = new URL("../apps/studio/dist/index.html", import.meta.url)
+      const url = new URL("../dist/compat/apps/studio/dist/index.html", import.meta.url)
         .href;
       await page.goto(url);
       await page

@@ -17,7 +17,7 @@ try {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(
-      new URL("../dist/index.html#" + hash, import.meta.url).href,
+      new URL("../dist/compat/apps/studio/dist/index.html#" + hash, import.meta.url).href,
     );
     const survey = hash === "example";
     const click = (host, name) =>

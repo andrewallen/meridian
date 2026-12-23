@@ -39,26 +39,8 @@ for (const file of program
     const node = jsx ? n.tagName : ts.isCallExpression(n) ? n.expression : null;
     if (node && ts.isIdentifier(node) && imports.has(node.text)) {
       const symbol = imports.get(node.text);
-      const both =
-        file.fileName.endsWith("main.tsx") ||
-        file.fileName.endsWith("quality-metrics.tsx") ||
-        (file.fileName.endsWith("echarts-examples.tsx") &&
-          fn === "StationProfileChart") ||
-        (file.fileName.endsWith("processing.tsx") &&
-          [
-            "useScenario",
-            "LabChart",
-            "Materials",
-            "Coverage",
-            "entry",
-          ].includes(fn));
-      const catalogue =
-        both ||
-        file.fileName.endsWith("workspace-examples.tsx") ||
-        file.fileName.endsWith("usage.tsx") ||
-        file.fileName.endsWith("catalogue.tsx") ||
-        file.fileName.endsWith("echarts-examples.tsx") ||
-        fn === "Overlays";
+      const both = file.fileName.endsWith("/main.tsx");
+      const catalogue = both || !file.fileName.split("/").at(-1).startsWith("northbank");
       const seen = uses.get(symbol) ?? [new Set(), new Set()];
       const keys = jsx
         ? n.attributes.properties.map((p) => p.name?.getText() ?? "…")
@@ -84,7 +66,7 @@ const policy = {
 const lines = [
   "# Studio API inventory",
   "",
-  "Generated with `npm run coverage`. Read alongside [the behaviour audit](REVIEW.md). Types and stylesheets are excluded. Columns show directly supplied JSX attributes or calls. A dash can mean a wrapper renders the control internally. An ellipsis indicates a spread. Shared shell and chart factories count for both views. The Overlays fixture belongs to the catalogue.",
+  "Generated with `npm run coverage`. Read alongside [the behaviour audit](REVIEW.md). Types and stylesheets are excluded. Columns show directly supplied JSX attributes or calls. A dash can mean a wrapper renders the control internally. An ellipsis indicates a spread. Shared shell bindings count for both views. The Overlays fixture belongs to the catalogue.",
   "",
   "Standard entries require a live catalogue binding. Composed entries run in record previews, Settings, the shared shell or integrated example pages. Support entries are utilities and hooks.",
   "",
@@ -168,7 +150,7 @@ for (const file of entries) {
     "",
     "## " + file + " · " + rows.length + " runtime exports",
     "",
-    "| Export | Role | Catalogue | Moonlight Pier | No direct binding |",
+    "| Export | Role | Catalogue | Northbank Festival | No direct binding |",
     "|---|---|---|---|---|",
     ...rows,
   );

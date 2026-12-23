@@ -14,7 +14,7 @@ try {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(
-      new URL("../dist/index.html#example", import.meta.url).href,
+      new URL("../dist/compat/apps/studio/dist/index.html#example", import.meta.url).href,
     );
     const button = (scope, name) =>
       scope.getByRole("button", { name, exact: true });

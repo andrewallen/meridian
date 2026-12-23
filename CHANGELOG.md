@@ -1,5 +1,13 @@
 # Meridian changes
 
+## 4.1.0 · 23 December 2026
+
+- Introduce Northbank Film Festival in Studio. Review a screening relocation through Programme, Box office, Venues, Finance, Supply chain and Documents. Reset the fictional session independently of appearance.
+- Add optional area selection, pin management, recent destinations, full location and section controls. Keep the host in charge of routing. Improve mobile Help, focus, compact navigation and document comparisons.
+- Add financial variance cells and a grouped relationship network with evidence and a register alternative. Preserve simple relationships and public package entry points.
+- Retire the old public survey, funding and station journeys. Keep specialist Catalogue examples and rebuild the frozen 4.0 host for regression tests.
+- Extend the independent starter checks, offline size enforcement, finance and relationship reconciliation, phone coverage and WebKit review. See [migration](MIGRATION.md) and [verification limits](REVIEW.md).
+
 ## 4.0.0 · 23 December 2026
 
 This major release changes the visual and interaction defaults. Use the [3.x migration guide](MIGRATION.md) to compare an existing application and retain a rollback path.

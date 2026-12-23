@@ -106,46 +106,6 @@ export const flow: { nodes: ChartFlowNode[]; links: SankeyLink[] } = {
   ],
 };
 
-// Reconciled ledger rows for the reserve holdings table in Observatory funding.
-export const fundLedger = [
-  {
-    id: "FUND-01",
-    fund: "Endowment",
-    stewardship: "Long-term monitoring income",
-    opening: yearEnds.endowment[9],
-    closing: yearEnds.endowment[10],
-    status: "Verified",
-    detail: "Holds core index (£92,000), UK gilts (£36,000) and the research fellowship (£86,000). Reconciled to Q4 custodian statement.",
-  },
-  {
-    id: "FUND-02",
-    fund: "Pier freehold, net of loan",
-    stewardship: "Permanent sampling platform",
-    opening: yearEnds.freehold[9],
-    closing: yearEnds.freehold[10],
-    status: "Verified",
-    detail: "Includes £7,400 principal repaid in 2026 and conservative valuation adjustment after the deck inspection.",
-  },
-  {
-    id: "FUND-03",
-    fund: "Equipment fund",
-    stewardship: "Analysers, sensors and craft",
-    opening: yearEnds.equipment[9],
-    closing: yearEnds.equipment[10],
-    status: "Provisional",
-    detail: "Covers coastal lab water analysers (£38,000), tidal sensors (£14,500) and field craft (£8,500). December sensor recalibration invoice pending sign-off.",
-  },
-  {
-    id: "FUND-04",
-    fund: "Operating cash",
-    stewardship: "Storm reserve and working balance",
-    opening: yearEnds.operating[9],
-    closing: yearEnds.operating[10],
-    status: "Review",
-    detail: "Storm reserve (£15,000), notice deposit (£9,000) and current account (£3,000). Three October storm bank-feed days await reconciliation.",
-  },
-];
-
 // Daily amounts share out each yearly total exactly, to the penny.
 const year = 2026;
 const days = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(year, 0, i + 1)));

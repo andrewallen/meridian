@@ -28,19 +28,11 @@ try {
       const bar = page.locator(".m-workspace-header");
       await bar.waitFor();
       if (width <= 760) await bar.getByRole("button", { name: "Open navigation" }).click();
-      else if (width < 860) await page.getByRole("button", { name: "Pinned" }).click();
-      assert.deepEqual(
-        await page
-          .getByRole("navigation", { name: "Studio" })
-          .getByRole("button")
-          .allTextContents(),
-        ["Catalogue", "Example"],
-      );
+      const area=page.getByRole("button",{name:"Switch area, Catalogue"});
+      await area.click();
+      await page.getByText("Northbank Festival",{exact:true}).first().waitFor();
+      await page.keyboard.press("Escape");
       assert(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth));
-      if (width > 760 && width < 860) {
-        await page.keyboard.press("Escape");
-        await page.locator(".m-rail-flyout").waitFor({ state: "hidden" });
-      }
       const footer = page.locator(".m-nav-footer");
       assert.deepEqual(
         await footer

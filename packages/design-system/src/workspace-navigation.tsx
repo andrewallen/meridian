@@ -11,6 +11,11 @@ import {
 } from "react";
 import {
   CircleHelp,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Globe,
+  History,
   Settings,
   ArrowLeft,
   Info,
@@ -46,6 +51,8 @@ import {
   PrivacyToggle,
   type PrivacyToggleProps,
   WorkspaceSidebar,
+  WorkspaceShortcuts,
+  pinnedLinks,
   sidebarRoutes,
   type WorkspaceSidebarProps,
 } from "./workspace-shell";
@@ -61,6 +68,14 @@ export function useWorkspaceHelp() {
   if (!help) throw new Error("Workspace help requires WorkspaceNavigation");
   return help;
 }
+
+type AreaOptions = {
+  current: string;
+  items: readonly { id: string; label: string; icon?: ReactNode }[];
+  onChange: (id: string) => void;
+};
+type Path = readonly { label: string; onSelect?: () => void }[];
+type Contents = readonly { label: string; current?: boolean; onSelect: () => void }[];
 
 type NavigationProps<Id extends string> = {
   inspector?: {
@@ -79,9 +94,15 @@ type NavigationProps<Id extends string> = {
   name: string;
   mark: ReactNode;
   destinations?: ReactNode;
+  /** Independent application contexts. Switching area leaves an open drawer visible. */
+  areas?: AreaOptions;
+  /** Authorised path to the current record, including the record as the last item. */
+  path?: Path;
+  /** Anchors within this visit. These do not create additional history entries. */
+  contents?: Contents;
   sidebar: Pick<
     WorkspaceSidebarProps<Id>,
-    "label" | "sections" | "current" | "onNavigate" | "pinned"
+    "label" | "sections" | "current" | "onNavigate" | "pinned" | "onPin" | "shortcuts" | "resume"
   >;
   preferenceKey: string;
   commands?: readonly CmdEntry[];
@@ -116,6 +137,9 @@ export function WorkspaceNavigation<Id extends string>({
   indexContent,
   mark,
   destinations,
+  areas,
+  path,
+  contents,
   sidebar,
   preferenceKey,
   commands = [],
@@ -148,10 +172,13 @@ export function WorkspaceNavigation<Id extends string>({
   const expanded = !!inspector || utilitiesOpen;
   const reading = useRef<number | undefined>(undefined);
   const mobile = available <= small;
-  const floating = available < dockMinimum;
-  const maxDock = Math.min(600, Math.floor((available - 600) / 10) * 10);
+  // Dock only when even the collapsed rail leaves 960px of work space.
+  const floating = available - 60 < dockMinimum;
+  const borrowed = expanded && !floating && available - 240 < dockMinimum;
+  const leftWidth = preferredRail || borrowed ? 60 : 240;
+  const maxDock = Math.min(600, Math.floor((available - leftWidth - 600) / 10) * 10);
   const dockWidth = Math.max(340, Math.min(maxDock, width ?? settings?.inspector ?? 360));
-  const temporaryRail = available - (expanded && !floating ? dockWidth : 0) < 860;
+  const temporaryRail = borrowed || available - (expanded && !floating ? dockWidth : 0) < 860;
   const collapsed = !mobile && (preferredRail || temporaryRail);
 
   useLayoutEffect(() => {
@@ -175,9 +202,54 @@ export function WorkspaceNavigation<Id extends string>({
   const navigationId = useId();
   const origin = useRef<HTMLElement | null>(null);
   const panelTitle = inspector?.title ?? help.title;
+  function leaveHelp(run: () => void) {
+    closeInspector();
+    run();
+  }
   const panelBody = inspector ? (
     <div className="m-inspector-detail">{inspector.body}</div>
-  ) : expanded && <PageHelpContent {...help} />;
+  ) : expanded && <PageHelpContent {...help}
+      relatedPages={help.relatedPages?.map(entry => ({ ...entry, onSelect: () => leaveHelp(entry.onSelect) }))}
+      questions={help.questions?.map(({ onSelect, ...entry }) =>
+        ({ ...entry, onSelect: onSelect && (() => leaveHelp(onSelect)) }))}
+      sections={help.sections?.map(({ onSelect, ...entry }) =>
+        ({ ...entry, onSelect: onSelect && (() => leaveHelp(onSelect)) }))}
+    />;
+
+  // Track the visible Help section across drawer / dock changes and rotation.
+  // The anchor is local to this opening and contains no record text.
+  const helpAnchor = useRef({ index: 0, offset: 0, end: false });
+  useLayoutEffect(() => {
+    if (!utilitiesOpen) {
+      helpAnchor.current = { index: 0, offset: 0, end: false };
+      return;
+    }
+    const body = root.current?.querySelector<HTMLElement>(".m-help-body");
+    const host = floating ? body : dock.current?.querySelector<HTMLElement>(".m-inspector-body");
+    if (!host || !body) return;
+    const sections = Array.from(body.children);
+    function remember() {
+      const top = host!.getBoundingClientRect().top;
+      const index = sections.findIndex(section => section.getBoundingClientRect().bottom > top);
+      if (index < 0) return;
+      const offset = sections[index].getBoundingClientRect().top - top;
+      const end = host!.scrollTop > 0 && host!.scrollHeight - host!.clientHeight - host!.scrollTop < 2;
+      helpAnchor.current = { index, offset, end };
+    }
+    const observer = new ResizeObserver(() => {
+      const { index, offset, end } = helpAnchor.current;
+      if (end) host.scrollTop = host.scrollHeight;
+      else if (sections[index] && (index || offset))
+        host.scrollTop += sections[index].getBoundingClientRect().top - host.getBoundingClientRect().top - offset;
+      remember();
+    });
+    observer.observe(host);
+    host.addEventListener("scroll", remember, { passive: true });
+    return () => {
+      host.removeEventListener("scroll", remember);
+      observer.disconnect();
+    };
+  }, [utilitiesOpen, floating, root, panelTitle]);
 
   useLayoutEffect(() => {
     if (!expanded || floating) return;
@@ -209,6 +281,7 @@ export function WorkspaceNavigation<Id extends string>({
   const close = () => show(null);
   function toggleSidebar() {
     if (mobile || temporaryRail) {
+      showRoot(false);
       show("sidebar");
       return;
     }
@@ -246,11 +319,19 @@ export function WorkspaceNavigation<Id extends string>({
       main.focus({ preventScroll: true });
     });
   }
-  const breadcrumbs = current ? [
+  const breadcrumbs = path?.length ? path : current ? [
     { label: current.section.title || sidebar.label },
     ...(current.parent ? [{ label: current.parent.label, onSelect: () => navigate(current.parent!.id) }] : []),
     { label: current.item.label },
   ] : [{ label: sidebar.label }];
+
+  const location = breadcrumbs[breadcrumbs.length - 1].label;
+  const area = areas?.items.find(item => item.id === areas.current);
+  const activeSection = contents?.find(item => item.current);
+  const selectedLabel = current?.item.label;
+  const record = path && selectedLabel && selectedLabel !== location && (
+    <div className="m-nav-record"><small>Current record</small>{path.slice(-2).map(item => item.label).join(" › ")}</div>
+  );
 
   // Use the same permitted identities in every route to a destination. A
   // supplied command with a matching ID can add context and a specific target.
@@ -260,6 +341,11 @@ export function WorkspaceNavigation<Id extends string>({
       id: item.id, label: item.label, aliases: item.aliases,
       tag: section.title || sidebar.label, sub: parent?.label ?? item.description,
       run: () => navigate(item.id),
+    });
+  }
+  for (const { id, label, context } of sidebar.shortcuts ?? []) {
+    if (!directory.has(id)) directory.set(id, {
+      id, label, tag: context, run: () => navigate(id),
     });
   }
   if (recent.some(id => !directory.has(id))) setRecent(recent.filter(id => directory.has(id)));
@@ -426,26 +512,44 @@ export function WorkspaceNavigation<Id extends string>({
   );
   const identity = <div className="m-nav-identity">{mark}<strong>{name}</strong></div>;
   const shortcuts = destinations && <div className="m-nav-pin">{destinations}</div>;
+  const hasPins = !!pinnedLinks(sidebar).length;
+  const hasResume = !!sidebar.resume?.length;
+  const [directoryRoot, showRoot] = useState(false);
+  const drawer = overlay === "sidebar";
+  const changeArea = (id: string) => {
+    showRoot(false);
+    areas?.onChange(id);
+  };
+  const sections = directoryRoot && drawer ? sidebar.sections.map(section =>
+    section.collapsible && section.expanded === undefined
+      ? { ...section, defaultExpanded: false } : section
+  ) : sidebar.sections;
+  const index = contents?.length ? <PageContents contents={contents} onClose={close} /> : indexContent;
+  const rootControl = drawer && sidebar.sections.some(group => group.collapsible) && (
+    <Action className="m-nav-root" onClick={event => {
+      showRoot(true);
+      event.currentTarget.parentElement?.querySelector(".m-nav-scroll")?.scrollTo({ top: 0, behavior: "instant" });
+    }}><ArrowLeft />All sections</Action>
+  );
   const directoryView = (
     <div className="m-nav-scroll" onClick={event => {
-      if ((event.target as Element).closest(".m-nav-pin button, .m-nav-index button")) close();
+      if ((event.target as Element).closest(".m-nav-pin button, .m-nav-index button, .m-shortcuts .nav-btn")) close();
     }}>
       {shortcuts}
-      <WorkspaceSidebar {...sidebar} onNavigate={navigate} />
-      {indexContent}
+      {drawer && !directoryRoot && record}
+      <WorkspaceSidebar key={String(areas?.current) + (directoryRoot && drawer ? "-root" : "")}
+        {...sidebar} sections={sections} atRoot={directoryRoot && drawer} onNavigate={navigate} />
+      {index}
     </div>
   );
   const rightLabel = expanded ? "Collapse right sidebar" : "Expand right sidebar";
   const rail = (
     <div className="m-nav-scroll">
-      {(shortcuts || !!sidebar.pinned?.length) && (
-        <RailGroup title="Pinned" icon={<Star />}>
+      {areas && <AreaSwitcher areas={areas} change={changeArea} rail />}
+      {(shortcuts || hasPins || hasResume) && (
+        <RailGroup title={hasPins || shortcuts ? "Pinned" : "Resume"} icon={hasPins || shortcuts ? <Star /> : <History />}>
           {shortcuts}
-          {!!sidebar.pinned?.length && (
-            <WorkspaceSidebar {...sidebar} pinned={undefined} label="Pinned destinations" onNavigate={navigate}
-              sections={[{ items: routes.filter(route => sidebar.pinned?.includes(route.item.id))
-                .map(({ item }) => ({ ...item, children: undefined, icon: <Star /> })) }]} />
-          )}
+          <WorkspaceShortcuts {...sidebar} onNavigate={navigate} />
         </RailGroup>
       )}
       {sidebar.sections.map((section, i) => {
@@ -454,19 +558,25 @@ export function WorkspaceNavigation<Id extends string>({
         if (section.title) return (
           <RailGroup key={section.title} title={section.title}
             icon={section.icon ?? first.icon} active={current?.section === section}>
-            <WorkspaceSidebar {...sidebar} pinned={undefined} onNavigate={navigate}
-              sections={[{ items: section.items }]} />
+            <WorkspaceSidebar {...sidebar} resume={undefined} onNavigate={navigate}
+              showShortcuts={false} sections={[{ items: section.items }]} />
+            {current?.section === section && record}
           </RailGroup>
         );
-        return section.items.map(item => (
+        return section.items.map(item => !item.children?.length ? (
+          <Tool key={item.id} title={item.label} tipSide="right" aria-label={item.label}
+            aria-current={item.id === sidebar.current ? "page" : undefined}
+            onClick={() => navigate(item.id)}>{item.icon}</Tool>
+        ) : (
           <RailGroup key={i + ":" + item.id} title={item.label} icon={item.icon}
             active={current?.item.id === item.id || current?.parent === item}>
-            <WorkspaceSidebar {...sidebar} pinned={undefined} onNavigate={navigate}
+            <WorkspaceSidebar {...sidebar} showShortcuts={false} onNavigate={navigate}
               sections={[{ items: [item] }]} />
+            {(current?.item.id === item.id || current?.parent === item) && record}
           </RailGroup>
         ));
       })}
-      {indexContent && <RailGroup title="On this page" icon={<List />}>{indexContent}</RailGroup>}
+      {index && <RailGroup title="On this page" icon={<List />}>{index}</RailGroup>}
     </div>
   );
 
@@ -480,6 +590,7 @@ export function WorkspaceNavigation<Id extends string>({
               <div className="m-nav-brand">
                 {identity}
                 {toggle}
+                {!collapsed && areas && <AreaSwitcher areas={areas} change={changeArea} />}
                 {search}
               </div>
               {collapsed ? rail : directoryView}
@@ -492,12 +603,14 @@ export function WorkspaceNavigation<Id extends string>({
             <div className="m-workspace-brand">
               {mobile && toggle}
               {back && (
-                <Tool emphasis="icon" title={"Back to " + back.label}
+                <Tool className="m-workspace-back" title={"Back to " + back.label}
                   aria-label={"Back to " + back.label} onClick={back.onClick}>
-                  <ArrowLeft />
+                  <ArrowLeft /><span>{back.label}</span>
                 </Tool>
               )}
               <BreadcrumbTrail label="Workspace path" items={breadcrumbs} />
+              <LocationDisclosure path={breadcrumbs} contents={contents} active={activeSection?.label}
+                area={area?.label} />
             </div>
             <div className="m-workspace-actions">
               {mobile && search}
@@ -509,7 +622,7 @@ export function WorkspaceNavigation<Id extends string>({
               <Tool emphasis="icon" aria-label="Help" title="Help (?)"
                 aria-haspopup={floating ? "dialog" : undefined}
                 aria-controls={floating ? undefined : panelId}
-                aria-expanded={!inspector && expanded} onClick={toggleHelp}>
+                aria-expanded={!inspector && expanded} onClick={event => { event.currentTarget.focus({ preventScroll: true }); toggleHelp(); }}>
                 <CircleHelp />
               </Tool>
               {!floating && (
@@ -575,7 +688,9 @@ export function WorkspaceNavigation<Id extends string>({
         {overlay === "sidebar" && (
           <div className="m-navigation-drawer m-navigation-surface">
             <Modal title={name} close={close} side resizable={false} initialWidth={340}>
+              {areas && <AreaSwitcher areas={areas} change={changeArea} />}
               {search}
+              {rootControl}
               {directoryView}
               {preferences}
             </Modal>
@@ -627,4 +742,73 @@ function RailGroup({ title, icon, active, children }: {
       </div>
     </PopoverPanel>
   );
+}
+
+function AreaSwitcher({ areas, change, rail = false }: {
+  areas: AreaOptions; change: (id: string) => void; rail?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = areas.items.find(item => item.id === areas.current);
+  const title = current ? "Switch area, " + current.label : "Switch area";
+  return <PopoverPanel title="Switch area" align="start" side={rail ? "right" : "bottom"}
+    triggerHint={rail ? title : undefined} className="m-navigation-surface m-area-menu"
+    trigger={<Action className="m-area-switch" aria-label={title}>
+      {rail ? <Globe /> : <><span>{current?.label ?? "Switch area"}</span><ChevronDown /></>}
+    </Action>} open={open} onOpenChange={setOpen}>
+    {areas.items.map(({ id, label, icon }) => (
+      <Action key={id} aria-current={id === areas.current || undefined}
+        onClick={() => { setOpen(false); if (id !== areas.current) change(id); }}>
+        {icon}{label}{id === areas.current && <Check />}
+      </Action>
+    ))}
+  </PopoverPanel>;
+}
+
+function PageContents({ contents, onClose }: { contents: Contents; onClose: () => void }) {
+  return <div className="m-nav-index" role="group" aria-label="On this page">
+    <h3>On this page</h3>
+    {contents.map(({ label, current, onSelect }, index) => (
+      <Action key={index} aria-label={"Go to " + label}
+        aria-current={current ? "location" : undefined}
+        onClick={() => { onClose(); onSelect(); }}>{label}</Action>
+    ))}
+  </div>;
+}
+
+function LocationDisclosure({ path, contents, active, area }: {
+  path: Path; contents?: Contents; active?: string; area?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const pathList = area && path[0]?.label !== area ? [{ label: area }, ...path] : path;
+  const here = pathList[pathList.length - 1].label;
+  const parent = pathList[pathList.length - 2]?.label;
+  return <PopoverPanel title="Current location" align="start" side="bottom" closable
+    className="m-location-popup" open={open} onOpenChange={setOpen}
+    trigger={<Action className="m-location" aria-label={"Current location, " +
+      pathList.map(item => item.label).join(" › ") + (active ? ", " + active : "")}>
+      {parent && <><span>{parent} </span><ChevronRight /></>}
+      <strong>{here}</strong>
+      {active && <span className="m-section-name"> {active}</span>}
+      <ChevronDown />
+    </Action>}>
+    <div className="m-location-body" ref={node => {
+      if (!open || !node) return;
+      const current = node.querySelector<HTMLElement>('[aria-current="location"]') ??
+        node.querySelector<HTMLElement>('[aria-current="page"]');
+      if (current) node.scrollTop = Math.max(0, current.offsetTop - node.clientHeight + current.offsetHeight + 8);
+    }}>
+      <ol aria-label="Current path">
+        {pathList.map(({ label, onSelect }, index) => (
+          <li key={index}>
+            {index === pathList.length - 1
+              ? <strong aria-current="page"><Check />{label}</strong>
+              : onSelect
+                ? <Action onClick={() => { setOpen(false); onSelect(); }}>{label}</Action>
+                : <span>{label}</span>}
+          </li>
+        ))}
+      </ol>
+      {!!contents?.length && <PageContents contents={contents} onClose={() => setOpen(false)} />}
+    </div>
+  </PopoverPanel>;
 }

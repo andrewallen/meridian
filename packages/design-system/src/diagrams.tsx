@@ -28,7 +28,103 @@ function ToneMarker({ tone }: { tone: Tone }) {
 
 const relationshipParts = [GraphChart];
 
-export function RelationshipDiagram({
+type NetworkNode = { id: string; label: string; detail: string; column: 0 | 1 | 2 };
+type NetworkProps = {
+  network: {
+    label: string;
+    nodes: readonly NetworkNode[];
+    links: readonly { id: string; from: string; to: string; label: string; provisional?: boolean }[];
+  };
+  selectedId: string;
+  onSelect: (id: string) => void;
+  concealed?: boolean;
+};
+
+/** A bounded, directed view of already authorised groups. Keep node labels
+ * exact in the list and omit links to filtered nodes on both representations. */
+function Network({ network, selectedId, onSelect, concealed }: NetworkProps) {
+  const hidden = useConcealed(concealed);
+  if (hidden) return <p role="status">Relationships hidden</p>;
+  const { nodes } = network;
+  const lookup = new Map(nodes.map(n => [n.id, n]));
+  const links = network.links.filter(l => lookup.has(l.from) && lookup.has(l.to));
+  if (!nodes.length) return <p role="status">No connections to show</p>;
+  const groups = [0, 1, 2].map(column => nodes.filter(n => n.column === column));
+  const count = Math.max(2, ...groups.map(g => g.length));
+  function draw({ width }: Size) {
+    const w = Math.min(198, width * .27);
+    const data = nodes.map(node => {
+      const group = groups[node.column];
+      const y = group.indexOf(node) - (group.length - 1) / 2;
+      const selected = node.id === selectedId;
+      return {
+        id: node.id, value: [node.column, y],
+        itemStyle: {
+          color: selected ? "var(--accent-soft)" : "var(--paper)",
+          borderColor: selected ? "var(--accent)" : "var(--line)",
+          borderWidth: selected ? 2 : 1,
+        },
+        label: { formatter: () => node.label + "\n" + node.detail },
+      };
+    });
+    return {
+      option: {
+        grid: engineBox(w/2 + 6, w/2 + 6, 0, 0),
+        xAxis: { type: "value", min: 0, max: 2, show: false },
+        yAxis: { type: "value", inverse: true, min: -count/2, max: count/2, show: false },
+        series: [{
+          type: "graph", coordinateSystem: "cartesian2d", symbol: "roundRect",
+          symbolSize: [w, 64], layout: "none", silent: true, data,
+          edgeSymbol: ["none", "arrow"], edgeSymbolSize: 8,
+          label: {
+            show: true, color: "var(--text)", position: "inside", fontSize: 13,
+            width: w - 16, overflow: "truncate", lineHeight: 20,
+          },
+          links: links.map(({ from, to, provisional }) => ({
+            source: from, target: to,
+            lineStyle: {
+              width: 1.5, opacity: .9, color: "var(--muted)",
+              type: provisional ? "dashed" : "solid",
+            },
+          })),
+        }],
+      },
+      measure: (engine: Parameters<typeof enginePoint>[0]) => data.map(({ value: [x,y] }) => {
+        const [cx,cy] = enginePoint(engine,x,y);
+        return { left: cx - w/2, top: cy - 32, width: w, height: 64 };
+      }),
+    };
+  }
+  function describe(node: NetworkNode) {
+    return [node.label, node.detail, ...links
+      .filter(link => link.from === node.id)
+      .map(link => link.label + " " + lookup.get(link.to)!.label)].join(" · ");
+  }
+  return (
+    <div className="m-relationships" role="group" aria-label={network.label}>
+      <div className="m-relationship-list">
+        <strong>{network.label}</strong>
+        <div>{nodes.map(n => <Action key={n.id} emphasis="secondary"
+          aria-pressed={selectedId === n.id} onClick={() => onSelect(n.id)}>
+          {describe(n)}
+        </Action>)}</div>
+      </div>
+      <div className="onto-svg" style={{ height: count * 88, maxHeight: "none" }}>
+        <EnginePlot parts={relationshipParts} draw={draw} signature={nodes}>
+          {boxes => boxes.slice(0, nodes.length).map((box, i) => <Action key={nodes[i].id}
+            className="onto-node" style={box} aria-pressed={nodes[i].id === selectedId}
+            aria-label={describe(nodes[i])} onClick={() => onSelect(nodes[i].id)} />)}
+        </EnginePlot>
+      </div>
+    </div>
+  );
+}
+
+export function RelationshipDiagram(props: NetworkProps | Parameters<typeof Neighbours>[0]) {
+  return "network" in props ? <Network {...props} /> : <Neighbours {...props} />;
+}
+
+function Neighbours({
   hubTitle,
   hubSub,
   hubVal: hubValue,

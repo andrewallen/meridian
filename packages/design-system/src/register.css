@@ -1,4 +1,16 @@
 /* A task register opts into reflow. A comparison keeps its local scroll area. */
+.frame .m-impact {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--m-related-gap);
+}
+.frame .m-variance {
+  display: block;
+  height: 16px;
+  width: 84px;
+}
 .frame [data-register] {
   min-width: 0;
   overflow-wrap: anywhere;

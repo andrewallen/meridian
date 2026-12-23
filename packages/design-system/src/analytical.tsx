@@ -33,6 +33,35 @@ import { InlineRecord, Records, RegisterOriginContext } from "./records";
 import { KeyValueList } from "./workspace-shell";
 import { useLinkedRow } from "./linking";
 import { compareValues, tableMatches, tableValue } from "./table-model";
+import { BarChart } from "echarts/charts";
+import { EnginePlot } from "./engine";
+
+const barParts = [BarChart];
+
+/** A symmetric axis shared by the entire column. The adjacent signed amount
+ * remains the accessible reading, including when a bar is smaller than 1 px. */
+function Variance({ value, scale }: { value: number; scale: number }) {
+  return (
+    <span className="m-variance" aria-hidden="true">
+      <EnginePlot parts={barParts} signature={[value, scale]} draw={() => ({
+        option: {
+          grid: { top: 0, bottom: 0, left: 0, right: 0 },
+          xAxis: { type: "value", min: -scale, max: scale, show: false },
+          yAxis: { type: "category", data: [""], show: false },
+          series: [{
+            type: "bar", barWidth: 8, data: [value], silent: true,
+            itemStyle: { color: value < 0 ? "var(--bad)" : "var(--ok)" },
+            markLine: {
+              symbol: "none", label: { show: false },
+              lineStyle: { color: "var(--muted)", type: "solid" },
+              data: [{ xAxis: 0 }],
+            },
+          }],
+        },
+      })} />
+    </span>
+  );
+}
 
 export type DataColumn<T> = {
   label: string;
@@ -40,6 +69,9 @@ export type DataColumn<T> = {
    * secondary fields add context and other fields move into short evidence. */
   priority?: "identifier" | "primary" | "secondary" | "detail";
   numeric?: boolean;
+  /** Symmetric impact bar beside signed numeric values. Positive is favourable.
+   * Supply a common minimum extent across pages, in the same unit as value. */
+  variance?: number;
   /** Provide only caller-approved values for filtering, sorting and totals. */
   value: (row: T) => string | number | null;
   format?: (value: string | number, row: T) => ReactNode;
@@ -413,6 +445,14 @@ function TableView<T>({
     paginate({ pageIndex: 0, pageSize: initialSize });
   }
   if (concealed) return null;
+  const variance = columns.map(column => {
+    if (!column.variance || !Number.isFinite(column.variance)) return 0;
+    return rows.reduce((scale, row) => {
+      const amount = column.value(row);
+      return typeof amount === "number" && Number.isFinite(amount)
+        ? Math.max(scale, Math.abs(amount)) : scale;
+    }, Math.abs(column.variance));
+  });
   function cell(r: Row<RecordRow>, key: string) {
     const col = columns[ids.indexOf(key)];
     const value = r.getValue<Cell>(key);
@@ -430,6 +470,10 @@ function TableView<T>({
     }
     if (value == null) return <><span aria-hidden="true">—</span><span className="sr-only">Not recorded</span></>;
     const content = col.format ? col.format(value, row) : value;
+    const scale = variance[ids.indexOf(key)];
+    if (scale && typeof value === "number" && Number.isFinite(value)) {
+      return <span className="m-impact">{content}<Variance value={value} scale={scale} /></span>;
+    }
     if (key !== identifier) return content;
     return (
       <RegisterOriginContext.Provider value={{ id, row: r.id, inline }}>

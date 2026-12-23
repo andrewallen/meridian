@@ -6,7 +6,7 @@ import { openBrowser } from "./browser.mjs";
 // Hidden figures come from the Studio fixtures, so a new reading is covered
 // without editing this list.
 const source = (file) =>
-  readFileSync(new URL("../apps/studio/src/" + file, import.meta.url), "utf8");
+  readFileSync(new URL("../dist/compat/apps/studio/src/" + file, import.meta.url), "utf8");
 const processing = source("processing.tsx");
 const catalogue = source("catalogue.tsx");
 const literal = (text, pattern) => {
@@ -120,7 +120,7 @@ try {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const button = (name, scope = page) => scope.getByRole("button", { name, exact: true });
-    const load = (hash) => page.goto(new URL("../dist/index.html#" + hash, import.meta.url).href);
+    const load = (hash) => page.goto(new URL("../dist/compat/apps/studio/dist/index.html#" + hash, import.meta.url).href);
     const audit = async (label) => {
       const { violations } = await new AxeBuilder({ page }).analyze();
       assert.deepEqual(violations.map((v) => [v.id, v.nodes.map((n) => n.target)]), [], label);
@@ -304,7 +304,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.clock.install();
-  await page.goto(new URL("../dist/index.html#charts", import.meta.url).href);
+  await page.goto(new URL("../dist/compat/apps/studio/dist/index.html#charts", import.meta.url).href);
   const button = (name) => page.getByRole("button", { name, exact: true });
   const minutes = (n) => page.clock.runFor(n * 60_000);
   await button("Hide figures").waitFor();

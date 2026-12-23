@@ -1,8 +1,22 @@
-# Moving from Meridian 3.x to 4.0.0
+# Adopting Meridian 4.1
+
+Keep the approved snapshot until the new application passes its own review. Publishing Studio never updates an installed application. For 3.x, review the earlier changes below first.
+
+## From 4.0.0
+
+1. Record the installed package, manifest hash, version in About, lockfile, application commit, settings namespace, local exceptions, approved HTML and rollback path for each environment. Use fictional comparison records. Keep private results within the consumer.
+2. Verify the [4.1.0 source archive](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.0) following [PORTABLE.md](PORTABLE.md#start-a-page). Generate Notebook in a different directory. In an isolated copy of your application replace the complete vendor tree, update the manifest identity and dependencies, review the lockfile change, then rebuild with npm ci.
+3. First compile the unchanged host. Public package root, `./core`, `meridian.css`, `usePageHistory`, sidebar sections, aliases and callbacks remain available. Keep the host router. The 4.1 presentation changes include direct rail destinations, stronger current position, natural-height Help, and document comparison retention. Retest keyboard, short screens and labels even if the source compiled unchanged.
+4. Add optional area, path, contents and pin controls only where they help a reader. Verify safe direct entry, return after inspection, Back and Forward, denied data and restored focus. Existing appearance preferences retain the application and environment namespace. Never transfer revealed state or record history. Restore former keys if rolling back.
+5. Reconcile each affected business result, including charts, accessible alternatives, exports and printing. Review matching fictional inputs in both themes, all densities and on phones. Reject unexplained styles, local fixes, altered evidence or a privacy regression. Rehearse the rollback below and record approval, deferral or rejection per environment.
+
+Studio preserves Catalogue links. The earlier example, finance and station-returns links offer an explanation and the previous release. Replace any bookmarked example URLs deliberately. Use `#northbank/schedule`, `#northbank/statement` and `#northbank/dependencies` for new demonstrations.
+
+## Moving from Meridian 3.x to 4.0.0
 
 Existing applications can keep their approved 3.x snapshots. Publishing Studio or downloading a new release changes no installed application. Upgrade each consumer in isolation and keep the old build available until its owner has accepted the new one.
 
-## What to review
+### What to review
 
 | In 3.x | In 4.0 | Action for an existing app |
 | --- | --- | --- |

@@ -1,12 +1,10 @@
-import { Activity, useState } from "react";
+import { useState } from "react";
 import {
-  ChartGroup,
   CollapsibleSection,
   RadioField,
   type WaterfallReading,
   ComparisonChart,
   Matrix,
-  Panel,
   RecordPreview,
   SankeyDiagram,
   ScatterPlot,
@@ -597,57 +595,6 @@ export function LabChart({
       )}
       {controls}
     </>
-  );
-}
-
-export function Processing({
-  start,
-  masked,
-  requestedView,
-}: {
-  start: number;
-  masked: boolean;
-  requestedView?: { name: string; token: number };
-}) {
-  const views = ["Performance", "Reconciliation", "Flow", "Turnaround"];
-  const [view, set] = useState(views[0]);
-  const [appliedToken, setAppliedToken] = useState(0);
-  if (
-    requestedView &&
-    requestedView.token !== appliedToken &&
-    views.includes(requestedView.name)
-  ) {
-    setAppliedToken(requestedView.token);
-    set(requestedView.name);
-  }
-  const records = useRecords();
-  return (
-    <Panel title="Laboratory review">
-      <p>
-        {masked
-          ? "Trace how collected bottles move through Coastal Lab across plan progress, reconciliation, material flow and turnaround."
-          : "Trace how Moonlight Pier’s collected bottles move through Coastal Lab: yield against the 24-sample monthly plan, reconciliation into accepted, retest and pending outcomes, material flow into lab benches, and turnaround against the three-day target."}
-      </p>
-      <ChartGroup
-          heading={
-            <ToggleChoice
-              label="Laboratory view"
-              options={views}
-              value={view}
-              onChange={(v) => {
-                records.close();
-                set(v);
-              }}
-            />
-          }
-        >
-          {views.map((name) => (
-            <Activity key={name} mode={view === name ? "visible" : "hidden"}>
-              <LabChart view={name} start={start} masked={masked} />
-            </Activity>
-          ))}
-        </ChartGroup>
-    </Panel>
   );
 }
 
