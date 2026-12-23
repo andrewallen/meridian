@@ -165,6 +165,14 @@ async function liveSections() {
   assert.equal(await uplift.getAttribute("aria-pressed"),"true");
   await page.goto(studio+"#northbank/cash");
   await visibleAction("Inspect INV-208");
+  // Standalone actions in panel tools, action rows and notices can omit emphasis.
+  for (const [route, label] of [["order","Lantern account"],["order","Review Change 02"],["reconciliation","Find B-0001"]]) {
+    await page.goto(studio+"#northbank/"+route);
+    const control = button(main, label);
+    await control.waitFor();
+    const bounds = await control.boundingBox();
+    assert.ok(bounds.width >= 44 && bounds.height >= 44, label+" "+JSON.stringify(bounds));
+  }
   await page.goto(studio+"#northbank/change");
   await main.getByText("Approval checks",{exact:true}).waitFor();
   for (const width of [320,390]) {

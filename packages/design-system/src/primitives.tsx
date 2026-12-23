@@ -126,7 +126,7 @@ export function Action({
   return (
     <Button
       type={type}
-      data-emphasis={emphasis}
+      data-emphasis={emphasis ?? (className ? undefined : "default")}
       variant={emphasis==="destructive"?"destructive":variant}
       size={
         tokens.includes("icon")

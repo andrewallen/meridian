@@ -2193,6 +2193,16 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .frame .m-popup.m-tooltip { pointer-events: none; }
 @media (pointer: coarse) {
   .frame { --m-edit-size: max(16px, 1rem); }
+  /* A standalone Button may omit emphasis. Layout controls with their own
+     class, inline document references and chart marks keep their geometry. */
+  .frame button:is([data-emphasis="default"], [data-emphasis="destructive"]) {
+    height: auto;
+    min-height: var(--control);
+    min-width: var(--control);
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .m-popup :is([role=option], [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio]),
   .frame .m-comparison-reading button, .frame input[type=range],
   .frame .cmd-item, .frame .m-navigation-surface button.m-pin-control,
