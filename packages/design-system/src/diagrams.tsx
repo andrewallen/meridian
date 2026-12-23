@@ -52,7 +52,11 @@ function Network({ network, selectedId, onSelect, concealed }: NetworkProps) {
   const groups = [0, 1, 2].map(column => nodes.filter(n => n.column === column));
   const count = Math.max(2, ...groups.map(g => g.length));
   function draw({ width }: Size) {
-    const w = Math.min(198, width * .27);
+    // Label spokes where a verb can fit between two columns. Keep crowded
+    // group maps legible through the equivalent focus reading and list.
+    const spokes = links.every(l =>
+      (l.from === selectedId || l.to === selectedId) && lookup.get(l.from)!.column !== lookup.get(l.to)!.column);
+    const w = Math.min(198, width * (spokes ? .22 : .27));
     const data = nodes.map(node => {
       const group = groups[node.column];
       const y = group.indexOf(node) - (group.length - 1) / 2;
@@ -80,10 +84,17 @@ function Network({ network, selectedId, onSelect, concealed }: NetworkProps) {
             show: true, color: "var(--text)", position: "inside", fontSize: 13,
             width: w - 16, overflow: "truncate", lineHeight: 20,
           },
-          links: links.map(({ from, to, provisional }) => ({
+          links: links.map(({ from, to, provisional, label }) => ({
             source: from, target: to,
+            label: spokes ? {
+              show: true, position: "middle", distance: 3,
+              formatter: () => lookup.get(from)!.column < lookup.get(to)!.column ? label + " →" : "← " + label,
+              color: "var(--text)", fontSize: 13,
+              width: Math.max(0,Math.floor((width - 3*w)/2) - 20), overflow: "truncate",
+            } : undefined,
             lineStyle: {
               width: 1.5, opacity: .9, color: "var(--muted)",
+              curveness: spokes && links.some(l => l.from === to && l.to === from) ? .2 : 0,
               type: provisional ? "dashed" : "solid",
             },
           })),
@@ -132,11 +143,11 @@ function Network({ network, selectedId, onSelect, concealed }: NetworkProps) {
           </div>
         ))}
       </div>
-      <div className="onto-svg" style={{ height: count * 88, maxHeight: "none" }}>
-        <EnginePlot parts={relationshipParts} draw={draw} signature={nodes}>
+      <div className="onto-svg" ref={chartHover} style={{ height: count * 88, maxHeight: "none" }}>
+        <EnginePlot parts={relationshipParts} draw={draw} signature={[nodes, links, selectedId]}>
           {boxes => boxes.slice(0, nodes.length).map((box, i) => <Action key={nodes[i].id}
             className="onto-node" style={box} aria-pressed={nodes[i].id === selectedId}
-            aria-label={describe(nodes[i])} onClick={() => onSelect(nodes[i].id)} />)}
+            aria-label={describe(nodes[i])} data-chart-tip={describe(nodes[i])} onClick={() => onSelect(nodes[i].id)} />)}
         </EnginePlot>
       </div>
     </div>

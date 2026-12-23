@@ -438,7 +438,9 @@ function compareWording(original: string, revised: string, changesOnly: boolean)
     }
   }
   flush();
-  return [before, after];
+  // A pure insertion leaves the original wording intact. Label only the
+  // sides that actually contain marks, including in monochrome print.
+  return [before, after].map(words => ({ words, changed: words.some(word => typeof word !== "string") }));
 }
 
 function DocumentComparison({
@@ -478,8 +480,8 @@ function DocumentComparison({
     </div>
     <div className="m-revision-pair">
       {[originalLabel, revisedLabel].map((name, i) => <div key={i}>
-        <strong>{name}</strong>
-        <div>{comparison[i].length ? comparison[i] : <em>No matching text</em>}</div>
+        <strong>{name}{comparison[i].changed && (i ? " · Added text" : " · Removed text")}</strong>
+        <div>{comparison[i].words.length ? comparison[i].words : <em>No matching text</em>}</div>
       </div>)}
     </div>
     {passage?.evidence}

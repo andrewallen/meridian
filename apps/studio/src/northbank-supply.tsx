@@ -136,16 +136,33 @@ function network(links:Connection[],expanded:string) {
       if(expand)nodes.push({id,column,label:entities[id],detail:label});
     }
   }
-  const paths=new Map<string,{id:string;from:string;to:string;label:string;provisional:boolean}>();
+  const paths=new Map<string,{id:string;from:string;to:string;verbs:Set<string>;provisional:boolean}>();
   for(const link of links){
     const from=groupOf.get(link.from)!,to=groupOf.get(link.to)!;
     if(from===to)continue;
     const id=from+"-"+to;
-    const provisional=link.status!=="Confirmed";
-    const old=paths.get(id);
-    paths.set(id,{id,from,to,label:"Connects to",provisional:provisional||!!old?.provisional});
+    const path=paths.get(id)??{id,from,to,verbs:new Set<string>(),provisional:false};
+    path.verbs.add(link.verb);
+    path.provisional ||= link.status!=="Confirmed";
+    paths.set(id,path);
   }
-  return {label:"Supply relationships",nodes,links:[...paths.values()]};
+  return {label:"Supply relationships",nodes,links:[...paths.values()].map(({verbs,...path})=>({
+    ...path,label:[...verbs].join(" / "),
+  }))};
+}
+// Keep immediate neighbours on either side of the selected entity. A loop
+// can add a reverse edge, but never a second instance of an asset.
+function neighbours(links:Connection[],selected:Entity) {
+  const ids=new Set(links.flatMap(link=>[link.from,link.to]));
+  const nodes=[...ids].map(id=>{
+    const incident=links.filter(l=>l.to===id||l.from===id);
+    const column:0|1|2=id===selected?1:incident.some(l=>l.to===id)?2:0;
+    const detail=id===selected?"Selected":[...new Set(incident.map(l=>l.status))].join(" / ");
+    return {id,label:entities[id],column,detail};
+  });
+  return {label:"Supply relationships",nodes,links:links.map(link=>({
+    id:link.id,from:link.from,to:link.to,label:link.verb,provisional:link.status!=="Confirmed",
+  }))};
 }
 function Connections({links,focus,go}:{
   links:Connection[];focus:(id:Entity)=>void;go:NorthbankProps["go"];
@@ -174,53 +191,72 @@ function Connections({links,focus,go}:{
     ]}/>;
 }
 
-function Impact({links,props,focused,children}:{links:Connection[];props:NorthbankProps;focused:boolean;children?:React.ReactNode}) {
+function Source({link}:{link:Connection}) {
+  return <>
+    <Status tone={link.status==="Confirmed"?"ok":link.status==="Expired"?"critical":"review"}>{link.status}</Status>
+    {" "}{link.source}
+  </>;
+}
+
+function Impact({links,props,focused}:{links:Connection[];props:NorthbankProps;focused:boolean}) {
   const {go,festival,setFestival} = props;
-  const {substitute,outage}=festival;
+  const {outage}=festival;
   const {affected,total}=exposure(links,!outage,bookingWindows);
-  const alternative=links.some(l=>l.from==="quoteC"&&l.to==="E09");
-  const first=links.some(l=>l.from==="hold"&&l.to==="L17"&&l.status!=="Expired");
+  const alternative=links.find(l=>l.from==="quoteC"&&l.to==="E09");
+  const verified=alternative?.status==="Confirmed";
+  const first=links.find(l=>l.from==="hold"&&l.to==="L17");
   const suppliers=links.filter(l=>l.verb==="subcontracts" && l.to==="north");
-  const nodes=[
-    ...suppliers.map(l=>({id:l.from,label:entities[l.from],column:0 as const,detail:l.status})),
-    {id:"L17",column:1 as const,label:"Kit L17",detail:"Shared asset"},
-    ...Array.from(affected,([show,tickets])=>({id:show,label:entities[show],detail:tickets+" tickets",column:2 as const})),
-  ];
-  const paths=[
-    ...suppliers.map(l=>({id:l.id,from:l.from,to:"L17",label:"Via Northlight Hire to",provisional:l.status!=="Confirmed"})),
-    ...Array.from(affected.keys(),show=>({id:show,from:"L17",to:show,label:show==="rain"?"Via H-17 to":"Via H-18 to"})),
-  ];
-  const route=suppliers.length===2?"Kite Projection and Beam Works (proposed) share Northlight Hire’s L17.":
-    "The supplier evidence is incomplete. Do not assume independent cover.";
+  const asset=links.find(l=>l.from==="north"&&l.to==="L17");
+  const reservations=links.filter(l=>l.verb==="reserves"&&l.to==="L17");
   return <>
     <MetricBand items={[
-      {label:"Tickets exposed",value:total,role:"primary",sub:first?"Distinct · scenario":"Incomplete · check H-17"},
+      {label:"Tickets exposed",value:total,role:"primary",sub:first&&first.status!=="Expired"?"Kit L17 · scenario":"Incomplete · check H-17"},
       {label:"Affected screenings",value:affected.size,sub:outage?"17:00–midnight":"17:00–20:00"},
     ]}/>
-    <p>{route} {affected.size>0 && <strong>{Array.from(affected,([show,tickets])=>entities[show]+" ("+tickets+")").join(" and ")}</strong>}</p>
-    <Status tone={alternative&&substitute?"ok":"review"}>
-      {alternative?"E09 · 20:30 · "+(substitute?"Verified in scenario":"Delivery unverified"):"E09 · No quote on file"}
+    <p>{affected.size>0 ? <strong>{Array.from(affected,([show,tickets])=>entities[show]+" ("+tickets+")").join(" + ")}</strong> :
+      "No exposure identified in the available bookings."} Each screening counts once across all supply routes.</p>
+    <Status tone={verified?"ok":"review"}>
+      {alternative?"E09 · 20:30 · "+(verified?"Verified in scenario":"Delivery unverified"):"E09 · No quote on file"}
     </Status>
-    {children}
     {focused&&<>
-      <RelationshipDiagram network={{label:"Suppliers and affected screenings",nodes,links:paths}}
-        selectedId="L17" onSelect={id=>go(id==="rain"?"screening":id==="drift"?"schedule":
-          id==="kite"?"hold":id==="beam"?"suppliers":"kit")}/>
       <div className="m-context-actions">
         <BooleanField checked={outage} label="Full evening outage" onChange={outage=>setFestival(f=>({...f,outage}))}/>
-        {alternative&&<BooleanField checked={substitute} label="Assume verified E09 delivery" onChange={substitute=>setFestival(f=>({...f,substitute}))}/>}
+        {alternative&&<BooleanField checked={verified} label="Assume verified E09 delivery" onChange={substitute=>setFestival(f=>({...f,substitute}))}/>}
       </div>
-      <KeyValueList rows={bookingWindows.map(({show})=>({
-        key:entities[show],value:affected.has(show)?affected.get(show)+" tickets":
-          show==="rain"?"Hold unavailable":!outage?"Outside outage window":"E09 in scenario",
-      }))}/>
-      <p>The first setup runs from 17:00. H-18 covers the 21:15 handover for Drift separately. Exposure is distinct from refunds.</p>
-      <div className="m-context-actions">
-        <Button emphasis="secondary" onClick={()=>go("kit")}>Inspect Kit L17</Button>
-        {first&&<Button emphasis="text" onClick={()=>go("hold")}>Why affected? H-17</Button>}
+      <Panel title="Suppliers" treatment="ruled">
+        <div role="group" aria-label="Suppliers">
+          {asset&&suppliers.length>0&&<KeyValueList rows={suppliers.map(link=>({
+            key:entities[link.from],value:<>{link.verb} to {entities[link.to]} · <Source link={link}/></>,
+          }))}/>}
+          {(!asset||suppliers.length<2)&&<p>The supplier evidence is incomplete. Do not assume independent cover.</p>}
+        </div>
+      </Panel>
+      <Panel title="Shared equipment" treatment="ruled">
+        {asset&&<p>{entities[asset.from]} supplies Kit L17 · <Source link={asset}/></p>}
+        <KeyValueList rows={reservations.map(link=>({
+          key:entities[link.from],value:<>{link.interval} · <Source link={link}/></>,
+        }))}/>
+        <div className="m-context-actions">
+          {asset&&<Button emphasis="secondary" onClick={()=>go("kit")}>Inspect Kit L17</Button>}
+          {asset&&first&&<Button emphasis="text" onClick={()=>go("hold")}>Why affected? H-17</Button>}
+        </div>
+      </Panel>
+      <Panel title="Affected screenings" treatment="ruled">
+        <div role="group" aria-label="Affected screenings">
+          <KeyValueList rows={bookingWindows.map(({show})=>({
+            key:entities[show],value:affected.has(show)?affected.get(show)+" tickets · "+(show==="rain"?"H-17":"H-18"):
+              show==="rain"?"Hold unavailable":!outage?"Outside outage window":"Covered by E09 in scenario",
+          }))}/>
+        </div>
+        <p>Exposure starts at setup. Calculate refunds separately.</p>
         <Button emphasis="text" onClick={()=>go("schedule")}>View screenings</Button>
-        {alternative&&<Button emphasis="text" onClick={()=>go("deliveries")}>Inspect Quote C</Button>}
-      </div>
+      </Panel>
+      <Panel title="Evidence and alternatives" treatment="ruled">
+        {alternative?<><p>Quote C · <Source link={alternative}/></p>
+          <p>Kit E09 can be ready at 20:30. It misses the 17:00 setup for After the Rain and could cover Drift from 21:15.</p>
+          <Button emphasis="text" onClick={()=>go("deliveries")}>Inspect Quote C</Button></>:
+          <p>There is no independent quote to verify at this time.</p>}
+      </Panel>
     </>}
   </>;
 }
@@ -233,18 +269,17 @@ function Dependencies(props:NorthbankProps) {
   const [depth,setDepth]=useState("2 connections");
   const [direction,orient]=useState("Both directions");
   const [status,filter]=useState("All evidence");
-  const [view,display]=useState("Map");
+  const [view,display]=useState("Overview");
   const links = evidence(festival,policy);
   const available=new Set(links.flatMap(l=>[l.from,l.to]));
   const eligible=links.filter(l=>status==="All evidence"||l.status===status);
   const selected=focus&&available.has(focus)?focus:undefined;
   const visible=selected?reachable(eligible,selected,Number(depth[0]),direction):eligible;
   const seen=new Set(visible.flatMap(l=>[l.from,l.to]));
-  const graph=network(visible,expanded);
-  const map=view==="Map";
-  const focused=view==="Impact";
-  const showImpact=focused||map&&(!selected||selected==="L17");
-  const explore=map||view==="Relationships";
+  const map=view==="Relationships";
+  const focused=view==="Outage impact";
+  const explore=map||view==="Overview";
+  const direct=visible.filter(link=>link.from===selected||link.to===selected);
   const scope=[policy.time,explore&&status,explore&&selected&&depth,explore&&selected&&direction].filter(Boolean).join(" · ");
   function changePolicy(next:Policy) {
     records.close();
@@ -257,27 +292,32 @@ function Dependencies(props:NorthbankProps) {
   }
   function inspect(id:Entity) {
     records.close();
-    filter("All evidence");orient("Both directions");
-    setFocus(id);expand(groups.find(g=>g.members.includes(id))?.label??"");
+    display("Relationships");
+    setFocus(id);expand("");
   }
   function reset() {
-    changePolicy(defaults);filter("All evidence");display("Map");
+    changePolicy(defaults);filter("All evidence");display("Overview");
     orient("Both directions");setDepth("2 connections");
     setFestival(f=>({...f,substitute:false,outage:true}));
   }
-  const controls=map&&<div className="m-context-actions">
-    <Button emphasis={selected==="L17"?"primary":"secondary"} aria-pressed={selected==="L17"}
-      onClick={()=>selected==="L17"?clearFocus():inspect("L17")}>Focus L17</Button>
-    <Button emphasis="text" onClick={()=>display("Impact")}>Outage impact</Button>
-    {available.has("north")&&<Button emphasis="text" onClick={()=>inspect("north")}>Expand Northlight Hire</Button>}
-    {expanded&&<Button emphasis="text" onClick={()=>expand("")}>Collapse group</Button>}
+  const controls=<div className="m-context-actions">
+    {!focused&&<Button emphasis="secondary" onClick={()=>display("Outage impact")}>Outage impact</Button>}
+    {!map&&<Button emphasis="text" onClick={()=>display("Relationships")}>Explore relationships</Button>}
+    {explore&&<>
+      <Button emphasis={selected==="L17"?"primary":"secondary"} aria-pressed={selected==="L17"}
+        onClick={()=>selected==="L17"?clearFocus():inspect("L17")}>Focus L17</Button>
+      {available.has("north")&&<Button emphasis="text" onClick={()=>inspect("north")}>Expand Northlight Hire</Button>}
+      {map&&selected&&<Button emphasis="text" onClick={clearFocus}>All groups</Button>}
+      {map&&expanded&&<Button emphasis="text" onClick={()=>expand("")}>Collapse group</Button>}
+    </>}
   </div>;
   return <>
-    <Panel title={showImpact?"Kit L17 · outage impact":"Evening service"} tools={<>
-      <SelectMenu label="Dependency view" value={view} options={["Map","Relationships","Impact","Shared equipment"]} onValueChange={display}/>
+    <Panel title={focused?"Kit L17 · outage impact":map?"Relationship explorer":view==="Overview"?"Evening service":view} tools={<>
+      <SelectMenu label="Dependency view" value={view} options={["Overview","Outage impact","Relationships","Shared equipment"]} onValueChange={display}/>
       <Button emphasis="text" onClick={reset}>Reset view</Button>
     </>}>
-      {showImpact?<Impact links={links} props={props} focused={focused||selected==="L17"}>{controls}</Impact>:controls}
+      {(focused||explore)&&<Impact links={links} props={props} focused={focused}/>}
+      {controls}
       <CollapsibleSection summary={explore?"View filters · "+scope:"Time · "+scope}>
         <div className="m-context-actions">
           <SelectMenu label="Evidence time" value={policy.time} options={["13 May · 16:00",defaults.time,"14 May · 11:31"]} onValueChange={time=>changePolicy({...policy,time})}/>
@@ -295,9 +335,15 @@ function Dependencies(props:NorthbankProps) {
       {explore&&<>
         <p role="status">{seen.size} entities · {visible.length} relationships {selected?"· "+entities[selected]:""}</p>
         {map&&<>
-          <RelationshipDiagram network={graph} selectedId={selected??""}
+          <p>{selected?"The diagram shows direct relationships. The register follows the selected depth.":
+            "Expand a group and choose an entity to inspect its evidence."} Dashed lines include provisional claims. Network filters leave the ticket count unchanged.</p>
+          <RelationshipDiagram network={selected?neighbours(direct,selected):network(visible,expanded)} selectedId={selected??""}
             onSelect={id=>groups.some(g=>g.label===id)?expand(id):inspect(id as Entity)}/>
-          <p>Choose a group to expand it. Dashed links include provisional evidence. The register lists individual steps, including links inside each group.</p>
+          {selected&&direct.length>0&&<Panel title={"Direct relationships · "+entities[selected]} treatment="ruled">
+            <KeyValueList rows={direct.map(link=>({
+              id:link.id,key:entities[link.from]+" "+link.verb+" "+entities[link.to],value:<Source link={link}/>,
+            }))}/>
+          </Panel>}
         </>}
       </>}
       {view==="Shared equipment"&&<>

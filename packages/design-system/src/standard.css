@@ -1298,6 +1298,7 @@
   .frame .m-revision-pair { grid-template-columns: minmax(0, 1fr); }
 }
 @media print {
-  .frame .m-revisions :is(button, .m-context-actions) { display: none; }
+  .frame .m-diff-wrap.m-revisions button,
+  .frame .m-revisions .m-context-actions { display: none; }
   .frame .m-revision-pair { break-inside: avoid; }
 }

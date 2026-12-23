@@ -231,7 +231,11 @@ export function Documents({ page, go, festival: { approved } }: NorthbankProps) 
         originalLabel="Revision 2 · 7 May" revisedLabel="Revision 3 · 14 May"
         passages={[
           { id:"equipment", title:"4.2 Equipment", original, revised,
-            evidence:<Button emphasis="text" onClick={() => go("hold")}>Inspect H-17</Button> },
+            evidence:<Button emphasis="text" onClick={event => {
+              // Match the reader's source links on browsers that don't focus a tapped button.
+              event.currentTarget.focus({ preventScroll:true });
+              go("hold");
+            }}>Inspect H-17</Button> },
           { id:"setup", title:"4.3 Setup", original:setupOld, revised:setupNew },
         ]}/> : <p>Clause 4.2 now excludes equipment. The festival must secure a separate projector.</p>}
     </Panel>
