@@ -16,6 +16,7 @@ export interface NorthbankProps {
   go: (page: string) => void;
   festival: Festival;
   setFestival: Dispatch<SetStateAction<Festival>>;
+  withdrawAccess: () => void;
   reset: () => void;
   back: () => void;
 }

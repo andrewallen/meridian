@@ -200,7 +200,12 @@ const DocumentLink: Components["a"] = ({ href, children, id, "aria-label": ariaL
         emphasis="text"
         className="m-doc-source"
         data-md-path={target.path}
-        onClick={() => onReveal(target.path)}
+        onClick={event => {
+          // WebKit may leave focus on the body for a pointer activation.
+          // Give an inspector or the host history a stable return target.
+          event.currentTarget.focus({ preventScroll: true });
+          onReveal(target.path);
+        }}
       >
         {children}
       </Button>

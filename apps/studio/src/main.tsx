@@ -98,15 +98,17 @@ function Studio(){
   const [confirm,ask]=useState(false);
   const [pins,setPins]=useState(readPins);
   const [festival,setFestival]=useState(initialFestival);
+  const [denied,deny]=useState(false);
+  const withheld=masked||denied;
   const [generation,restart]=useState(0);
-  const {id,go,back,backId,recent,reset,guard}=useVisits(masked);
+  const {id,go,back,backId,recent,reset,guard}=useVisits(withheld);
   const current=owner(id);
   const home=current?.id;
   const detail=record(id);
   const retired=id==="Retired example";
   const active:Category=isGroup(id)?id:"Controls";
   const [part,selectPart]=useState<string>();
-  const headings=useSections(id,masked);
+  const headings=useSections(id,withheld);
   const catalogueParts=componentIndex.filter(item=>item.group===active);
   const lastTopic=catalogueParts.some(c=>c.label===part)?part:catalogueParts[0]?.label;
   const restore=(area:string)=>area==="catalogue"?(recent.find(isGroup)??"Controls"):
@@ -118,17 +120,25 @@ function Studio(){
   }
   function navigate(key:string){
     setPrefs(false);setIntro(false);
-    go(masked?owner(key)?.id??key:key);
+    go(withheld?owner(key)?.id??key:key);
+  }
+  // This exercise withdraws the entire festival role, including its totals.
+  // A subsequent reveal changes presentation only. A reset creates a fresh session.
+  function withdrawAccess(){
+    setPrefs(false);
+    deny(true);
+    reset(current?.id??"today");
   }
   function resetDemo(){
+    deny(false);
     ask(false);setPrefs(false);
     setFestival(initialFestival);restart(n=>n+1);reset("today");
   }
-  const shortcuts=masked?[]:records.map(r=>({id:r.id,label:r.label,context:title(r.parent)}));
+  const shortcuts=withheld?[]:records.map(r=>({id:r.id,label:r.label,context:title(r.parent)}));
   const sidebar=current?{
     label:application,current:current.id,sections,onNavigate:navigate,
-    pinned:pins.filter(key=>!masked||!record(key)),onPin:pin,shortcuts,
-    resume:masked?[]:recent.filter(key=>owner(key)&&key!==id).slice(0,2).map(key=>({
+    pinned:pins.filter(key=>!withheld||!record(key)),onPin:pin,shortcuts,
+    resume:withheld?[]:recent.filter(key=>owner(key)&&key!==id).slice(0,2).map(key=>({
       label:title(key),context:owner(key)?.group,onSelect:()=>navigate(key)
     })),
   }:{
@@ -154,7 +164,7 @@ function Studio(){
   ];
   return <ApplicationFrame layout="workspace" settings={settings}>
     <RecordWorkspace
-      scope={[id,generation,festival.scenario,festival.terms,festival.confirmed,festival.approved,festival.expired,festival.outage,festival.substitute].join("/")}
+      scope={[id,generation,denied,festival.scenario,festival.terms,festival.confirmed,festival.approved,festival.expired,festival.outage,festival.substitute].join("/")}
       privacy={{...privacy.control,title:masked?"Show figures":"Hide figures"}}
       name="Meridian Studio" mark={<BrandMark/>} preferenceKey="meridian-studio-sidebar"
       areas={{items:areas,current:current?"northbank":"catalogue",onChange:area=>navigate(restore(area))}}
@@ -219,11 +229,15 @@ function Studio(){
           <ExternalLink href="https://github.com/andrewallen/meridian/releases/tag/meridian-v4.0.0" concealed={false}>Previous Studio release</ExternalLink>
         </Panel>
       </WorkspacePage>}
-      {masked&&current&&<WorkspacePage title={title(current.id)} scope={application}>
+      {denied&&current&&<WorkspacePage title={title(current.id)} scope={application}>
+        <Notice title="Festival access withdrawn">The simulated role has lost access to festival records and reports. Reset the demonstration to start a new session.</Notice>
+        <Button onClick={()=>ask(true)}>Reset demonstration</Button>
+      </WorkspacePage>}
+      {masked&&!denied&&current&&<WorkspacePage title={title(current.id)} scope={application}>
         <Notice tone="info" title="Figures hidden">Show figures to review the festival and its records.</Notice>
         <Button onClick={privacy.reveal}>Show festival records</Button>
       </WorkspacePage>}
-      {!masked&&<FestivalPages key={generation} page={id} go={navigate} festival={festival} setFestival={setFestival} reset={()=>ask(true)} back={back} guard={guard}/>}
+      {!withheld&&<FestivalPages key={generation} withdrawAccess={withdrawAccess} page={id} go={navigate} festival={festival} setFestival={setFestival} reset={()=>ask(true)} back={back} guard={guard}/>}
       {intro&&<GettingStarted close={()=>setIntro(false)} example={()=>navigate("today")} foundations={()=>navigate("Foundations")}/>}
       {prefs&&<WorkspaceSettings settings={settings} idle={idle} onIdleChange={setIdle} close={()=>setPrefs(false)}
         preview={<KeyValueList rows={[["Equipment",<Status tone="ok">Verified</Status>],["Review",<Status tone="review">Pending</Status>]]}/>}>
@@ -231,7 +245,8 @@ function Studio(){
           <p>Fictional session. Reloading clears festival changes. Reset the demonstration separately from appearance and saved shortcuts.</p>
           <Button onClick={()=>{setPrefs(false);ask(true)}}>Reset festival</Button>
           <Button onClick={()=>{setPins(defaults);try{localStorage.removeItem(pinKey)}catch{/* optional */}}}>Restore example pins</Button>
-          {!masked&&shortcuts.filter(s=>!pins.includes(s.id)).map(s=><Button key={s.id} emphasis="text" onClick={()=>pin(s.id,true)}>Pin {s.label}</Button>)}
+          {!denied&&<Button emphasis="text" onClick={withdrawAccess}>Simulate loss of festival access</Button>}
+          {!withheld&&shortcuts.filter(s=>!pins.includes(s.id)).map(s=><Button key={s.id} emphasis="text" onClick={()=>pin(s.id,true)}>Pin {s.label}</Button>)}
         </Panel>
       </WorkspaceSettings>}
       {confirm&&<Modal title="Reset Northbank Festival?" close={()=>ask(false)}>

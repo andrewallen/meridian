@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   AllocationBar, BooleanField, Button, ChartGroup, CollapsibleSection, ComparisonChart, DataTable,
   DiffView, DocumentReader, KeyValueList, MetricBand, Notice, Panel, RangeSlider, RecordPreview,
-  SelectMenu, Status, WaterfallChart, WorkspaceGrid, WorkspacePage, type DataColumn, type DocumentSection,
+  SelectMenu, Status, useRecords, WaterfallChart, WorkspaceGrid, WorkspacePage, type DataColumn, type DocumentSection,
 } from "@meridian/design-system";
 import type { NorthbankProps } from "./northbank";
 import {
@@ -252,7 +252,7 @@ function Commitments({book,festival,go}:Report) {
     </Panel>
   </>;
 }
-function Invoices({festival,go}:Report) {
+function Invoices({festival,go,withdrawAccess}:Report) {
   const [openOnly,showOpen] = useState(true);
   const paid = sum(invoices,r=>r.paid);
   const balance = sum(invoices,r=>r.balance);
@@ -268,7 +268,8 @@ function Invoices({festival,go}:Report) {
           {label:"Invoice",value:key,priority:"identifier",format:(_,r)=><RecordPreview record={{
             id:r.id,title:r.id,value:money(r.amount),context:r.category+" · "+(r.balance?"Approved":"Settled"),
             summary:r.payment+" · "+money(r.paid)+" paid",
-            actions:<Button onClick={()=>go(r===termsBill?"invoice":r.account===0?"order":"orders")}>{r===termsBill?"View INV-208":"Trace order"}</Button>,
+            actions:<><Button onClick={()=>go(r===termsBill?"invoice":r.account===0?"order":"orders")}>{r===termsBill?"View INV-208":"Trace order"}</Button>
+              <Button emphasis="text" onClick={withdrawAccess}>Simulate loss of festival access</Button></>,
             details:<KeyValueList rows={r.lines.map(l=>({key:l.order,value:money(l.amount)}))}/>,
           }}/>},
           {label:"Account",value:r=>r.category,priority:"secondary"},
@@ -280,7 +281,7 @@ function Invoices({festival,go}:Report) {
     </Panel>
   </>;
 }
-function Invoice({go,festival,setFestival}:Report) {
+function Invoice({go,festival,setFestival,withdrawAccess}:Report) {
   return <>
     <Panel title="Kite Projection" tools={<Status tone={festival.terms?"ok":"review"}>{festival.terms?"New terms agreed":"Agreement required"}</Status>}>
       <MetricBand items={[
@@ -299,6 +300,7 @@ function Invoice({go,festival,setFestival}:Report) {
       </div>
     </Panel>
     <Panel title="Payment evidence" treatment="ruled">
+      <Button emphasis="text" onClick={withdrawAccess}>Simulate loss of festival access</Button>
       <p>Supplier request dated 14 May 2027. Agreement records a session-only confirmation. No payment will be made.</p>
       <DiffView originalLabel="Supplier invoice" revisedLabel="Proposed terms" original="INV-208 · £6,000 due 28 May 2027" revised="INV-208 · £6,000 due 4 June 2027"/>
     </Panel>
@@ -346,7 +348,30 @@ export const reportSections = [
   "1 Summary","2 Ticket income","3 Venue costs","4 Cash and reserves","4.1 Payment timing",
   "5 Supplier exposure","6 Scenarios","7 Decisions","8 Sources",
 ].map((title,i)=>({title,id:"report-"+i}));
-function Management({book,go,festival}:Report) {
+function Management({book,go,festival,withdrawAccess}:Report) {
+  const records=useRecords();
+  function inspect(path:string) {
+    if(path!=="invoice"&&path!=="invoice-source")return go(path);
+    const origin=document.activeElement;
+    const returnToReport=()=>{
+      records.close();
+      if(origin instanceof HTMLElement)origin.focus({preventScroll:true});
+    };
+    records.show({
+      id:termsBill.id, title:termsBill.id, context:"Kite Projection · Production", value:money(termsBill.balance),
+      status:<Status tone={festival.terms?"ok":"review"}>{festival.terms?"Terms agreed":"Proposed terms"}</Status>,
+      details:<KeyValueList rows={[
+        ["Original due","Week 2 · 28 May"],
+        [festival.terms?"Agreed due":"Proposed due","Week 3 · 4 June"],
+        ...termsBill.lines.map(line=>[line.order,money(line.amount)] as [string,string]),
+      ]}/>,
+      actions:<>
+        <Button onClick={()=>{returnToReport();go("invoice")}}>View INV-208</Button>
+        <Button emphasis="text" onClick={returnToReport}>Back to {path==="invoice"?"4.1 Payment timing":"8 Sources"}</Button>
+        <Button emphasis="text" onClick={withdrawAccess}>Simulate loss of festival access</Button>
+      </>,
+    },"inspector");
+  }
   const weeks = cash(book.scenario);
   const description = [
     "**2027 edition · Revision 2 · "+book.scenario+" · 14 May at 10:10**\n\nForecast surplus is **"+money(book.surplus.forecast)+"**, "+signed(book.surplus.impact)+" against budget. Costs include only one allocation per order line. Check supplier readiness alongside the cash test.\n\n[Income and costs](statement)",
@@ -358,13 +383,13 @@ function Management({book,go,festival}:Report) {
     "Kite Projection and Beam Works both depend on L17. The hold covers After the Rain only. The independent candidate needs delivery evidence and could only be ready at 20:30.\n\n[Explore dependencies](dependencies)",
     "The late receipt stress case delays sponsorship by two weeks on top of the invoice extension. It reduces week two cash to £6,800. Revised terms alone give £16,800. Both scenarios close on £72,800.\n\n[Compare assumptions](scenarios)",
     "Venue move · "+(festival.approved?"approved":"awaiting review")+". Review capacity, access, separate equipment and authority before relying on this scenario.\n\n[Open Change 02](change)",
-    "Edition ledger through 14 May 2027. All amounts in pounds. Financial projections assume remaining receivables and costs settle within four weeks.\n\n- [Lantern hire · revision 3](agreement)\n- [Hold H-17](hold)\n- [Order PO-104](order)\n- [Production invoice INV-208](invoice)",
+    "Edition ledger through 14 May 2027. All amounts in pounds. Financial projections assume remaining receivables and costs settle within four weeks.\n\n- [Lantern hire · revision 3](agreement)\n- [Hold H-17](hold)\n- [Order PO-104](order)\n- [Production invoice INV-208](invoice-source)",
   ];
   const sections:DocumentSection[]=reportSections.map((s,i)=>({...s,markdown:description[i],level:i===4?3:2}));
   return <>
     <DocumentReader label="Festival management report" sections={sections}
-      resolveLink={path=>["statement","reconciliation","order","invoice","cash","dependencies","scenarios","change","agreement","hold"].includes(path)?{kind:"source",path}:null}
-      onReveal={go}/>
+      resolveLink={path=>["statement","reconciliation","order","invoice","invoice-source","cash","dependencies","scenarios","change","agreement","hold"].includes(path)?{kind:"source",path}:null}
+      onReveal={inspect}/>
     <CollapsibleSection summary="Compare revisions">
       <DiffView originalLabel="Revision 1 · budget" revisedLabel={"Revision 2 · "+book.scenario}
         original="Income £360,000\nCosts £324,000\nSurplus £36,000"

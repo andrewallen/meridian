@@ -11,6 +11,10 @@ Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified stan
 5. Open [Change 02](https://andrewallen.github.io/meridian/#northbank/change). Try an incomplete reviewer, a failed save and retry, then submit. Check hold expiry and authority. Confirm H-17 and revised invoice terms before approving. Verify the running order, 36 spare places and draft communication. Reset the demonstration separately from appearance. No communication or payment is sent.
 6. In Northbank Help follow the Catalogue link, inspect Defaults and usage, copy TSX and return. Test a deep direct entry, browser Back and Forward, breadcrumbs, section links, search, pins, rail, drawer and area switching. Open the same page through more than one route and compare the current position.
 
+### Inspect a restricted record
+
+Open **Management report → 4.1 Payment timing → Inspect INV-208**. Check the original and proposed due weeks. Return to the paragraph, or open the full record and use Back. Repeat from **8 Sources** and the invoice register. In the inspector choose **Simulate loss of festival access**. The demonstration withdraws the whole festival role, including reports and their totals. Check Back, Forward, a direct link, search and a mask toggle. None should restore the invoice. Reset the demonstration to start a new session. This role simulation uses only fictional local data. An adopting application must enforce permissions before sending any data to the browser.
+
 ## What ships
 
 Studio contains two areas. Catalogue covers six groups and 48 topics with two public source choices each. Standard exports require a Catalogue binding. Use [COVERAGE.md](COVERAGE.md) to review unused and indirectly supplied options. Each topic has a task link. Specialist analytical demonstrations remain in Charts. Historical sample data inside Catalogue is independent of festival accounts. Previous example, finance and station-returns URLs explain the retirement and link to the old release.
