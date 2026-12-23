@@ -1596,9 +1596,22 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .m-workspace-brand { flex: 1; min-width: 0; container-type: inline-size; }
 .m-workspace-brand .m-breadcrumb { min-width: 0; }
 .m-workspace-brand .m-breadcrumb ol { flex-wrap: nowrap; }
-.m-workspace-brand .m-breadcrumb :is(li, .m-breadcrumb-current) { min-width: 0; }
+.m-workspace-brand .m-breadcrumb :is(ol, li, .m-breadcrumb-link, .m-breadcrumb-current) {
+  height: auto;
+  line-height: 1.4;
+}
+.m-workspace-brand .m-breadcrumb :is(li, .m-breadcrumb-parent, .m-breadcrumb-current) { min-width: 0; }
+.m-workspace-brand .m-breadcrumb li:has(.m-breadcrumb-link),
+.m-workspace-brand .m-breadcrumb button.m-breadcrumb-link {
+  min-width: var(--m-nav-height);
+  min-height: var(--m-nav-height);
+}
 .m-workspace-brand .m-breadcrumb li:not(:last-child) { color: var(--muted); }
+/* Centred flex text can clip on both sides. Keep the start visible and
+   let the browser add a trailing ellipsis. */
 .m-workspace-brand .m-breadcrumb :is(span > span, button) {
+  display: block;
+  text-align: start;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -1626,7 +1639,11 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   border-right: 1px solid var(--line);
   padding-right: 12px;
 }
-.frame .m-location { color: var(--ink); }
+.frame .m-location {
+  color: var(--ink);
+  min-width: var(--m-nav-height);
+  justify-content: center;
+}
 .frame .m-location > :is(strong,span), .frame .m-workspace-back > span {
   white-space: nowrap;
   overflow: hidden;
@@ -1678,7 +1695,9 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   color: var(--ink);
   font-weight: 650;
 }
-@container (max-width: 540px) {
+/* Allow room for named Back, ancestors and the active section. Moving
+   this threshold with the type scale keeps enlarged paths usable. */
+@container (max-width: 42rem) {
   .m-workspace-brand .m-breadcrumb { display: none; }
   .frame .m-location > :is(strong,span:first-child), .frame .m-location > svg:not(:last-child) { display: block; }
   .frame .m-location > span:first-child { color: var(--muted); max-width: 25%; }

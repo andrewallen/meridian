@@ -419,6 +419,51 @@ async function inspector() {
   await button(dock,"Close").click();
   await p.close();
 }
+async function landscapePath(){
+  const page = await sample(844,390,true);
+  await page.goto(studio+"#northbank/agreement");
+  const header = page.locator(".m-workspace-header");
+  const location = header.locator(".m-location");
+  await location.waitFor();
+  for(const [width,height,type] of [[844,390,100],[844,390,200],[1440,820,100]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(size=>document.documentElement.style.fontSize=size+"%",type);
+    await settle(page);
+    // A centred flex label can lose both ends without overflowing the page.
+    const clipped = await header.evaluate(el=>Array.from(el.querySelectorAll(
+      ".m-breadcrumb-link, .m-breadcrumb-current > span, .m-location > strong, .m-workspace-back > span"
+    )).filter(node=>{
+      if(!node.clientWidth) return false;
+      const text=document.createRange();
+      text.selectNodeContents(node);
+      const ink=text.getBoundingClientRect(), box=node.getBoundingClientRect();
+      return ink.left < box.left-1 || ink.height > box.height+1;
+    }).map(node=>node.textContent));
+    assert.deepEqual(clipped,[],"Keep label starts and full line height at "+width+" and "+type+"% type");
+    const path=header.getByRole("navigation",{name:"Workspace path"});
+    if(width===844){
+      assert.equal(await path.count(),0);
+      assert.match(await location.getAttribute("aria-label"),/Documents.*Agreements.*Lantern hire/);
+      await location.tap();
+      const popup=page.getByRole("dialog",{name:"Current location"});
+      const parent=button(popup,"Agreements");
+      await parent.scrollIntoViewIfNeeded();
+      assert.ok((await parent.boundingBox()).height>=44);
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(()=>document.activeElement?.matches(".m-location"));
+    }else{
+      const parent=await button(path,"Agreements").boundingBox();
+      assert.ok(parent.height>=44 && parent.width>=44);
+    }
+  }
+  // With no active section on a wide touch screen, only the chevron
+  // remains visible. The action still needs the full touch target.
+  await page.goto(studio+"#northbank/tonight");
+  await page.getByRole("heading",{name:"Tonight’s screenings",level:1}).waitFor();
+  const target=await location.boundingBox();
+  assert.ok(target.width>=44 && target.height>=44);
+  await page.close();
+}
 async function rotateHelp(){
   const page = await sample(320,568,true);
   await page.goto(studio+"#northbank/invoice");
@@ -443,6 +488,7 @@ async function rotateHelp(){
   await page.close();
 }
 try {
+  await landscapePath();
   await menus();
   await pins();
   await touchPins();
