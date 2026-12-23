@@ -196,7 +196,9 @@ async function touchPins() {
   await button(board,"All pins").waitFor();
   assert.equal(await saved(p),null);
   await p.setViewportSize({width:390,height:664});
+  await settle(p);
   await button(board,"Edit pins").tap();
+  await settle(p);
   if (!safariEngine) {
     const session=await p.context().newCDPSession(p);
     const grip = await button(board,"Reorder Kit L17").boundingBox();
@@ -218,8 +220,26 @@ async function touchPins() {
   // before the click handler has exchanged the editor for the saved list.
   await board.getByRole("button",{name:"Move Kit L17 up",exact:true,disabled:true}).waitFor();
   assert.equal(await saved(p),null);
-  await button(board,"Done").tap();
-  await board.locator("[data-pin]").first().waitFor();
+  await settle(p);
+  assert.equal(await p.evaluate(()=>document.activeElement.getAttribute("aria-label")),"Reorder Kit L17");
+  const done = button(board,"Done");
+  const events = [];
+  p.on("console",msg=>{if(msg.text().startsWith("Save gesture")) events.push(msg.text());});
+  await done.evaluate(el=>{
+    for (const type of ["pointerdown","pointerup","pointercancel","touchend","click"]) {
+      document.addEventListener(type,e=>console.debug("Save gesture",type,e.target.closest("button")?.textContent,
+        e.target===el,e.clientX,e.clientY),{capture:true,once:true});
+    }
+  });
+  await done.tap();
+  try {
+    await board.locator("[data-pin]").first().waitFor();
+  } catch(error) {
+    console.error({events,done:await done.boundingBox(),saved:await saved(p),errors,
+      state:await p.evaluate(()=>[document.activeElement.outerHTML.slice(0,210),
+        document.querySelector(".m-pin-board")?.innerText,visualViewport.scale])});
+    throw error;
+  }
   assert.deepEqual(await names(p),moved);
   assert.deepEqual(await saved(p),["kit","cash","tonight"]);
   await p.evaluate(([key,list])=>localStorage.setItem(key,JSON.stringify([...list,"kit","retired"])),[pinKey,many]);
