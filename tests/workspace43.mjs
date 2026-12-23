@@ -199,11 +199,8 @@ async function touchPins() {
   await settle(p);
   await button(board,"Edit pins").tap();
   await settle(p);
-  // Keep the same touch device through the drop and the next gesture. On
-  // Linux, detaching the CDP session between them delivered pointerup on
-  // Done without a click. Let each contact finish before starting another.
-  const session=safariEngine?null:await p.context().newCDPSession(p);
-  if (session) {
+  if (!safariEngine) {
+    const session=await p.context().newCDPSession(p);
     const grip = await button(board,"Reorder Kit L17").boundingBox();
     const target = await button(board,"Reorder Cash forecast").boundingBox();
     assert.ok(grip.width>=44 && grip.height>=44);
@@ -213,7 +210,13 @@ async function touchPins() {
     const contact=(type,y)=>session.send("Input.dispatchTouchEvent",{type,touchPoints:y?[{x,y}]:[]});
     await contact("touchStart",from);
     for(let i=1;i<=12;i++)await contact("touchMove",from+(to-from)*i/12);
+    await board.locator('[data-insert="before"]').waitFor();
     await contact("touchEnd");
+    await session.detach();
+    // Chromium Aura can suppress a tap immediately after a fast swipe.
+    // Model lifting the finger and reaching across to Done as a distinct
+    // gesture outside its 400 ms interval. There is no delay in Meridian.
+    await p.waitForTimeout(450);
   } else {
     await button(board,"Move Kit L17 up").tap();
     await button(board,"Move Kit L17 up").tap();
@@ -225,16 +228,10 @@ async function touchPins() {
   await settle(p);
   assert.equal(await p.evaluate(()=>document.activeElement.getAttribute("aria-label")),"Reorder Kit L17");
   const done = button(board,"Done");
-  if (session) {
-    const box=await done.boundingBox();
-    assert.ok(box.width>=44 && box.height>=44);
-    const x=box.x+box.width/2, y=box.y+box.height/2;
-    await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
-    await settle(p);
-    await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-  } else await done.tap();
+  const box=await done.boundingBox();
+  assert.ok(box.width>=44 && box.height>=44);
+  await done.tap();
   await board.locator("[data-pin]").first().waitFor();
-  await session?.detach();
   assert.deepEqual(await names(p),moved);
   assert.deepEqual(await saved(p),["kit","cash","tonight"]);
   await p.reload();
