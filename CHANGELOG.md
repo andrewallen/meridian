@@ -6,7 +6,7 @@
 - Correct nested menu colours in light mode. Let Escape close the inner layer first. Keep the chosen branch in view. Distinguish local selections, owning pages and saved views. Use Current location for longer paths in landscape and at enlarged text sizes.
 - Add an accessible dock divider with the existing width control and Reset. Preserve the page width, reading position, chosen width and focus across layout changes. Avoid synchronous observer feedback while a table reflows.
 - Separate the four evening shows from the full day. Clarify Northbank forecast variances, invoice timing, outage impact, typed relationships and supplier evidence. Keep partial payments, references and outstanding amounts visible in invoice details. Label added and removed wording in document comparisons and print.
-- Demonstrate the public patterns in Catalogue and the independent Notebook starter. Extend Chromium, WebKit, nested menu audit and consumer checks. No new runtime dependencies or template refresh. See [migration guidance](MIGRATION.md) and [release checks](REVIEW.md#43-release-checks).
+- Demonstrate the public patterns in Catalogue and the independent Notebook starter. Align the starter’s npm settings with its project-local package link. Extend Chromium, WebKit, nested menu audit and consumer checks. No new runtime dependencies or template refresh. See [migration guidance](MIGRATION.md) and [release checks](REVIEW.md#43-release-checks).
 
 ## 4.2.0 · 23 December 2026
 

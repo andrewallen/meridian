@@ -9,6 +9,7 @@ Keep the 4.2 source tree, matching lockfile, preferences and generated files unt
 | Decision | What changes |
 | --- | --- |
 | Rebuild unchanged | Nested menu colours, fixed shortcuts and rail entry, branch scrolling, the dock divider, Help restoration, comparison labels and directed network readings come from Meridian. Verify short and enlarged layouts, active location, focus and print. |
+| Check the local package | Earlier starters set `install-links=true`. If npm links the in-project Meridian folder and reports it as invalid, set `install-links=false` in the candidate’s project `.npmrc` before refreshing the lockfile. Review other local dependencies first and preserve unrelated settings. |
 | Allow readers to order pins | Pass `onReorderPins` to the sidebar. Existing hosts keep their supplied order until they opt in. Keep existing storage keys, including a valid empty list. Retain a fallback when saving is unavailable. |
 | Represent a saved view or record | Keep `current` on the page. Supply a permitted shortcut with `parentId`, `context`, optional `kind` and `currentShortcut` for an exact match. Change `pinScope` when authority changes even if the visible IDs remain the same. |
 | Replace local workarounds | Compare the [public composition](PORTABLE.md#ordered-pins-and-inspection) with your own. Remove duplicate sticky wrappers, ordering and resize handlers only after demonstrating the same task, saved choice and recovery in the candidate. |
@@ -79,6 +80,7 @@ node -e "const fs=require('node:fs'),m=fs.readFileSync('meridian/manifest.json')
 ```sh
 npm install --package-lock-only ./meridian
 npm ci
+npm ls --all
 npm run meridian:check
 npm run build
 ```

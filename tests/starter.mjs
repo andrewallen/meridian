@@ -23,6 +23,7 @@ try {
   mkdirSync(lib);
   execFileSync("tar", ["-xzf", "dist/Meridian-Source-" + version + ".tar.gz", "-C", lib]);
   run("meridian/tools/start.mjs");
+  assert.match(readFileSync(join(root, ".npmrc"), "utf8"), /^install-links=false$/m);
   assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /WorkspacePage/);
   for (const target of ["DESIGN.md", "PORTABLE.md", "MIGRATION.md"]) {
     assert.ok(readFileSync(join(root, "AGENTS.md"), "utf8").includes("](meridian/" + target));
@@ -32,7 +33,9 @@ try {
   const pkg = JSON.parse(readFileSync(join(root, "package.json")));
   const modules = join(root, "node_modules");
   mkdirSync(join(modules, "@meridian"), { recursive: true });
-  cpSync(lib, join(modules, "@meridian/design-system"), { recursive: true });
+  const installed = join(modules, "@meridian/design-system");
+  if (webkitOnly) symlinkSync(lib, installed, "dir");
+  else cpSync(lib, installed, { recursive: true });
   const manifest = JSON.parse(readFileSync(join(lib, "manifest.json")));
   for (const name of new Set([...Object.keys(pkg.devDependencies), ...Object.keys(manifest.versions)])) {
     if (name.startsWith("@")) mkdirSync(join(modules, name.split("/")[0]), { recursive: true });

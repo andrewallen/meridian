@@ -26,7 +26,8 @@ const files = {
     },
     devDependencies: { typescript: versions.typescript, ...starterTools },
   }),
-  ".npmrc": "install-links=true\n",
+  // npm links file:./meridian inside the project. Keep npm ls consistent with that installation.
+  ".npmrc": "install-links=false\n",
   ".gitignore": "node_modules/\ndist/\n",
   "tsconfig.json": json({
     compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "Bundler",

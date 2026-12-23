@@ -23,6 +23,8 @@ On Windows, run `Get-FileHash .\Meridian-Source-4.3.0.tar.gz -Algorithm SHA256` 
 
 Open `dist/index.html` offline or use `npm run dev` during development. Installation needs npm packages or an approved cache. Keep `.npmrc`, the reviewed `meridian/` directory, the generated project files and `package-lock.json`. Run `npm ci` from the project root on later clean installs. The private local package uses `file:./meridian`. There is no separate npm registry release of Meridian.
 
+The starter sets `install-links=false` in the project so npm recognises the link to the local Meridian folder. Run `npm ls --all` after installation to check the dependency tree.
+
 ### Check your first build
 
 Notebook opens on Returns with figures hidden. Choose **Show figures**. March has 240 fictional sites. Expect 214 received, 18 pending and 8 overdue. Choose **Review overdue**, type **Brook** in the table search, open Brook and choose **View site**. Open **Follow-up note**, follow **site record**, then use the workspace Back arrow until you are back at the same filtered row. On a phone the short preview expands in the list.
