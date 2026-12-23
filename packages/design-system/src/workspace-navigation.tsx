@@ -942,11 +942,12 @@ function AreaSwitcher({ areas, change, rail = false }: {
 function PageContents({ contents, onClose }: { contents: Contents; onClose: () => void }) {
   return <div className="m-nav-index" role="group" aria-label="On this page">
     <h3>On this page</h3>
-    {contents.map(({ id, label, current, selected, onSelect }, index) => (
-      <Action key={id ?? index} aria-label={"Go to " + label}
-        aria-current={current ? "location" : undefined} aria-description={selected ? "Selected" : undefined}
-        onClick={() => { onClose(); onSelect(); }}>{selected && "Selected · "}{label}</Action>
-    ))}
+    {contents.map(({ id, label, current, selected, onSelect }, index) => {
+      const caption = selected ? "Selected · " + label : label;
+      return <Action key={id ?? index} aria-label={"Go to " + caption}
+        aria-current={current ? "location" : undefined}
+        onClick={() => { onClose(); onSelect(); }}>{caption}</Action>;
+    })}
   </div>;
 }
 

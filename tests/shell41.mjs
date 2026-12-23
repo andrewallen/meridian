@@ -154,10 +154,12 @@ async function liveSections() {
   await visibleAction("Inspect Change 02");
   await location.tap();
   assert.match(await location.getAttribute("aria-label"),/Briefing.*Today/);
-  await button(path,"Go to PO-104 · Change 02").waitFor();
+  const selected = button(path,"Go to Selected · PO-104 · Change 02");
+  await selected.waitFor();
+  assert.equal(await selected.textContent(), "Selected · PO-104 · Change 02");
   assert.match(await location.getAttribute("aria-label"), /PO-104 · Change 02/);
   assert.doesNotMatch(await path.innerText(),/After the Rain/);
-  await button(path,"Go to PO-104 · Change 02").tap();
+  await selected.tap();
   await page.waitForFunction(()=>document.activeElement?.textContent==="PO-104 · Change 02");
   await button(main,"Inspect Change 02").tap();
   await button(page,"Back to Today").tap();
