@@ -11,7 +11,7 @@ Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. D
 In that directory, run the following on macOS or Linux. The checksum must report **OK** before extraction. On systems without `shasum`, use `sha256sum -c -` instead.
 
 ```sh
-grep '  Meridian-Source-4\.2\.0\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
+grep -F '  Meridian-Source-4.3.0.tar.gz' SHA256SUMS | shasum -a 256 -c - &&
 mkdir meridian &&
 tar -xzf Meridian-Source-4.3.0.tar.gz -C meridian &&
 node meridian/tools/start.mjs &&

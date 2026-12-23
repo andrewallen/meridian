@@ -21,4 +21,13 @@ execFileSync("sh", ["-c", "umask 077 && node tools/source.mjs"], {
 assert.equal(digest(), first, "Two archive builds of the same source differ");
 const sums = readFileSync("dist/SHA256SUMS", "utf8");
 assert.ok(sums.includes(first + "  Meridian-Source-" + version + ".tar.gz"));
+// The download instructions must verify the same file they extract.
+const asset = "Meridian-Source-" + version + ".tar.gz";
+for (const doc of ["README.md", "PORTABLE.md", "dist/PORTABLE.md"]) {
+  const source = readFileSync(doc, "utf8");
+  const match = source.match(/grep -F '([^']+)' SHA256SUMS/);
+  assert.equal(match?.[1], "  " + asset, doc + " checksum command");
+  assert.ok(source.includes("tar -xzf " + asset + " -C meridian"), doc + " extraction");
+  assert.deepEqual(sums.split("\n").filter(line => line.includes(match[1])), [first + "  " + asset]);
+}
 console.log("Source archive is reproducible:", first);
