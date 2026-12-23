@@ -529,6 +529,16 @@ function ReadingPane({ label, sections, details, resolveLink, onReveal }: Reader
   const [active, select] = useState(sections[0]?.id);
   const location = useRef<string | undefined>(undefined);
   const [drawer, openDrawer] = useState(false);
+  const outline = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!drawer) return;
+    // Opening at a deep passage should not require scrolling the index again.
+    const current = outline.current?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (current?.previousElementSibling) {
+      current.focus({ preventScroll: true });
+      current.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [drawer]);
   const [query, search] = useState("");
   const [tab, changeTab] = useState("Contents");
   const term = query.trim().toLocaleLowerCase();
@@ -607,7 +617,7 @@ function ReadingPane({ label, sections, details, resolveLink, onReveal }: Reader
       </div>
       <aside aria-label="Document navigation">{navigation}</aside>
       {drawer && <Modal title="Document contents" initialFocus="input" close={() => openDrawer(false)}>
-        {navigation}
+        <div ref={outline}>{navigation}</div>
       </Modal>}
     </div>
   );

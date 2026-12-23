@@ -91,12 +91,35 @@ try {
     await click("Open PO-104");
     await read("£23,200");
     await visit("report");
-    const source=main.getByText("Inspect INV-208",{exact:true});
     const action=name=>page.getByRole("button",{name,exact:true});
+    if(width<=390) {
+      await click("Document contents");
+      await action("8 Sources").click();
+      const last=main.locator('[data-part][aria-label="8 Sources"]');
+      await page.waitForFunction(el=>document.activeElement===el,await last.elementHandle());
+      await click("Document contents");
+      const selected=action("8 Sources");
+      await page.waitForFunction(el=>document.activeElement===el,await selected.elementHandle());
+      assert.ok(await selected.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+      await action("6 Scenarios").click();
+      await page.waitForFunction(()=>document.activeElement?.matches('[data-part][aria-label="6 Scenarios"]'));
+    }
+    const source=main.getByText("Inspect INV-208",{exact:true});
+    await source.scrollIntoViewIfNeeded();
+    const before=await main.evaluate(el=>el.scrollTop);
+    const outline=main.getByRole("complementary",{name:"Document navigation"});
+    const wasOpen=await outline.isVisible();
     await source.click();
     await page.getByText("Week 2 · 28 May",{exact:true}).filter({visible:true}).waitFor();
+    if(width>=1366){
+      assert.ok(wasOpen);
+      await outline.waitFor({state:"hidden"});
+      await action("Document contents").waitFor();
+    }
     await action("Back to 4.1 Payment timing").click();
     await page.waitForFunction(el=>document.activeElement===el,await source.elementHandle());
+    if(wasOpen)await outline.waitFor();
+    assert.ok(Math.abs(before-await main.evaluate(el=>el.scrollTop))<3,"Return to the same report paragraph");
     const appendix=main.getByText("Production invoice INV-208",{exact:true});
     await appendix.click();
     await action("Back to 8 Sources").click();

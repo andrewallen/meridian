@@ -1224,17 +1224,25 @@
 }
 .frame .m-reader-controls nav button[data-level="3"] { padding-inline-start: var(--m-section-gap); }
 .frame .m-reader-controls nav button[aria-current] { color: var(--accent); background: var(--paper); font-weight: 600; }
-.frame .m-reader-trigger { display: none; }
+.frame .m-reader-trigger {
+  display: none;
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  padding-block: 4px;
+  background: var(--paper);
+}
 @container (max-width: 47rem) {
   .frame .m-reader { grid-template-columns: minmax(0, 1fr); gap: var(--m-related-gap); }
   .frame .m-reader > aside { display: none; }
-  .frame .m-reader-trigger {
-    position: sticky;
-    z-index: 2;
-    top: 0;
-    padding-block: 4px;
-    display: block;
-    background: var(--paper);
+  .frame .m-reader-trigger { display: block; }
+}
+/* A docked inspector occupies the reader's secondary column, even on a wide monitor. */
+@media screen {
+  .frame .m-workspace-content:has(> .m-workspace-inspector[data-open=true]) {
+    & .m-reader { grid-template-columns: minmax(0, 1fr); gap: var(--m-related-gap); }
+    & .m-reader > aside { display: none; }
+    & .m-reader-trigger { display: block; }
   }
 }
 @media print {
