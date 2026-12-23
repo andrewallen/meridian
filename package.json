@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.13.0 || >=24"
+    "node": "^22.18.0 || >=24"
   },
   "scripts": {
     "versions": "node tools/versions.mjs",

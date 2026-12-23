@@ -10,6 +10,7 @@ This major release changes the visual and interaction defaults. Use the [3.x mig
 - Make Trend analytical, linear and unfilled by default. Separate inspection from visual encoding. Give comparison categories a label. Measure chart text using the active workspace font so the same example aligns in Studio and an independent build. Make table tools explicit and support priority columns, paging, default sort, filtered keys and selection across width changes. Keep the open treemap level and its labels in sync when navigation becomes a drawer.
 - Connect the Moonlight Pier survey to a working Station returns register, regional analysis, record, handover and linked field note. Include availability and recovery scenarios. Each of the 48 catalogue guides has a default and a recommended example with copyable source.
 - Ship the independent Notebook starter, installation and adoption instructions, an npm lockfile version check, bundled attribution in generated applications and expanded browser, conformance and accessibility tests. Keep the same private local package and offline distribution model.
+- Set the repository’s Node.js 22 minimum to 22.18 for lint dependencies. Generated applications retain support for 22.13. Both also support Node.js 24 or newer.
 
 ## 3.4.1 · 22 December 2026
 

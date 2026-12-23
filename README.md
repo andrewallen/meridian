@@ -57,7 +57,9 @@ See the [design contract](DESIGN.md), [API inventory](COVERAGE.md), [acceptance 
 
 ## Work on Meridian itself
 
-Clone this repository to develop the shared package or Studio. The root lockfile covers both workspaces. Use `npm run dev` for the local Studio and `npm run build` for its offline HTML. To verify a change from a clean checkout, run the following in the repository root.
+Clone this repository to develop the shared package or Studio. Use Node.js 22.18 or later in the 22 series, or Node.js 24 or newer. The repository’s lint tools require the higher 22.x minimum. Generated applications still support Node.js 22.13.
+
+The root lockfile covers both workspaces. Use `npm run dev` for the local Studio and `npm run build` for its offline HTML. To verify a change from a clean checkout, run the following in the repository root.
 
 ```sh
 npm ci
@@ -68,3 +70,5 @@ npm run audit:ui
 ```
 
 The suite runs `npm run snapshot` and checks the portable archive, independent builds and browser interactions. Review generated output under `dist/` separately from source changes. Use `npm run versions` after committing version changes. Keep reusable presentation in `packages/design-system/src`, fictional demonstrations in `apps/studio/src` and adopting applications outside the repository.
+
+Verify downloads against the published `SHA256SUMS` before extraction. The 4.0.0 release files were built with Node.js 26.15.0 and npm 11.21.3 on macOS arm64. Other Node.js versions can compress the same tar archive differently. When comparing two local builds, compare the decompressed tar files and the included `manifest.json`. Keep the original release checksum for adoption.
