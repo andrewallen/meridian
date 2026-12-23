@@ -345,15 +345,17 @@ function Sales({ bookings, go }: {bookings: Booking[]; go: Go}) {
   </WorkspacePage>;
 }
 
-// Keep local register and reader state for return visits. The parent removes
-// this tree on concealment. The session request is owned by the festival.
+// Keep registers, readers and the two decision pages mounted across evidence
+// visits so Back can focus the actual control that opened the next page.
+// Concealment removes this tree. The festival owns the session request.
 export function Operations(props: NorthbankProps) {
   const { page, go, festival } = props;
   const [screening, setScreening] = useState("");
   const [seen, remember] = useState<string[]>([]);
   const shows = useMemo(() => schedule(festival.approved), [festival.approved]);
   const bookings = useMemo(buildBookings, []);
-  const cached = ["today", "decisions", "films", "availability", "schedule", "tonight", "bookings", "batch", "refunds", "agreement", "agreements"];
+  const cached = ["today", "decisions", "films", "availability", "schedule", "tonight", "screening", "change",
+    "bookings", "batch", "refunds", "agreement", "agreements"];
   if (cached.includes(page) && !seen.includes(page)) remember([...seen, page]);
   const visit = { ...props, shows, openBookings: (id: string) => { setScreening(id); go("bookings"); } };
   function render(active: string) {

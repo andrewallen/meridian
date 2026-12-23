@@ -134,6 +134,48 @@ async function settingsAndPins(mobile) {
   await page.close();
 }
 
+// Follow the same controls all the way back. A restored page title or scroll
+// position alone cannot tell us that a decision link lost keyboard focus.
+async function linkedReturn() {
+  const page = await sample({ viewport:{width:390,height:664}, hasTouch:true, isMobile:true });
+  const main = page.getByRole("main");
+  const tap = name => button(main,name).tap();
+  const heading = name => main.getByRole("heading",{level:1,name,exact:true}).waitFor();
+  const focused = async name => page.waitForFunction(el=>el===document.activeElement,await button(main,name).elementHandle());
+  await page.goto(studio+"#northbank/today");
+  await tap("Tonight’s screenings");
+  const filter = main.getByRole("searchbox",{name:"Filter Screenings"});
+  await filter.fill("Rain");
+  await main.getByText("1 of 4 records").waitFor();
+  await tap("After the Rain");
+  await button(page,"View screening").tap();
+  await tap("Change 02");
+  await tap("Revision 3 · Clause 4.2");
+  await tap("Compare revisions");
+  await tap("Changes only");
+  await tap("Inspect H-17");
+  await heading("Hold H-17");
+  await page.setViewportSize({width:844,height:390});
+  await page.goBack();
+  await focused("Inspect H-17");
+  await page.goForward();
+  await heading("Hold H-17");
+  await page.setViewportSize({width:390,height:664});
+  await button(page,"Back to Lantern hire · Revision 3").tap();
+  await focused("Inspect H-17");
+  assert.equal(await button(main,"Changes only").getAttribute("aria-pressed"), "true");
+  await button(page,"Back to Change 02").tap();
+  await focused("Revision 3 · Clause 4.2");
+  await page.goBack();
+  await heading("After the Rain");
+  await focused("Change 02");
+  await page.goBack();
+  await heading("Tonight’s screenings");
+  await focused("After the Rain");
+  assert.equal(await filter.inputValue(),"Rain");
+  await page.close();
+}
+
 async function liveSections() {
   const page = await sample({viewport:{width:390,height:664}, hasTouch:true, isMobile:true});
   const main = page.getByRole("main");
@@ -244,6 +286,7 @@ async function liveSections() {
 }
 
 try {
+  await linkedReturn();
   await liveSections();
   await settingsAndPins(false);
   await settingsAndPins(true);
