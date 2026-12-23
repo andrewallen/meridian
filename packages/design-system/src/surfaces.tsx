@@ -377,6 +377,9 @@ export function PopoverPanel({
         ref={preview}
         initialFocus={closable ? preview : undefined}
         onKeyDownCapture={(event) => {
+          // React also captures keys from portalled descendants. Let the
+          // innermost popup handle Escape and restore its own trigger first.
+          if ((event.target as Element).closest(".m-popup") !== event.currentTarget) return;
           move.key(event);
           if (event.key !== "Escape" || !closable || event.defaultPrevented) return;
           event.preventDefault();

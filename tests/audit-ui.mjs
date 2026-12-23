@@ -105,6 +105,18 @@ try {
         report[name][target] = await scan("html");
         console.log(name, target, report[name][target]);
       }
+      await page.setViewportSize({width:390,height:664});
+      for (const [id,label] of [["schedule","Schedule"],["equipment","Equipment"]]) {
+        await page.goto("file://" + process.cwd() + "/" + path + "#northbank/" + id);
+        await click("Open navigation");
+        await page.getByRole("button",{name:new RegExp("^Manage pins for "+label)}).click();
+        await page.getByRole("menu").waitFor();
+        report[name][id+" drawer menu"] = await scan(".m-navigation-drawer dialog[open]");
+        await page.keyboard.press("Escape");
+        await page.getByRole("menu").waitFor({state:"hidden"});
+        await page.keyboard.press("Escape");
+        await page.locator("dialog[open]").waitFor({state:"hidden"});
+      }
     }
     await page.close();
   }

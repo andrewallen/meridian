@@ -30,6 +30,7 @@ const steps = [
   ["consumer-check", node("tests/consumer-check.mjs"), false],
   ["compat", node("tests/compat.mjs"), false],
   ["shell41", node("tests/shell41.mjs"), true],
+  ["workspace43", node("tests/workspace43.mjs"), true],
   ["festival41", node("tests/festival41.mjs"), true],
   ["ledger41", node("tests/ledger41.mjs"), true],
   ["northbank", node("tests/northbank.mjs"), true],

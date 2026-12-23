@@ -1016,6 +1016,24 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   transition: width var(--m-panel) var(--m-settle);
 }
 .m-workspace-left[data-open=true] { width: 240px; }
+/* A menu in a native drawer portals into the dark navigation. Resolve the
+   user's palette at the frame so the raised layer keeps its matching ink. */
+.frame {
+  --m-popup-ink: var(--ink);
+  --m-popup-muted: var(--muted);
+  --m-popup-hover: var(--hover);
+}
+.frame .m-navigation-surface .m-popup:not(.m-navigation-surface, .m-tooltip) {
+  color-scheme: light;
+  --ink: var(--m-popup-ink);
+  --muted: var(--m-popup-muted);
+  --hover: var(--m-popup-hover);
+  color: var(--ink);
+  background-color: var(--elev);
+}
+.frame[data-dark=true] .m-navigation-surface .m-popup:not(.m-navigation-surface, .m-tooltip) {
+  color-scheme: dark;
+}
 .frame .m-navigation-surface {
   color-scheme: dark;
   --ink: #f5f8ff;
