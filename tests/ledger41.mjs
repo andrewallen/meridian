@@ -68,6 +68,11 @@ try {
     };
     await visit("cash");
     await read("£4,200");
+    await read("Select Week 2");
+    await click("Week 3");
+    await read("Select Week 3");
+    await click("Week 2");
+    await read("Select Week 2");
     await fits();
     await click("Inspect INV-208");
     await click("Agree new terms");

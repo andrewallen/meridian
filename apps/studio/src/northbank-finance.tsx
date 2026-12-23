@@ -160,8 +160,8 @@ function Cash({book,go,festival}:Report) {
       {missing ? <Notice tone="review" title="Timing unknown">A £10,000 sponsorship receipt has no payment date. Week 1 is unaffected. Later balances are withheld.</Notice> :
       <ChartGroup heading="Will week-end cash meet the £15,000 reserve?">
         <ComparisonChart aLabel="Existing" bLabel={book.scenario==="Existing"?"Selected baseline":book.scenario}
-          reference={{label:"Reserve",value:reserve}} categoryLabel="Week" height={210}
-          data={rows.map((w,i)=>({label:w.label,a:existing[i].closing,b:w.closing}))}
+          reference={{label:"Reserve",value:reserve}} categoryLabel="Week" height={210} selectedKey={selected.label}
+          data={rows.map((w,i)=>({key:w.label,label:w.label,a:existing[i].closing,b:w.closing}))}
           formatVal={money} onSelect={point=>choose(rows.findIndex(w=>w.label===point.label))}/>
       </ChartGroup>}
       <p>Opening balance £76,000. Weekly closing balances do not guarantee daily liquidity.</p>

@@ -2,7 +2,7 @@
 
 Use this guide with the [4.1.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.1.0). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
 
-**Already using Meridian?** Follow the [3.x migration guide](MIGRATION.md) in a separate candidate. The generator below is for an empty project.
+**Already using Meridian?** Follow the [migration guide for 4.0 and earlier](MIGRATION.md) in a separate candidate. The generator below is for an empty project.
 
 ## Start a page
 
@@ -109,6 +109,8 @@ For a small app, `usePageHistory(names, start)` returns `current`, `open`, `back
 Use one authorised destination list. In `RecordWorkspace`, pass `areas` only if independent application contexts share the same shell. Its current ID, labelled items and onChange describe the switcher. Use titled `sidebar.sections` for expandable groups. A leaf goes directly to a page. Give each group an icon. `sidebar.pinned` holds IDs, `onPin` accepts an ID and boolean, and `shortcuts` provides names and contexts for permitted extra targets such as saved views. Keep `resume` in the current session. An action that opens a record should name its parent and call the same host callback from the tree, search and shortcut.
 
 The current page owns the highlighted sidebar row. Pass the full `path` as an ordered list of labels, adding `onSelect` to ancestors. Pass `contents` as labelled section actions with one current item. Keep the previous visit in `back`. Use the simple in-memory `usePageHistory` in Notebook or connect the same callbacks to your existing router. The shell never takes ownership of the browser history. Use safe page URLs and keep any permitted transient selection, query, sort, opener and reading position in memory. Invalidate them on masking and access changes.
+
+To connect a comparison to a table, give each comparison point a stable `key`, pass the row’s key as `ComparisonChart.selectedKey` and update the selected row in `onSelect`. This leaves readers free to explore by keyboard before confirming a point.
 
 For a statement, use a numeric `DataTable` column with a signed numeric value, a formatter and a positive `variance` in the same units. It sets a minimum symmetric extent. Choose a common extent for comparable groups and keep exact values. For complex relationships, pass `network` to `RelationshipDiagram` with a label, nodes (id, label, detail and column 0, 1 or 2), links (id, from, to, label and optional provisional), plus selectedId and onSelect on the component. Group large networks before rendering. Supply a register and source links. Derive edges, access rules and any exposure totals in your own application.
 

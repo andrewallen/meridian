@@ -242,7 +242,7 @@ async function check(page, url, width, dark) {
   await layout(".plot .m-engine > [aria-hidden] svg");
   await audit();
 
-  // The rail retains named area controls and opens the same labelled hierarchy.
+  // Flat destinations go straight to the page. Pinned opens a labelled group.
   const rail = loc(".m-workspace-left");
   if (width === 1280) {
     assert.equal(await rail.getAttribute("data-open"), "true");
@@ -252,10 +252,16 @@ async function check(page, url, width, dark) {
     assert.equal(await rail.evaluate(el => el.inert), false);
     const sites = rail.getByRole("button", { name: "Sites", exact: true });
     await sites.press("Enter");
-    await dialog("Sites").getByRole("button", { name: "Sites", exact: true }).waitFor();
+    await rail.locator('[aria-label="Sites"][aria-current="page"]').waitFor();
+    assert.equal(await page.getByRole("dialog").count(), 0);
+    await rail.getByRole("button", { name: "Home", exact: true }).press("Enter");
+    await rail.locator('[aria-label="Home"][aria-current="page"]').waitFor();
+    const pinned = rail.getByRole("button", { name: "Pinned", exact: true });
+    await pinned.press("Enter");
+    await dialog("Pinned").getByRole("button", { name: "Sites", exact: true }).waitFor();
     await audit();
     await page.keyboard.press("Escape");
-    await page.waitForFunction(el => el === document.activeElement, await sites.elementHandle());
+    await page.waitForFunction(el => el === document.activeElement, await pinned.elementHandle());
     await button("Expand sidebar").click();
     assert.equal(await rail.getAttribute("data-open"), "true");
   } else {

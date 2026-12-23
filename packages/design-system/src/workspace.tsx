@@ -219,6 +219,7 @@ export function ComparisonChart({
   onSelect,
   concealed: concealedProp,
   initialKey,
+  selectedKey,
   aColor = "var(--series-1)",
   bColor = "var(--series-2)",
   height = 175,
@@ -244,12 +245,20 @@ export function ComparisonChart({
   onSelect?: (point: ComparisonPoint) => void;
   concealed?: boolean;
   initialKey?: string;
+  /** Synchronise an external row selection without remounting the chart or resetting its settings. */
+  selectedKey?: string;
   aColor?: string;
   bColor?: string;
   height?: number;
 }) {
   const concealed = useConcealed(concealedProp);
-  const [index, setIndex] = useState(() => Math.max(0,data.findIndex(point=>point.key===initialKey)));
+  const [index, setIndex] = useState(() => Math.max(0,data.findIndex(point=>point.key===(selectedKey ?? initialKey))));
+  const [lastSelection, remember] = useState(selectedKey);
+  if(lastSelection !== selectedKey) {
+    remember(selectedKey);
+    const next = selectedKey === undefined ? -1 : data.findIndex(point=>point.key===selectedKey);
+    if(next >= 0) setIndex(next);
+  }
   const origin = useRef<HTMLInputElement>(null), anchor = useRef<Element>(null);
   const control:TrendPoint["control"] = useRef(null);
   const plot = useRef<HTMLDivElement>(null);

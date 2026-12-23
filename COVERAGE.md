@@ -23,7 +23,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `ChartGroup` | Standard | heading | heading | — |
 | `CollapsibleSection` | Standard | count, defaultOpen, onOpenChange, open, quiet, subtitle, summary | summary | className |
 | `CommandSearch` | Standard | close, empty, filter, items, label, limit, placeholder, q, setQ | — | — |
-| `ComparisonChart` | Standard | aLabel, arrangement, bColor, bLabel, data, formatVal, initialKey, key, pointPreview, reference, … | aLabel, bLabel, categoryLabel, data, formatVal, height, onSelect, reference | aColor, concealed |
+| `ComparisonChart` | Standard | aLabel, arrangement, bColor, bLabel, data, formatVal, initialKey, key, pointPreview, reference, … | aLabel, bLabel, categoryLabel, data, formatVal, height, onSelect, reference, selectedKey | aColor, concealed |
 | `DataTable` | Standard | advanced, columnControls, columns, concealed, filters, key, label, linkKey, onClearFilters, onFilteredKeys, onInspect, onReset, optionsChanged, rowKey, rows, searchable, sortable, storageKey, totalRows | advanced, columns, filterKey, filters, key, label, onClearFilters, onFilteredKeys, onReset, pageSize, rowKey, rows, searchable, selectedKey, sortable, totalRows | compactOrder, defaultSort, featureOptions |
 | `DetailSummary` | Composed | — | — | context, source, status, value |
 | `DiffView` | Standard | concealed, label, lines, mode, original, originalLabel, revised, revisedLabel, summary | original, originalLabel, revised, revisedLabel | — |

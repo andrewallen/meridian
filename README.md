@@ -30,7 +30,7 @@ npm install &&
 npm run build
 ```
 
-Open `dist/index.html` and choose **Show figures**. The generated Notebook app starts on a register of 240 fictional sites, with 214 returns received, 18 pending and 8 overdue. Follow the same Brook journey. Run `npm run dev` to edit it.
+Open `dist/index.html` and choose **Show figures**. The generated Notebook app starts on a register of 240 fictional sites, with 214 returns received, 18 pending and 8 overdue. Filter for overdue returns, inspect Brook and follow its linked record. Run `npm run dev` to edit it.
 
 | If you want to change… | Start in |
 | --- | --- |
@@ -52,6 +52,9 @@ Keep the public package and `@meridian/design-system/meridian.css` as the only p
 | [Meridian-Source-4.1.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Meridian-Source-4.1.0.tar.gz) | Local npm package, shared stylesheet, starter, checker and guides |
 | [PORTABLE.md](PORTABLE.md) | Installation, usage, selection and troubleshooting |
 | [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/SHA256SUMS) | SHA-256 entries for the three files above |
+| [Notebook.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Notebook.html) | The independent starter running offline |
+| [Notebook-source.zip](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Notebook-source.zip) | A separate, ready-to-build example with a pinned Meridian package and lockfile. Run `npm ci` and `npm run build` inside `Notebook` |
+| [Notebook-SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.1.0/Notebook-SHA256SUMS) | SHA-256 entries for the two Notebook downloads |
 
 See the [design contract](DESIGN.md), [API inventory](COVERAGE.md), [acceptance scenarios](REVIEW.md), [migration guide](MIGRATION.md), [foundation decisions](EVALUATION.md) and [change history](CHANGELOG.md). Existing projects adopt each release separately. Meridian uses the [MIT licence](LICENSE) and retains [shadcn/ui attribution](packages/design-system/LICENSE.shadcn).
 
