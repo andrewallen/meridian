@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { openBrowser } from "./browser.mjs";
 
 const button = (root, name) => root.getByRole("button", { name, exact: true });
-const sizes = [[1366, 768, "light"], [720, 900, "dark"], [390, 844, "light"], [320, 740, "dark"]];
+const sizes = [[1366, 768, "light"], [720, 900, "dark"], [390, 844, "light"], [320, 740, "dark"], [320, 664, "light"]];
 
 export async function workingJourney(browser, url, studio) {
   const register = studio ? "Station returns" : "Returns";
@@ -113,7 +113,8 @@ export async function workingJourney(browser, url, studio) {
       await heading("Brook");
       await back(documentName);
       await focused(act(link));
-      assert.ok(Math.abs(await main.evaluate(el => el.scrollTop) - top) < 2, "Restore reading position");
+      const restored = await main.evaluate(el => el.scrollTop);
+      assert.ok(Math.abs(restored - top) < 2, `Restore reading position at ${width}×${height}: expected ${top}, got ${restored}`);
       if (!narrow) {
         assert.equal(await main.getByLabel("Find in document").inputValue(), studio ? "faults" : "Next steps");
         assert.equal(await act(part).getAttribute("aria-current"), "location");

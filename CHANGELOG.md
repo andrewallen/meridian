@@ -4,6 +4,7 @@
 
 - Add DecisionList for ordered work, with the selected evidence and action directly under the trigger. Recompose Today, cash analysis, report evidence and the projection outage journey. Keep domain calculations in Studio.
 - Improve touch menus, input sizing, key-value wrapping and rail hints. Add live workspace contents, section-aware Help and a safe direct-entry return path in Studio. Preserve explicit navigation and pin controls.
+- Restore the end of a document when the current section label changes the height of the phone header.
 - Add document presentation and linked passage navigation to DiffView. Preserve technical output by default. Separate approval test scenarios from actual evidence in Northbank.
 - Group directed relationships around the focus on narrow screens. Simplify fixed comparison tables. Extend Notebook, copyable Catalogue examples, adoption instructions and browser regression checks. No dependency or template refresh.
 

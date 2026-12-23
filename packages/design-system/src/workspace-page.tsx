@@ -127,11 +127,21 @@ export function usePageHistory<Key extends string>(names: Record<Key, string>, s
     const root = pages.current.get(current);
     if (!root) return;
     root.scrollTop = target.top;
+    // The live section label can grow the phone header during this commit.
+    // A return near the end of a document can be clamped to the earlier height.
+    const clamped = root.scrollTop < target.top;
     returnToPage(root, target);
-    // ResizeObserver may swap table and list after the previously hidden page returns.
-    if (!target.fromRow) return;
+    if (!clamped && !target.fromRow) return;
+    const initial = root.scrollTop;
+    const focused = document.activeElement;
     const frame = requestAnimationFrame(() => {
-      if (document.activeElement === document.body || document.activeElement === root) returnToPage(root, target);
+      if (clamped && root.scrollTop === initial && document.activeElement === focused) {
+        root.scrollTop = target.top;
+        returnToPage(root, target);
+      }
+      // ResizeObserver may swap table and list after a hidden register returns.
+      if (target.fromRow && (document.activeElement === document.body || document.activeElement === root))
+        returnToPage(root, target);
     });
     return () => cancelAnimationFrame(frame);
   }, [current, trail]);
