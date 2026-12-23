@@ -310,8 +310,7 @@ export function DecisionList<Id extends string>({ label, items, selected, onSele
         const open = selected === item.id;
         const id = prefix + "-" + index;
         return <li key={item.id} ref={open ? active : null} data-selected={open}>
-          <Action className="m-decision" aria-label={item.label} aria-pressed={open}
-            aria-description={[item.when, item.context, item.state].filter(Boolean).join(", ")}
+          <Action className="m-decision" aria-pressed={open}
             aria-controls={open ? id : undefined}
             onClick={() => {
               if (!open) pending.current = item.id;

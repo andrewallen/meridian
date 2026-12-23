@@ -103,7 +103,7 @@ try {
     };
     await navigate("Overview");
     await main.locator(".m-engine svg").first().waitFor();
-    await button("Check coverage").click();
+    await button("Check coverage 214 received").click();
     await main.getByRole("heading", {name:"Regional coverage",exact:true}).waitFor();
     await button("Compare regions").click();
     await main.getByRole("heading", { level:1, name:"Regional review" }).waitFor();

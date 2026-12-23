@@ -149,7 +149,8 @@ async function liveSections() {
   await visibleAction("Review venue change");
   assert.match(await main.locator(".m-decisions").innerText(), /184 tickets for 160 places/);
   assert.equal(await main.getByRole("combobox").count(), 0);
-  await button(main,"Review the uplift").tap();
+  const uplift = button(main,"11:00 Review the uplift Finance Review");
+  await uplift.tap();
   await visibleAction("Inspect Change 02");
   await location.tap();
   assert.match(await location.getAttribute("aria-label"),/Briefing.*Today/);
@@ -161,7 +162,7 @@ async function liveSections() {
   await button(main,"Inspect Change 02").tap();
   await button(page,"Back to Today").tap();
   await button(main,"Inspect Change 02").waitFor();
-  assert.equal(await button(main,"Review the uplift").getAttribute("aria-pressed"),"true");
+  assert.equal(await uplift.getAttribute("aria-pressed"),"true");
   await page.goto(studio+"#northbank/cash");
   await visibleAction("Inspect INV-208");
   await page.goto(studio+"#northbank/change");
