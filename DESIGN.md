@@ -1,6 +1,6 @@
 # Meridian design contract
 
-Meridian 4.2 uses one application shell and a small set of page compositions. Start with the decision the reader has to make. Show the period, unit, coverage and uncertainty needed to make it. Give each important conclusion a route to its supporting evidence. The [portable guide](PORTABLE.md) supplies the starting project. The [review guide](REVIEW.md) turns this contract into checks in Studio and in an independent build.
+Meridian 4.3 uses one application shell and a small set of page compositions. Start with the decision the reader has to make. Show the period, unit, coverage and uncertainty needed to make it. Give each important conclusion a route to its supporting evidence. The [portable guide](PORTABLE.md) supplies the starting project. The [review guide](REVIEW.md) turns this contract into checks in Studio and in an independent build.
 
 ## Ownership
 
@@ -73,7 +73,7 @@ Use the available reading width, independently of device name. Lead with the que
 
 Use DecisionList for a short ordered set of tasks that share a single selection. Evidence belongs directly after its trigger. A filtered register stays a register, even at one result. For analysis, lead with the selected result and show how the source values and a conditional alternative compare. Put the wider context beside it when there is room. Keep a shared key as readers move between exact figures and charts.
 
-For a directed dependency, lead with the consequence and the basis of the count. A narrow view groups upstream and downstream connections around the selected node. The host filters authorised links and calculates the effect of repeated routes. For business documents compare named revisions and changed words, with linked evidence beside its passage. Use technical patches for source material.
+For a directed dependency, lead with the consequence and the basis of the count. A narrow view groups upstream and downstream connections around the selected node. The host filters authorised links and calculates the effect of repeated routes. For business documents name the revisions and label added and removed wording explicitly, with linked evidence beside its passage. Use technical patches for source material.
 
 ## Common navigation
 
@@ -82,6 +82,16 @@ Derive sidebar branches, pinned shortcuts, breadcrumbs and search from stable de
 On desktop, start with a 240px labelled sidebar. Collapse to a 60px rail with labelled flyouts. At 760px or below use an overlaid drawer. The shell can borrow space temporarily as the workspace narrows or inspection opens. Keep the reader’s width preference on widening. Only persist deliberate choices. Use a docked inspector when at least 960px is available, with a constrained width that leaves a working page. At narrower sizes use focused or inline detail. A change of density or screen width must keep the task reachable.
 
 Preserve scroll per destination. Re-selecting the current page returns to its top. An explicit anchor takes priority over a remembered position. Use Back to return to the previous authorised result, with its query, filters, sort, page, selection, scroll and opener. Use Escape to dismiss the top layer and restore focus. Help can temporarily replace inspection. Return to inspection only if the selection is still valid. Keep recent destinations in the session. Never persist a private search, revealed value or record history.
+
+### Pins and inspection
+
+Keep identity, area choice, search and pinned destinations above the scrolling directory. Keep Resume, Sections and On this page in the directory. Revealing the current page must leave the pins and footer in place. Expanding a different branch leaves that branch in view. On a rail keep a labelled star above the scroll region. An empty list takes no space.
+
+Show up to three shortcuts in user order. Protect enough room to explore the tree on short screens with one labelled shortcut and **All pins**. Show complete names in the full list. Use a filled star for a pinned target and an additional dot for pinned descendants. A page with several targets offers individual actions. Mark the owning page once, then mark an exact shortcut and the selected task separately. Menus resolve their own surface, ink, hover and focus colours even inside dark navigation.
+
+Keep navigation, the star and the drag handle separate. Desktop dragging commits on drop and offers Undo. Edit defers the order until Done and supplies independent move buttons. Provide a focusable grip, a visible insertion line, position announcements and bounded scrolling. Escape cancels a lift before it cancels an edit. Invalidate pending edits and Undo when the permitted set, account or disclosure changes. Keep only approved IDs in host storage.
+
+On a dock, expose a named vertical separator on the inside edge. Drag left to widen. Use 10px increments between 340 and 600px, reserving at least 600px for the page. The separator, slider and readout share one value. Escape cancels a drag. Double-click and Reset restore the configured width, with 360px as the adaptive default. A temporary clamp must leave that choice intact. A phone sheet has no divider. Preserve the selection, reading anchor and focus on return, including the end of long Help.
 
 ### Areas, visits and local contents
 

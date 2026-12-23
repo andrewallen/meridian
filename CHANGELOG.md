@@ -1,5 +1,13 @@
 # Meridian changes
 
+## 4.3.0 · 23 December 2026
+
+- Keep pinned shortcuts and the collapsed rail star above the scrolling tree. Add ordered pins, mouse and keyboard grips, a touch editor, Undo and exact shortcut cues. Preserve fixed-order callers and existing storage keys. Reset draft order on disclosure and authority changes.
+- Correct nested menu colours in light mode. Let Escape close the inner layer first. Keep the chosen branch in view. Distinguish local selections, owning pages and saved views.
+- Add an accessible dock divider with the existing width control and Reset. Preserve the page width, reading position, chosen width and focus across layout changes. Avoid synchronous observer feedback while a table reflows.
+- Separate the four evening shows from the full day. Clarify Northbank forecast variances, invoice timing, outage impact, typed relationships and supplier evidence. Label added and removed wording in document comparisons and print.
+- Demonstrate the public patterns in Catalogue and the independent Notebook starter. Extend Chromium, WebKit, nested menu audit and consumer checks. No new runtime dependencies or template refresh. See [migration guidance](MIGRATION.md) and [release checks](REVIEW.md#43-release-checks).
+
 ## 4.2.0 · 23 December 2026
 
 - Add DecisionList for ordered work, with the selected evidence and action directly under the trigger. Recompose Today, cash analysis, report evidence and the projection outage journey. Keep domain calculations in Studio.

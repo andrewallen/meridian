@@ -1,6 +1,6 @@
-# Reviewing Meridian Studio 4.2
+# Reviewing Meridian Studio 4.3
 
-Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.2.0). Check About before comparing results. Use fictional data only.
+Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.0). Check About before comparing results. Use fictional data only.
 
 ## First working journey
 
@@ -49,6 +49,29 @@ A full Git checkout must contain baseline commit `57b8aac`. Run `npm ci`, instal
 | A11–14 | Rebuild the extracted starter in isolation, verify compatibility, compare sizes, check licences, review hashes, test adoption and rehearse restore. |
 
 Test Help at 320×568, 375×667, 390×664, 390×844, 393×659, 428×746, 430×932 and 844×390. Read to the end and close with the trigger still available. Also sample split widths, tablet and both sides of the 760 px drawer and 960 px available dock thresholds. Try 200% text, reduced motion, disclosure changes and interrupted operations. Record candidate, platform, inputs, observed result, failures and exclusions. A WebKit run cannot certify physical iPhone behaviour, VoiceOver, browser chrome or system gestures. Record those checks separately with model, Safari version and orientation.
+
+## 4.3 release checks
+
+Exercise the built standalone file and the independent consumer. Start in light mode, then repeat in dark mode. Keep masked and access-denied results separate. Record the revision and SHA-256 sums with the browser, viewport, settings, steps and results. Retest failures on the replacement build.
+
+| ID | Exercise | Expected result |
+| --- | --- | --- |
+| 4.3-01 | Open Schedule and Equipment star menus from sidebar, rail and drawer | Legible normal text at 4.5 to 1 or better. Focus and essential control edges reach 3 to 1. Escape closes one layer. |
+| 4.3-02 | Scroll the directory with zero, one, three and twelve pins. Try long names and 200% type | At 390 × 664, three normal pins stay visible. Short heights keep a named shortcut and All pins. Reach the last branch and footer. |
+| 4.3-03 | Move Kit L17 to first with a grip, keyboard and Edit. Cancel, undo, save, reload and open | Same route and record. Drag from the handle only. Focus follows the move. Edge scrolling stops at the last row. |
+| 4.3-04 | Mask during a menu and edit. Withdraw access. Try stale IDs, rejected order, empty order and unavailable storage | No stale hints, announcements, counts, history or hidden targets. Rejection preserves the old order. Session changes remain usable. |
+| 4.3-05 | Open Tonight’s screenings, a record and Change 02. Inspect the path and use Back | One current page. A separate shortcut and selected task. Four evening shows from 18:00, eight in the day. Filters and focus return. |
+| 4.3-06 | At 1440px drag Help left 80px. Repeat with a record. Cancel, use keyboard and slider, narrow and restore | Adaptive 360 becomes 440. Reset and double-click restore the preference. A temporary clamp keeps the intended width. A sheet has no handle. |
+| 4.3-07 | Check open menus, filters, keyboard, safe areas and the last action at 320px and large text | Standalone touch controls reach 44px. Editable text starts at 16px. Focus and dismissal preserve context. |
+| 4.3-08 | Compare Today, the statement, four cash scenarios and INV-208 | Actions fit 390 × 664. Bookings shows ten short laptop rows. PO-106 £4,200 and PO-111 £1,800 share one £6,000 payment. |
+| 4.3-09 | Open Outage impact, then Explore relationships. Add a loop, restrict a supplier, test E09 and change the evidence time | One count per screening. Link direction, source and status agree. Power is an equipment dependency. |
+| 4.3-10 | Compare both clauses, inspect H-17 and return. Open Help at INV-208 and rotate at the end | Revision changes retain meaning without colour. Query, passage, focus and evidence survive. Help retains its final line. |
+| 4.3-11 | Rebuild an unchanged 4.2 host, an existing pinned list, opt-in Notebook and a clean starter. Restore the old snapshot | No application CSS, UI dependency or private import. Restored HTML matches the old checksum. |
+| 4.3-12 | Compare tested source, archive, notices, released downloads, Pages, About and direct link. Run the device script | Report any missing hardware checks separately. A passing WebKit build alone cannot establish iPhone readiness. |
+
+### Physical Safari and VoiceOver
+
+Use the exact served candidate. Record the device, iOS and Safari versions, text size, theme, browser bars and orientation. Read and operate the last choice in both pin menus and change Settings colour. Move Kit L17 with VoiceOver buttons, then repeat with touch, ordinary scrolling and interrupted editing. Rotate twice. Follow Tonight’s screenings → After the Rain → Change 02 → agreement → H-17. Try swipe-back, Forward, named Back, an ancestor and direct entry. Open search with the software keyboard. Read cash evidence, the projector relationship and the final Help disclosure. Check focus after closing. Mask during a move and withdraw access during an inspection. Check the address, history, accessibility labels and returned state. Record every incomplete step.
 
 ## 4.2 regression checks
 

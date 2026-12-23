@@ -1,25 +1,25 @@
-# Building an application with Meridian 4.2.0
+# Building an application with Meridian 4.3.0
 
-Use this guide with the [4.2.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.2.0). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
+Use this guide with the [4.3.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.0). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
 
 **Already using Meridian?** Follow the [migration guide for existing installations](MIGRATION.md) in a separate candidate. The generator below is for an empty project.
 
 ## Start a page
 
-Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.2.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.2.0/Meridian-Source-4.2.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.2.0/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
+Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.3.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.0/Meridian-Source-4.3.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.0/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
 
 In that directory, run the following on macOS or Linux. The checksum must report **OK** before extraction. On systems without `shasum`, use `sha256sum -c -` instead.
 
 ```sh
 grep '  Meridian-Source-4\.2\.0\.tar\.gz$' SHA256SUMS | shasum -a 256 -c - &&
 mkdir meridian &&
-tar -xzf Meridian-Source-4.2.0.tar.gz -C meridian &&
+tar -xzf Meridian-Source-4.3.0.tar.gz -C meridian &&
 node meridian/tools/start.mjs &&
 npm install &&
 npm run build
 ```
 
-On Windows, run `Get-FileHash .\Meridian-Source-4.2.0.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
+On Windows, run `Get-FileHash .\Meridian-Source-4.3.0.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
 
 Open `dist/index.html` offline or use `npm run dev` during development. Installation needs npm packages or an approved cache. Keep `.npmrc`, the reviewed `meridian/` directory, the generated project files and `package-lock.json`. Run `npm ci` from the project root on later clean installs. The private local package uses `file:./meridian`. There is no separate npm registry release of Meridian.
 
@@ -114,6 +114,38 @@ To connect a comparison to a table, give each comparison point a stable `key`, p
 
 For a statement, use a numeric `DataTable` column with a signed numeric value, a formatter and a positive `variance` in the same units. It sets a minimum symmetric extent. Choose a common extent for comparable groups and keep exact values. For complex relationships, pass `network` to `RelationshipDiagram` with a label, nodes (id, label, detail and column 0, 1 or 2), links (id, from, to, label and optional provisional), plus selectedId and onSelect on the component. Group large networks before rendering. Supply a register and source links. Derive edges, access rules and any exposure totals in your own application.
 
+### Ordered pins and inspection
+
+The shell fixes the first three pins above the scrolling tree. A short window shows one shortcut and **All pins**. The collapsed rail keeps the star in reach. A filled star with a dot includes pinned children. **Resume** shows session history. It never changes the pin order.
+
+Start with the generated `src/main.tsx` or copy **Layout and navigation → Sidebar and toolbar → Defaults and usage → Recommended**. Pass the following fields on the `sidebar` you already give to `RecordWorkspace`.
+
+| Field | Host responsibility |
+| --- | --- |
+| `current` | Supply the owning page ID from `sections`. Its row is the current page. |
+| `shortcuts`, `currentShortcut` | Give an authorised extra destination a stable ID, label, context, optional `parentId` and `kind` of `view` or `record`. Set the exact shortcut ID while that record or saved filter is active. Use the same route handler from search and pins. |
+| `pinned`, `onPin` | Pass permitted IDs in display order. Append a new pin once. Preserve a valid empty list after reload. Omit the callback for read-only membership. |
+| `onReorderPins(next)` | Optional synchronous callback. Accept the entire ordered list of visible IDs and update state, or return `false` to reject it. Omit it to keep the existing fixed order. Meridian supplies grip, keyboard, touch editing, cancellation and Undo. |
+| `pinScope` | Change this opaque value when the account or permission context changes. This clears pending edits and Undo even for an identical list. Meridian also clears them when an enclosing mask or the ordered IDs change. |
+
+In Notebook, reveal the example and move Brook site before West coverage. The March site is absent in other periods. To keep hidden positions without exposing them, validate the visible permutation and merge it into the original approved list as follows. Here `permitted` checks the current view and `savePins` updates host state and any approved storage.
+
+```tsx
+function onReorderPins(next: readonly string[]) {
+  const visible = pins.filter(permitted);
+  if (next.length !== visible.length || new Set(next).size !== visible.length ||
+      next.some(id => !visible.includes(id))) return false;
+  let i = 0;
+  savePins(pins.map(id => permitted(id) ? next[i++] : id));
+}
+```
+
+Filter before rendering or indexing. Remove invalid IDs and duplicates on load. A temporary mask can hide a valid alias. On access loss discard forbidden destinations and records, then revalidate before restoring. Persist only approved aliases. If storage fails, keep the session usable and tell the reader. Keep appearance reset separate from pin reset. Never store the label, query, figure or record content to implement this.
+
+Drag a grip to reorder, or press Space, move with the arrows, and press Space again. Escape cancels. On touch use **Edit**, then the up and down controls or a grip, and **Done**. In a long list choose **All pins** to reach every item.
+
+A docked Help or record panel includes its own resize separator. Drag the left edge or focus it and use the arrow keys, Home or End. The edge, slider and readout move in 10px steps. Double-click the edge, press Enter on it or choose **Reset** to clear the temporary override. Set the preferred width in Settings. Check the same record and invoking control after moving to the narrower sheet. No extra package, CSS, storage key or resize listener is required.
+
 ### Compose the phone view first
 
 Use the public package and stylesheet in the starter. Give each destination a stable ID and a meaningful title. Omit empty regions. Each example below has a working counterpart in Studio under **Defaults and usage → Recommended**. Copy the whole module into a spare starter to see the rail, drawer, location control, Settings and Help together.
@@ -121,7 +153,7 @@ Use the public package and stylesheet in the starter. Give each destination a st
 | Task | Catalogue topic | Application inputs and behaviour |
 |---|---|---|
 | Choose a priority | Information → List | Supply DecisionList with ordered items, a controlled selected ID and onSelect. Provide a title, detail and optional action for each item. Preserve IDs on reorder. If the current item is removed, choose the next permitted task explicitly. |
-| Manage pins | Layout and navigation → Sidebar and toolbar | Supply pinned IDs and an onPin callback. A shortcut with parentId shares the owning page’s star. Remove forbidden IDs and shortcuts before handing them to the shell. |
+| Manage pins | Layout and navigation → Sidebar and toolbar | Supply permitted IDs and onPin. Use currentShortcut for an exact target and onReorderPins for a [reader-controlled order](#ordered-pins-and-inspection). |
 | Follow a changing page | Any copied application shell | Set contents="auto" on RecordWorkspace for visible h2 headings and DocumentReader passages. Supply meaningful, distinct headings. Pass the explicit contents array instead if you own a richer outline. Keep your router and Back callback. |
 | Explain the current task | Any copied application shell | Supply a Help object or a function receiving the current section label, possibly undefined. Use a safe page-level fallback. Resolve permitted evidence and next actions in the host. Never use the label as an authorisation key. |
 | Explain a result | Charts → Linked views | Keep the selected key in application state. Supply it to the chart and use the same data for the selected panel. Lead with the exact calculation, alternative and source link. Preserve zero and handle unknown separately. |
