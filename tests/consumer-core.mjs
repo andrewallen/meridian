@@ -250,12 +250,19 @@ async function check(page, url, width, dark) {
     assert.equal(await rail.getAttribute("data-open"), "false");
     assert.equal((await rail.boundingBox()).width, 60);
     assert.equal(await rail.evaluate(el => el.inert), false);
+    // The page marker updates before focus moves to the reading surface.
+    // Verify both before focusing the next shortcut and pressing Enter.
+    const pageFocused = () => page.waitForFunction(() =>
+      document.activeElement?.matches("main.m-workspace-main"),
+    );
     const sites = rail.getByRole("button", { name: "Sites", exact: true });
     await sites.press("Enter");
     await rail.locator('[aria-label="Sites"][aria-current="page"]').waitFor();
+    await pageFocused();
     assert.equal(await page.getByRole("dialog").count(), 0);
     await rail.getByRole("button", { name: "Home", exact: true }).press("Enter");
     await rail.locator('[aria-label="Home"][aria-current="page"]').waitFor();
+    await pageFocused();
     const pinned = rail.getByRole("button", { name: "Pinned", exact: true });
     await pinned.press("Enter");
     await dialog("Pinned").getByRole("button", { name: "Sites", exact: true }).waitFor();
