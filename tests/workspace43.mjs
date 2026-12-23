@@ -21,7 +21,7 @@ async function sample(width, height, touch, colorScheme = "light") {
 async function settle(page) {
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
 }
-async function legible(menu) {
+async function legible(menu, keyboard = false) {
   const colours = await menu.evaluate(root=>{
     const rgb = s => s.match(/[\d.]+/g).map(Number);
     const luminosity = channels => channels.slice(0,3).reduce((sum,n,i)=>{
@@ -36,12 +36,19 @@ async function legible(menu) {
         bg = bg.map((n,i)=>n+c[i]*a);
         alpha += a;
       }
-      const fg = rgb(getComputedStyle(item).color);
-      const lo = luminosity(bg), hi = luminosity(fg);
-      return {text:item.textContent, fg, bg, ratio:(Math.max(lo,hi)+.05)/(Math.min(lo,hi)+.05)};
+      const style = getComputedStyle(item);
+      const against = luminosity(bg);
+      const contrast = colour => {
+        const value = luminosity(rgb(colour));
+        return (Math.max(value,against)+.05)/(Math.min(value,against)+.05);
+      };
+      const focus = document.activeElement === item && style.outlineStyle !== "none" &&
+        parseFloat(style.outlineWidth) >= 2 && parseFloat(style.outlineOffset) <= -2;
+      return {text:item.textContent, ratio:contrast(style.color), focus:focus && contrast(style.outlineColor)};
     });
   });
   assert.ok(colours.length>=2 && colours.every(c=>c.ratio>=4.5),JSON.stringify(colours));
+  if (keyboard) assert.ok(colours.some(c=>c.focus>=3),"Focused menu item after touch or click: "+JSON.stringify(colours));
 }
 async function menus() {
   for (const theme of ["light","dark"]) for (const layout of ["drawer","sidebar","rail"]) {
@@ -63,7 +70,8 @@ async function menus() {
       await settle(p);
       await legible(menu);
       await p.keyboard.press("ArrowDown");
-      await legible(menu);
+      await settle(p);
+      await legible(menu,true);
       await p.keyboard.press("Escape");
       await menu.waitFor({state:"hidden"});
       assert.ok(await star.isVisible(), theme+" "+layout+" "+id+" must dismiss the menu before its parent");
