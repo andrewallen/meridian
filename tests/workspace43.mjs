@@ -193,44 +193,58 @@ async function touchPins() {
   await button(board,"Edit pins").tap();
   await button(board,"Move Kit L17 up").tap();
   await button(board,"Cancel").tap();
+  await button(board,"All pins").waitFor();
   assert.equal(await saved(p),null);
   await p.setViewportSize({width:390,height:664});
   await button(board,"Edit pins").tap();
   if (!safariEngine) {
     const session=await p.context().newCDPSession(p);
     const grip = await button(board,"Reorder Kit L17").boundingBox();
+    const target = await button(board,"Reorder Cash forecast").boundingBox();
     assert.ok(grip.width>=44 && grip.height>=44);
     const x = grip.x+grip.width/2;
+    const from = grip.y+grip.height/2;
+    const to = target.y+target.height/2;
     const contact=(type,y)=>session.send("Input.dispatchTouchEvent",{type,touchPoints:y?[{x,y}]:[]});
-    await contact("touchStart",grip.y+15);
-    for(let i=1;i<=12;i++)await contact("touchMove",grip.y+15-i*8);
+    await contact("touchStart",from);
+    for(let i=1;i<=12;i++)await contact("touchMove",from+(to-from)*i/12);
     await contact("touchEnd");
     await session.detach();
   } else {
     await button(board,"Move Kit L17 up").tap();
     await button(board,"Move Kit L17 up").tap();
   }
+  // Check the live draft before committing it. Touch dispatch may finish
+  // before the click handler has exchanged the editor for the saved list.
+  await board.getByRole("button",{name:"Move Kit L17 up",exact:true,disabled:true}).waitFor();
+  assert.equal(await saved(p),null);
   await button(board,"Done").tap();
+  await board.locator("[data-pin]").first().waitFor();
   assert.deepEqual(await names(p),moved);
   assert.deepEqual(await saved(p),["kit","cash","tonight"]);
   await p.evaluate(([key,list])=>localStorage.setItem(key,JSON.stringify([...list,"kit","retired"])),[pinKey,many]);
   await p.reload();
   await open();
   await button(board,"All pins").tap();
+  await button(board,"Back").waitFor();
   assert.equal(await board.locator("[data-pin]").count(),12);
   await button(board,"Edit pins").tap();
   const last=button(board,"Reorder Dependencies");
   await last.press("Space");
   await p.keyboard.press("Home");
   await p.keyboard.press("Space");
+  await board.getByRole("button",{name:"Move Dependencies up",exact:true,disabled:true}).waitFor();
   await button(board,"Done").tap();
+  await board.locator("[data-pin]").first().waitFor();
   assert.deepEqual(await saved(p),["dependencies",...many.slice(0,-1)]);
   await p.evaluate(()=>document.documentElement.style.fontSize="200%");
   await p.setViewportSize({width:320,height:568});
   await button(board,"All pins").tap();
+  await button(board,"Back").waitFor();
   assert.equal(await board.evaluate(el=>el.scrollWidth-el.clientWidth),0);
   const neighbour=await board.locator("[data-pin]").nth(-2).elementHandle();
   await button(board,"Unpin INV-208").tap();
+  await button(board,"Unpin INV-208").waitFor({state:"hidden"});
   assert.ok(!(await saved(p)).includes("invoice"));
   await settle(p);
   assert.ok(await neighbour.evaluate(el=>el===document.activeElement),"Retain focus in All pins after unpinning");
