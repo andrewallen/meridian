@@ -413,10 +413,14 @@ export function DisclosureSample({ task = false }) {
 }
 
 export function PopoverSample({ task = false }) {
+  const [period, setPeriod] = useState("March");
   const trigger = <Button>How totals work</Button>;
   if (!task) return <PopoverPanel trigger={trigger}>Only verified logs count.</PopoverPanel>;
   return <PopoverPanel trigger={trigger} triggerHint="Read the counting rule" closable
-    title="Counting rule">Only verified logs count.</PopoverPanel>;
+    title="Counting rule">
+    <SelectMenu label="Log period" value={period} options={["March", "April"]} onValueChange={setPeriod} />
+    <p>Only verified logs from {period} count.</p>
+  </PopoverPanel>;
 }
 
 export function WorkspaceSample({ task = false }) {
@@ -449,18 +453,28 @@ export function SidebarSample({ task = false }) {
   const [compact, set] = useState(false);
   const items = [{ id: "coast", label: "Coast", icon: <House /> },
     { id: "sites", label: "Sites", icon: <MapPin /> }];
-  const [pins, setPins] = useState(["bay"]);
+  const [pins, setPins] = useState(["coast", "west", "bay"]);
+  const shortcuts = [
+    { id:"west", label:"West coast", kind:"view" as const, parentId:"sites", context:"Visits › Sites" },
+    { id:"bay", label:"Bay", kind:"record" as const, parentId:"sites", context:"Visits › Sites" },
+  ];
+  const shortcut = shortcuts.find(item => item.id === id);
   if (!task) return <WorkspaceSidebar label="Field guide" current={id} onNavigate={go}
     sections={[{ items }]} />;
   const sidebar = <WorkspaceSidebar<string> label="Field guide"
-    current={id === "bay" ? "sites" : id} onNavigate={go}
-    pinned={pins} shortcuts={[{id:"bay", label:"Bay", parentId:"sites", context:"Sites"}]}
-    onPin={(key, add) => setPins(old => add ? [...old, key] : old.filter(item => item !== key))}
+    current={shortcut?.parentId ?? id} currentShortcut={shortcut?.id} onNavigate={go}
+    pinned={pins} shortcuts={shortcuts}
+    onPin={(key, add) => setPins(old => add ? [...new Set([...old, key])] : old.filter(item => item !== key))}
+    onReorderPins={next => {
+      if (new Set(next).size !== pins.length || next.length !== pins.length ||
+          next.some(key => !pins.includes(key))) return false;
+      setPins([...next]);
+    }}
     sections={[{title:"Visits", collapsible:true, items}]} />;
   return <>
     <WorkspaceToolbar compact={compact} onToggle={() => set(!compact)} breadcrumbs={[]} />
     {!compact && sidebar}
-    <p>{id === "coast" ? "Coast overview" : id === "bay" ? "Bay record" : "Active sites"}</p>
+    <p>{id === "coast" ? "Coast overview" : id === "bay" ? "Bay record" : id === "west" ? "West coast sites" : "Active sites"}</p>
   </>;
 }
 

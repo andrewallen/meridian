@@ -88,7 +88,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `MetricBand` | Standard | items, treatment | items | — |
 | `Modal` | Composed | close, title, wide | close, title | allowBackground, docked, initialFocus, initialWidth, onInspect, resizable, side, tools, unfold |
 | `Notice` | Standard | action, quiet, role, title, tone | action, quiet, role, title, tone | className |
-| `notify` | Standard | call | — | — |
+| `notify` | Standard | call | call | — |
 | `PageNav` | Standard | compact, label, nextLabel, onPageChange, page, previousLabel, showBounds, totalPages, … | — | — |
 | `Panel` | Standard | action, key, title, tools, treatment | title, tools, treatment | — |
 | `PopoverPanel` | Standard | align, closable, description, side, title, trigger, triggerHint | — | anchor, className, finalFocus, onExpand, onInspect, onOpenChange, open |
@@ -124,7 +124,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `WorkspaceNavigation` | Composed | — | — | about, areas, back, commands, contents, dark, destinations, help, indexContent, inspector, mark, name, onSearch, path, preferenceKey, privacy, showSettings, sidebar, sidebarShortcutB, toggleSettings, toggleTheme, utilityActions |
 | `WorkspacePage` | Composed | id, scope, title | actions, context, scope, summary, title, width | active, headingId, onScroll |
 | `WorkspaceSettings` | Standard | close, idle, onIdleChange, preview, settings | close, idle, onIdleChange, preview, settings | defaultIdle |
-| `WorkspaceSidebar` | Standard | current, directoryToggle, identity, label, onNavigate, onPin, pinned, sections, shortcuts | — | atRoot, compact, footer, resume, search, showShortcuts |
+| `WorkspaceSidebar` | Standard | current, currentShortcut, directoryToggle, identity, label, onNavigate, onPin, onReorderPins, pinned, sections, shortcuts | — | atRoot, compact, footer, pinScope, resume, search, sectionHeading, showShortcuts |
 | `WorkspaceToolbar` | Standard | actions, breadcrumbs, compact, onToggle | — | back, extra, privacy, search, toggleRef |
 
 ## Declared choices

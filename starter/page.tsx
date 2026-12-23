@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import {
   Button, ChartGroup, ComparisonChart, DataTable, DecisionList, DiffView, DocumentReader, FormField, KeyValueList,
@@ -6,13 +6,12 @@ import {
   Status, Timeline, Trend, WorkspaceGrid, WorkspacePage, formatDate, formatNumber,
   type usePageHistory,
 } from "@meridian/design-system";
-import { periods, regions, returnsFor, type Site } from "./data";
+import { periods, regions, type Site } from "./data";
 
 export const pages = {
   overview: "Overview", returns: "Returns", site: "Site record",
   analysis: "Regional review", note: "Follow-up note",
 };
-export type Destination = keyof typeof pages;
 const all = "All statuses";
 const states = [all, "Overdue", "Pending", "Received"];
 const badge = (site: Site) => (
@@ -21,20 +20,21 @@ const badge = (site: Site) => (
 );
 const dueDate = (site: Site) => formatDate(new Date(site.due), { day: "numeric", month: "short" });
 
-export function Pages({ route, period, changePeriod }: {
-  route: ReturnType<typeof usePageHistory<Destination>>;
+export function Pages({ route, period, changePeriod, rows, area, selectArea, selected, select }: {
+  route: ReturnType<typeof usePageHistory<string>>;
   period: string;
   changePeriod: (value: string) => void;
+  rows: Site[];
+  area: string;
+  selectArea: (value: string) => void;
+  selected?: string;
+  select: (id?: string) => void;
 }) {
-  const rows = useMemo(() => returnsFor(period), [period]);
   const [status, setStatus] = useState(all);
   const [region, setRegion] = useState("All regions");
-  const [selected, select] = useState<Site>();
   const [priority, choose] = useState("urgent");
-  const [area, selectArea] = useState(regions[0]);
   const [notes, save] = useState<Record<string,string>>({});
   const source = useRef<HTMLElement | null>(null);
-  const site = selected;
   const count = (state: string) => rows.filter(row => row.status === state).length;
   const received = count("Received"), overdue = count("Overdue");
   const filtered = rows.filter(row => (region === "All regions" || row.region === region) &&
@@ -69,22 +69,22 @@ export function Pages({ route, period, changePeriod }: {
         }>
         <DataTable
           label="Returns" rows={filtered} totalRows={rows.length} rowKey={row => row.id}
-          selectedKey={selected?.id} pageSize={10} advanced defaultSort={{ id: "Due" }}
+          selectedKey={selected} pageSize={10} advanced defaultSort={{ id: "Due" }}
           filterKey={region + status}
           filters={<>
             <SelectMenu label="Region" value={region} options={["All regions", ...regions]} onValueChange={setRegion} />
             <SelectMenu label="Status" value={status} options={states} onValueChange={setStatus} />
           </>}
           onClearFilters={status !== all || region !== "All regions" ? clear : undefined} onReset={clear}
-          onFilteredKeys={keys => { if (selected && !keys.includes(selected.id)) select(undefined); }}
+          onFilteredKeys={keys => { if (selected && !keys.includes(selected)) select(undefined); }}
           columns={[
             { label: "Site", priority: "identifier", value: row => row.name, format: (_, row) =>
-              <RecordPreview onSelect={origin => { source.current = origin; select(row); }} record={{
+              <RecordPreview onSelect={origin => { source.current = origin; select(row.id); }} record={{
                 id: row.id, title: row.name, context: period, value: badge(row), source: "Due " + dueDate(row),
                 summary: row.action, details: facts(row),
                 actions: <>
-                  <Button emphasis="text" onClick={() => route.open("site", source.current)}>View site</Button>
-                  <Button emphasis="text" onClick={() => route.open("note", source.current)}>Follow-up note</Button>
+                  <Button emphasis="text" onClick={() => route.open(row.sitePath, source.current)}>View site</Button>
+                  <Button emphasis="text" onClick={() => route.open(row.notePath, source.current)}>Follow-up note</Button>
                 </>,
               }} /> },
             { label: "Region", priority: "secondary", value: row => row.region },
@@ -139,16 +139,16 @@ export function Pages({ route, period, changePeriod }: {
           </Panel>
         </WorkspacePage>
       )}
-      {!site && (route.current === "note" || route.current === "site") && (
-        <WorkspacePage {...route.page(route.current)} title={pages[route.current]}>
+      {route.current === "note" && (
+        <WorkspacePage {...route.page("note")} title={pages.note}>
           <Notice title="Choose a site" action={<Button onClick={() => route.open("returns")}>Browse returns</Button>}>
             Select a site in Returns to see its record and follow-up note.
           </Notice>
         </WorkspacePage>
       )}
-      {site && route.inHistory("site") && (
-        <WorkspacePage key={"site-" + site.id} {...route.page("site")} title={site.name} context={badge(site)} scope={period}
-          actions={<Button emphasis="primary" onClick={() => route.open("note")}>Follow-up note</Button>}>
+      {rows.filter(site => route.inHistory(site.sitePath)).map(site => (
+        <WorkspacePage key={site.sitePath} {...route.page(site.sitePath)} title={site.name} context={badge(site)} scope={period}
+          actions={<Button emphasis="primary" onClick={() => route.open(site.notePath)}>Follow-up note</Button>}>
           <WorkspaceGrid>
             <Panel title="Site details">{facts(site)}<p>{site.detail}</p></Panel>
             <Panel title="Activity"><Timeline events={[
@@ -158,13 +158,13 @@ export function Pages({ route, period, changePeriod }: {
           <SiteEvidence key={site.id} site={site} saved={notes[site.id] ?? site.action}
             onSave={text => save(old => ({ ...old, [site.id]:text }))}/>
         </WorkspacePage>
-      )}
-      {site && route.inHistory("note") && (
-        <WorkspacePage key={"note-" + site.id} {...route.page("note")} title={site.name + " follow-up note"} scope={period + " · " + site.lead}
+      ))}
+      {rows.filter(site => route.inHistory(site.notePath)).map(site => (
+        <WorkspacePage key={site.notePath} {...route.page(site.notePath)} title={site.name + " follow-up note"} scope={period + " · " + site.lead}
           actions={<Button emphasis="secondary" onClick={() => window.print()}>Print</Button>}>
           <DocumentReader label={pages.note} details={facts(site)}
             resolveLink={href => href === "site" ? { kind: "source", path: href } : null}
-            onReveal={() => route.open("site")}
+            onReveal={() => route.open(site.sitePath)}
             sections={[
               { id: "summary", title: "Summary", markdown: site.detail },
               { id: "findings", title: "Inspection findings",
@@ -172,7 +172,7 @@ export function Pages({ route, period, changePeriod }: {
               { id: "next", title: "Next steps", markdown: "Check the [site record](site) before updating the register. Keep unverified readings missing until confirmed." },
             ]} />
         </WorkspacePage>
-      )}
+      ))}
     </>
   );
 }

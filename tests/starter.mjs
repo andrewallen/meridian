@@ -6,15 +6,18 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { AxeBuilder } from "@axe-core/playwright";
+import { webkit } from "playwright";
 import { createServer } from "vite";
 import { openBrowser } from "./browser.mjs";
 import { checkParity } from "./parity.mjs";
 import { workingJourney } from "./journey.mjs";
+import { notebookPins } from "./adoption43.mjs";
 
 const root = mkdtempSync(join(realpathSync(tmpdir()), "meridian-start-"));
 const { version } = JSON.parse(readFileSync("packages/design-system/package.json"));
 const run = (file, ...args) => execFileSync(process.execPath, [file, ...args], { cwd: root, stdio: "pipe" });
-const browser = await openBrowser();
+const webkitOnly = process.argv.includes("--webkit");
+const browser = webkitOnly ? await webkit.launch() : await openBrowser();
 try {
   const lib = join(root, "meridian");
   mkdirSync(lib);
@@ -38,6 +41,22 @@ try {
   run("meridian/tools/consumer-check.mjs");
   run("node_modules/typescript/bin/tsc");
   // A copied package goes through Vite's dependency optimiser during development.
+  if (!webkitOnly) await checkDevelopment();
+  run("node_modules/vite/bin/vite.js", "build", "--logLevel", "error");
+  assert.match(pkg.scripts.build, /node meridian\/tools\/notices\.mjs/);
+  run("meridian/tools/notices.mjs");
+  const html = readFileSync(join(root, "dist/index.html"), "utf8");
+  for (const notice of ["Meridian " + version, "shadcn/ui", "Tailwind CSS", "echarts " + manifest.versions.echarts])
+    assert.ok(html.includes(notice), "Missing application notice for " + notice);
+  const built = pathToFileURL(join(root, "dist/index.html")).href;
+  await notebookPins(browser, built);
+  if (!webkitOnly) await checkProduction(built);
+} finally {
+  await browser.close();
+  rmSync(root, {recursive: true, force: true});
+}
+
+async function checkDevelopment() {
   const server = await createServer({ root, server: { host: "127.0.0.1", port: 0 } });
   try {
     await server.listen();
@@ -51,13 +70,9 @@ try {
   } finally {
     await server.close();
   }
-  run("node_modules/vite/bin/vite.js", "build", "--logLevel", "error");
-  assert.match(pkg.scripts.build, /node meridian\/tools\/notices\.mjs/);
-  run("meridian/tools/notices.mjs");
-  const html = readFileSync(join(root, "dist/index.html"), "utf8");
-  for (const notice of ["Meridian " + version, "shadcn/ui", "Tailwind CSS", "echarts " + manifest.versions.echarts])
-    assert.ok(html.includes(notice), "Missing application notice for " + notice);
-  const built = pathToFileURL(join(root, "dist/index.html")).href;
+}
+
+async function checkProduction(built) {
   await checkParity(browser, built);
   await workingJourney(browser, built, false);
   for (const [width, colorScheme] of [[1440, "light"], [320, "dark"]]) {
@@ -118,7 +133,8 @@ try {
     await note.fill("");
     assert.ok(await button("Save in session").isDisabled());
     await note.fill("Review replacement");
-    await main.getByText("Draft",{exact:true}).waitFor();
+    await main.getByText("Saved · Removed text",{exact:true}).waitFor();
+    await main.getByText("Draft · Added text",{exact:true}).waitFor();
     assert.doesNotMatch(await main.innerText(),/No newline at end|@@/);
     await button("Discard draft").click();
     assert.equal(await note.inputValue(),"Escalated on 27 March");
@@ -136,7 +152,4 @@ try {
     await context.close();
     console.log("Portable starter passed", width, colorScheme);
   }
-} finally {
-  await browser.close();
-  rmSync(root, {recursive: true, force: true});
 }

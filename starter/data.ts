@@ -16,8 +16,9 @@ export function returnsFor(period: string) {
     const pending = march && !overdue && index < 26;
     const day = march ? Math.min(20 + index, 31) : 28;
     const due = (march ? "2026-03-" : "2026-02-") + day;
+    const id = due.slice(0, 7) + "-" + index;
     return {
-      id: due.slice(0, 7) + "-" + index,
+      id, sitePath: "site/" + id, notePath: "note/" + id,
       name, region, due, lead: leads[index % leads.length],
       status: overdue ? "Overdue" : pending ? "Pending" : "Received",
       action: overdue ? "Escalated on 27 March" : pending ? "Awaiting confirmation" : "Return checked",

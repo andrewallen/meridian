@@ -69,6 +69,28 @@ async function checkStudio(browser, width) {
           assert.equal(await page.evaluate(() => window.copied), code);
         }
       }
+      if (label === "Sidebar and toolbar") {
+        const pins = usage.getByRole("group", { name: "Pinned", exact: true });
+        await button(pins, "Edit pins").click();
+        await button(pins, "Move Bay up").click();
+        await button(pins, "Move Bay up").click();
+        await button(pins, "Done").click();
+        const first = pins.locator("[data-pin]").first();
+        assert.match(await first.innerText(), /^Bay/);
+        await first.click();
+        await usage.getByText("Bay record", {exact: true}).waitFor();
+        assert.equal(await first.getAttribute("aria-current"),"location");
+        assert.equal(await usage.locator('[aria-current="page"]').innerText(),"Sites");
+      }
+      if (label === "Tooltip and popover") {
+        await button(usage, "How totals work").click();
+        const selector = page.getByRole("combobox", { name: "Log period" });
+        await selector.click();
+        await page.getByRole("option", { name: "April" }).click();
+        await page.getByText("Only verified logs from April count.", {exact:true}).waitFor();
+        await selector.press("Escape");
+        await selector.waitFor({state:"hidden"});
+      }
       if (label === "Table") {
         await action.click();
         await page.getByRole("heading", { name: "Bookings", level: 1, exact: true }).waitFor();

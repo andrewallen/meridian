@@ -1405,7 +1405,7 @@ const entries = (
   "Layout and navigation": [
     [
       "Workspace",
-      "WorkspacePage WorkspaceSettings privacy hide figures show figures back search sidebar settings density theme dark mode appearance accent motion help about keyboard shortcuts",
+      "WorkspacePage WorkspaceSettings divider inspector resize privacy hide figures show figures back search sidebar settings density theme dark mode appearance accent motion help about keyboard shortcuts",
       <>
         <p>Try the eye in the header or press Shift+M. It hides or shows sample figures here and in Northbank, switching charts to their concealed form.</p>
         <div className="m-record-summary">
@@ -1422,7 +1422,7 @@ const entries = (
           ["Motion", preferences?.motion],
         ]} />
         <WorkspaceGuide />
-        <p>In Example, WorkspacePage groups the title, reporting period and actions above the task. Try Search to jump to a component, then use Back to return. Help follows the current section.</p>
+        <p>In Northbank, WorkspacePage groups the title, reporting period and actions above the task. Try Search to jump to a component, then use Back to return. Help follows the current section.</p>
       </>,
       true,
     ],
@@ -1445,7 +1445,7 @@ const entries = (
     ],
     [
       "Sidebar and toolbar",
-      "layout navigation shortcuts pins pinned records parentId rail drawer command search destinations CommandSearch searchEntries fuse fuzzy typo WorkspaceSidebar WorkspaceToolbar",
+      "layout navigation shortcuts pins pinned records reorder grip drag onReorderPins currentShortcut parentId rail drawer command search destinations CommandSearch searchEntries fuse fuzzy typo WorkspaceSidebar WorkspaceToolbar",
       <Navigation />,
       true,
     ],
@@ -1657,7 +1657,7 @@ const guides: Record<string, Guide> = {
   Document: ["DocumentSample", "agreement",
     "Which instructions changed? Use a sentence for a short isolated correction.",
     "Markdown renders as formatted text. External links default to HTTPS.",
-    "Use document presentation for named revisions. Compare clauses side by side or stacked on phones. Reserve technical mode for patches.",
+    "Supply named revisions and passages for a document comparison. Removed and added text are labelled even in print. Technical patches keep the unified diff.",
     "Try changes only, unchanged content and concealment below. Keep source permissions with the caller."],
   "Analytical interactions": ["AnalysisSample", "statement",
     "Compare, trace, explain, explore or investigate? Choose the question before choosing a plot.",
@@ -1727,7 +1727,7 @@ const guides: Record<string, Guide> = {
   "Relationship diagram": ["NetworkSample", "dependencies",
     "Which sites connect to this hub? A short list may make direct links clearer.",
     "Supply hub and node descriptions. A controlled identifier tracks the selected node.",
-    "Select a shared facility. On a phone follow upstream suppliers and downstream use. The host determines valid links and impact.",
+    "Select Lab to see the direction and verb on each link. On a phone follow the same links in the list. The host supplies permitted edges, evidence and any impact calculation.",
     "Include partner sites below. Check the narrow list retains the same connections."],
   Message: ["MessageSample", "change",
     "Does a limitation change the decision? Place it beside the affected task.",
@@ -1752,12 +1752,12 @@ const guides: Record<string, Guide> = {
   "Tooltip and popover": ["PopoverSample", "today",
     "Is the reader asking for detail? Keep a tooltip to a short, optional hint.",
     "A trigger opens a centred popover above it when space permits.",
-    "Add a hint, title and close action for a longer explanation.",
+    "Open How totals work and change Log period. Escape dismisses the list first, then the panel. Meridian supplies colour, placement and focus for each layer.",
     "Try another placement beside the window edge. Dismiss with Escape and check focus."],
   Workspace: ["WorkspaceSample", "schedule",
     "How will readers move between tasks? Keep one destination for one coherent job.",
     "The surrounding frame supplies navigation, appearance, search and help. A new consumer starts masked.",
-    "Place the help action in the task heading. The copied source includes the frame and Settings.",
+    "Open Visit help. Drag the dock’s left edge, use the arrow keys on the divider or open Resize inspector. Double-click or Reset restores your preference. On phones Help opens as a sheet.",
     "Search, open a second page and return with Back. Studio starts revealed for fictional inputs."],
   "Privacy state": ["PrivacySample", "venues",
     "May this reading be shown now? Remove unapproved content before rendering.",
@@ -1768,12 +1768,12 @@ const guides: Record<string, Guide> = {
     "How much context does a record need? Use a dedicated page for sustained work.",
     "A record title opens a preview or compact dialogue. The workspace coordinates inspection.",
     "Put a labelled trigger beside a pending state and keep the same evidence behind it.",
-    "Move from preview to inspector where space permits. Close and check focus, then filter out the record."],
+    "Move a preview to the inspector. Resize at the inside edge and press Escape during a drag to cancel. Close and check focus, then filter out the record."],
   "Sidebar and toolbar": ["SidebarSample", "schedule",
     "How does a reader find the next task? Use one destination definition across routes.",
     "A labelled sidebar takes sections, an active identifier and a navigation callback.",
-    "A filled star includes pinned records. Open the Sites star to manage Bay separately. The host stores authorised IDs. The outer shell demonstrates the rail and drawer.",
-    "Group the destinations below and try a misspelling. Compare the outer navigation at phone width."],
+    "The Sites star manages a saved view and a record. A dot marks pinned children. Keep current on Sites and set currentShortcut to the exact target. Supply onReorderPins for grips, Edit and Undo. The host validates and stores the ordered IDs.",
+    "Move Bay above Coast. On a phone choose Edit, move a pin and choose Done. This sample keeps order for this visit. Northbank remembers it across reloads."],
   Tabs: ["TabsSample", "statement",
     "Which related panel should be visible? Use a segment for an option within one view.",
     "Labelled tabs follow keyboard focus. The caller supplies the active identifier and content.",
