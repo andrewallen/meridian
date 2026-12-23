@@ -217,6 +217,18 @@ try {
     await main.getByText("296",{exact:true}).first().waitFor({state:"hidden"});
     await action("Show figures").click();
     await visit("invoices");
+    // The preview becomes a full record on phones too. Its status, order
+    // allocation and actual settlement must still describe the same invoice.
+    await click("INV-200");
+    await action("View details").click();
+    const settlement=page.getByRole("dialog",{name:"INV-200"});
+    await settlement.getByText("PAY-400",{exact:true}).waitFor();
+    const details=(await settlement.innerText()).replace(/\s+/g," ");
+    assert.match(details,/Lantern · Partial.*PO-104 £6,500.*Payment PAY-400.*Paid £4,500.*Outstanding £2,000/);
+    assert.ok(await settlement.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await page.keyboard.press("Escape");
+    await settlement.waitFor({state:"hidden"});
+    await page.waitForFunction(el=>document.activeElement===el,await action("INV-200").elementHandle());
     await click("INV-208");
     await action("View INV-208").waitFor();
     await page.keyboard.press("Escape");

@@ -287,6 +287,9 @@ function Commitments({book,festival,go}:Report) {
     </Panel>
   </>;
 }
+function settlement(invoice:typeof invoices[number]) {
+  return !invoice.balance ? "Paid" : invoice.paid ? "Partial" : "Approved";
+}
 function Invoices({festival,go,withdrawAccess}:Report) {
   const [openOnly,showOpen] = useState(true);
   const [selected,select]=useState<string>();
@@ -303,16 +306,19 @@ function Invoices({festival,go,withdrawAccess}:Report) {
         selectedKey={selected} onFilteredKeys={keys=>{if(selected&&!keys.includes(selected))select(undefined)}}
         filterKey={String(openOnly)} totalRows={invoices.length} onClearFilters={()=>showOpen(false)} rowKey={key} columns={[
           {label:"Invoice",value:key,priority:"identifier",format:(_,r)=><RecordPreview onSelect={()=>select(r.id)} record={{
-            id:r.id,title:r.id,value:money(r.amount),context:r.category+" · "+(r.balance?"Approved":"Settled"),
+            id:r.id,title:r.id,value:money(r.amount),context:r.category+" · "+settlement(r),
             summary:r===termsBill ? invoiceSummary(festival.terms) : r.payment+" · "+money(r.paid)+" paid",
             actions:<><Button onClick={()=>go(r===termsBill?"invoice":r.account===0?"order":"orders")}>{r===termsBill?"View INV-208":"Trace order"}</Button>
               <Button emphasis="text" onClick={withdrawAccess}>Simulate loss of festival access</Button></>,
             details:r===termsBill ? <InvoiceEvidence agreed={festival.terms}/> :
-              <KeyValueList rows={r.lines.map(l=>({key:l.order,value:money(l.amount)}))}/>,
+              <KeyValueList rows={[
+                ...r.lines.map(l=>({key:l.order,value:money(l.amount)})),
+                ["Payment",r.payment],["Paid",money(r.paid)],["Outstanding",money(r.balance)],
+              ]}/>,
           }}/>},
           {label:"Account",value:r=>r.category,priority:"secondary"},
           {label:"Due",value:r=>r===termsBill&&festival.terms?"4 Jun":r.due,priority:"primary",compare:(a,b)=>Date.parse(a+" 2027")-Date.parse(b+" 2027")},
-          {label:"Status",value:r=>!r.balance?"Paid":r.paid?"Partial":"Approved",priority:"primary"},
+          {label:"Status",value:settlement,priority:"primary"},
           {label:"Total",value:r=>r.amount,numeric:true,format,priority:"secondary"},
           {label:"Unpaid",value:r=>r.balance,numeric:true,format,priority:"primary"},
         ]}/>
