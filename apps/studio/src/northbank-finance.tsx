@@ -182,9 +182,10 @@ function Cash({book,go,festival}:Report) {
         ]}/>
         {missing ? <Notice tone="review" title="Timing unknown">A £10,000 sponsorship receipt has no payment date. Week 1 is unaffected. Later balances are withheld.</Notice> :
           <p>{book.scenario==="Move only"&&week===1?
-            <>Paying INV-208 on 4 June {festival.terms?"leaves":"would leave"} <strong>{money(revised.closing)}</strong>, {money(revised.headroom)} above the {money(reserve)} reserve.</> :
-            <>The weekly reserve is {money(reserve)}. INV-208 falls due {book.scenario==="New terms"||book.scenario==="Late receipt"?"4 June":"28 May"} in this scenario.</>}
-            {" "}{festival.terms?"Revised terms agreed.":"Revised terms need supplier agreement."}</p>}
+            <>{festival.terms?"Under the agreed 4 June terms":"If the supplier accepts 4 June"}, <strong>{money(revised.closing)}</strong> remains.
+              That’s {money(revised.headroom)} above the {money(reserve)} reserve.</> :
+            <>INV-208 is due {book.scenario==="New terms"||book.scenario==="Late receipt"?"4 June":"28 May"} in this scenario.
+              The reserve is {money(reserve)}. {festival.terms?"Revised terms agreed.":"Revised terms need supplier agreement."}</>}</p>}
         <div className="m-context-actions">
           <Button emphasis="primary" onClick={()=>go("invoice")}>Inspect INV-208</Button>
           <Button emphasis="text" onClick={()=>go("scenarios")}>Compare assumptions</Button>

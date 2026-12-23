@@ -79,6 +79,7 @@ try {
     await read("£4,200");
     const scenario=main.getByRole("combobox",{name:"Financial scenario"});
     assert.match(await scenario.innerText(),/Venue move only/);
+    assert.match(await main.innerText(), /If the supplier accepts 4 June, £16,800 remains\. That’s £1,800 above the £15,000 reserve\./);
     for(const label of ["£10,800","£32,000","+£14,000","−£35,200","£16,800","Inspect INV-208","Compare assumptions"]) {
       await inView(main.getByText(label,{exact:true}).first());
     }
