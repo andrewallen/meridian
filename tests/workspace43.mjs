@@ -244,19 +244,28 @@ async function touchPins() {
   await button(board,"All pins").tap();
   await button(board,"Back").waitFor();
   assert.equal(await board.locator("[data-pin]").count(),12);
+  await board.locator("[data-pin]:focus").waitFor();
   await button(board,"Edit pins").tap();
+  // The editor transfers focus on the first frame. Wait for that handoff
+  // before moving the keyboard to the opposite end of a scrolling list.
+  await board.locator(".m-pin-row:first-child .m-pin-grip:focus").waitFor();
   const last=button(board,"Reorder Dependencies");
   await last.press("Space");
+  await board.locator(".m-pin-row:last-child[data-lifted] .m-pin-grip:focus").waitFor();
   await p.keyboard.press("Home");
+  await board.locator('.m-pin-row:first-child[data-insert="before"]').waitFor();
   await p.keyboard.press("Space");
   await board.getByRole("button",{name:"Move Dependencies up",exact:true,disabled:true}).waitFor();
+  await board.locator(".m-pin-row:first-child .m-pin-grip:focus").waitFor();
   await button(board,"Done").tap();
   await board.locator("[data-pin]").first().waitFor();
   assert.deepEqual(await saved(p),["dependencies",...many.slice(0,-1)]);
   await p.evaluate(()=>document.documentElement.style.fontSize="200%");
   await p.setViewportSize({width:320,height:568});
+  await settle(p);
   await button(board,"All pins").tap();
   await button(board,"Back").waitFor();
+  await board.locator("[data-pin]:focus").waitFor();
   assert.equal(await board.evaluate(el=>el.scrollWidth-el.clientWidth),0);
   const neighbour=await board.locator("[data-pin]").nth(-2).elementHandle();
   await button(board,"Unpin INV-208").tap();
