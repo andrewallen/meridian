@@ -144,6 +144,8 @@ Filter before rendering or indexing. Remove invalid IDs and duplicates on load. 
 
 Drag a grip to reorder, or press Space, move with the arrows, and press Space again. Escape cancels. On touch use **Edit**, then the up and down controls or a grip, and **Done**. In a long list choose **All pins** to reach every item.
 
+Use `help.flow.touchOnly` for optional gesture steps on touch and narrow layouts. Keep the decision and essential instructions in the shared Help content for every input method.
+
 A docked Help or record panel includes its own resize separator. Drag the left edge or focus it and use the arrow keys, Home or End. The edge, slider and readout move in 10px steps. Double-click the edge, press Enter on it or choose **Reset** to clear the temporary override. Set the preferred width in Settings. Check the same record and invoking control after moving to the narrower sheet. No extra package, CSS, storage key or resize listener is required.
 
 ### Compose the phone view first

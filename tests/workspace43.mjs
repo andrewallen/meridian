@@ -321,6 +321,8 @@ async function inspector() {
   const dock=p.getByRole("complementary");
   await handle.waitFor();
   await dock.getByText(/PO-106.*PO-111/).waitFor();
+  await dock.getByText("Catalogue · Key-value list",{exact:true}).waitFor();
+  assert.equal(await dock.getByText("Touch navigation").isVisible(),false);
   async function width(px) {
     assert.equal(await handle.getAttribute("aria-valuenow"),String(px));
     assert.ok(Math.abs((await dock.boundingBox()).width-px)<1);
@@ -376,8 +378,14 @@ async function rotateHelp(){
   await button(page,"Help").tap();
   const body=page.locator("dialog .m-help-body");
   await body.waitFor();
+  await body.getByText("Touch navigation").waitFor();
   await body.evaluate(el=>el.scrollTop=el.scrollHeight);
   await settle(page);
+  await page.evaluate(()=>document.documentElement.style.fontSize="200%");
+  await settle(page);
+  await settle(page);
+  assert.ok(await body.evaluate(el=>Math.abs(el.scrollHeight-el.clientHeight-el.scrollTop)<=2),
+    "Keep the Help end visible when only text size changes");
   for (const [width,height] of [[844,390],[320,568],[844,390]]) {
     await page.setViewportSize({width,height});
     await settle(page);

@@ -89,7 +89,13 @@ function guidance(id:string,section:string|undefined,festival:NorthbankProps["fe
 function lessonFor(id:string,section:string|undefined,festival:NorthbankProps["festival"],withheld:boolean){
   const group=owner(id)?.group??"Briefing";
   const [topic,why,action]=lessons[group];
-  const label=id==="change"?"Text field":id==="report"?"Document":id==="statement"?"Table":topic;
+  const topicByPage:Record<string,string>={
+    change:"Text field", report:"Document", statement:"Table", invoices:"Table",
+    invoice:"Key-value list", order:"Key-value list", screening:"Key-value list",
+    kit:"Key-value list", hold:"Key-value list", equipment:"Table",
+    agreements:"Table", agreement:"Document", commitments:"Table",
+  };
+  const label=topicByPage[id]??topic;
   const entry=componentIndex.find(item=>item.label===label)??componentIndex.find(item=>item.label==="Workspace")!;
   const [whyUse,detail,next]=withheld?[why,action]:guidance(id,section,festival)??[why,action];
   return {entry,whyUse,detail,next};
@@ -224,7 +230,7 @@ function Studio(){
             heading:current?"Working with the evidence":"Defaults and usage",
             body:[current?explanation:"Expand Defaults and usage. Compare the smallest public example with the recommended composition and copy TSX into a fresh matching starter.",
             ]},
-          flow:current ? {heading:"Navigate on a phone",steps:[
+          flow:current ? {touchOnly:true,heading:"Touch navigation",steps:[
             {label:"Tap the path at the top",detail:"See where you are or jump to another section. Back returns to your previous visit."},
             {label:"Open navigation to organise pins",detail:"Choose Edit, then drag a handle or use the arrows. Choose Done to save the order."}
           ]}:undefined,

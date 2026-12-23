@@ -111,7 +111,8 @@ export function useUnfold(ref: RefObject<HTMLDialogElement | null>, unfold?: Unf
 export function useDockArrival(dock: RefObject<HTMLElement | null>, from?: Origin) {
   useLayoutEffect(() => {
     const el = dock.current;
-    const panel = el?.firstElementChild as HTMLElement | null | undefined;
+    // The focusable separator is a sibling of the arriving content.
+    const panel = el?.querySelector<HTMLElement>(":scope > .m-inspector-panel");
     if (!el || !panel || !from || still(el)) return;
     const rest = panel.getBoundingClientRect();
     const start = overOrigin(panel, rest, from);

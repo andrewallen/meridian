@@ -734,14 +734,14 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 }
 .m-help-kicker {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--m-compact-size);
   font-weight: 650;
   letter-spacing: 0.02em;
   color: var(--accent);
 }
 .m-help-current-text {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--m-meta-size);
   line-height: 1.5;
   color: var(--ink);
 }
@@ -749,6 +749,9 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   display: grid;
   gap: 8px;
   min-width: 0;
+}
+@media (min-width: 761px) and (pointer: fine) {
+  .m-help-section[data-touch-only] { display: none; }
 }
 .m-help-heading {
   margin: 0;
@@ -759,7 +762,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 }
 .m-help-subhead {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--m-compact-size);
   font-weight: 600;
   color: var(--muted);
 }
@@ -784,7 +787,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   padding-left: 17px;
   display: grid;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--m-meta-size);
   line-height: 1.5;
   color: var(--ink);
 }
@@ -835,13 +838,13 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   flex: 1;
 }
 .m-help-q-text {
-  font-size: 13px;
+  font-size: var(--m-meta-size);
   font-weight: 560;
   line-height: 1.35;
   color: var(--ink);
 }
 .m-help-q-dest {
-  font-size: 11.8px;
+  font-size: var(--m-compact-size);
   line-height: 1.38;
   color: var(--muted);
 }
@@ -867,7 +870,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .m-help-flow-step {
   position: relative;
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-columns: 1.375rem minmax(0, 1fr);
   gap: 10px;
   padding: 0 0 12px;
 }
@@ -877,8 +880,8 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .m-help-flow-step:not(:last-child)::before {
   content: "";
   position: absolute;
-  left: 10px;
-  top: 22px;
+  left: .625rem;
+  top: 1.375rem;
   bottom: 0;
   width: 1px;
   background: var(--line);
@@ -887,8 +890,8 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 21px;
-  height: 21px;
+  width: 1.3125rem;
+  height: 1.3125rem;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--base);
@@ -951,12 +954,12 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.8px;
+  font-size: var(--m-meta-size);
   font-weight: 600;
   color: var(--ink);
 }
 .m-help-sec-tag {
-  font-size: 11px;
+  font-size: var(--m-compact-size);
   font-weight: 600;
   color: var(--accent);
   padding: 1px 6px;
@@ -966,7 +969,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 }
 .m-help-sec-desc {
   margin: 0;
-  font-size: 12.2px;
+  font-size: var(--m-compact-size);
   line-height: 1.48;
   color: var(--muted);
 }
@@ -984,14 +987,14 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   padding-bottom: 2px;
 }
 .m-help-term-row dt {
-  font-size: 12.6px;
+  font-size: var(--m-meta-size);
   font-weight: 620;
   color: var(--ink);
   line-height: 1.35;
 }
 .m-help-term-row dd {
   margin: 0;
-  font-size: 12.2px;
+  font-size: var(--m-compact-size);
   line-height: 1.48;
   color: var(--muted);
 }
@@ -1824,7 +1827,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   border-radius: 3px;
   background: var(--control-line);
 }
-.m-workspace-inspector > div {
+.m-inspector-panel {
   width: var(--inspector);
   height: 100%;
   display: flex;
@@ -2355,8 +2358,8 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   transition-property: width;
   position: relative;
   z-index: 30;
-  > div { background: var(--rail-paper); }
-  > div > * { width: var(--inspector); box-sizing: border-box; }
+  .m-inspector-panel { background: var(--rail-paper); }
+  .m-inspector-panel > * { width: var(--inspector); box-sizing: border-box; }
 }
 /* Keyboard previews keep the standard, smaller settle. */
 .frame .m-preview:not([data-instant]) {

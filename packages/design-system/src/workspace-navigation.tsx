@@ -364,7 +364,7 @@ export function WorkspaceNavigation<Id extends string>({
     const sections = Array.from(body.children);
     function remember() {
       const top = host!.getBoundingClientRect().top;
-      const index = sections.findIndex(section => section.getBoundingClientRect().bottom > top);
+      const index = sections.findIndex(section => section.getClientRects().length && section.getBoundingClientRect().bottom > top);
       if (index < 0) return;
       const offset = sections[index].getBoundingClientRect().top - top;
       const end = host!.scrollTop > 0 && host!.scrollHeight - host!.clientHeight - host!.scrollTop < 2;
@@ -378,6 +378,8 @@ export function WorkspaceNavigation<Id extends string>({
       remember();
     });
     observer.observe(host);
+    // Enlarging text can change the paragraphs without resizing the sheet.
+    for (const section of sections) observer.observe(section);
     host.addEventListener("scroll", remember, { passive: true });
     return () => {
       host.removeEventListener("scroll", remember);
@@ -820,7 +822,7 @@ export function WorkspaceNavigation<Id extends string>({
                     event.stopPropagation();
                   }}
                 />}
-                <div key={inspector ? "record:" + selectionId : "help"}>
+                <div className="m-inspector-panel" key={inspector ? "record:" + selectionId : "help"}>
                   <div className="m-inspector-heading" onKeyDownCapture={event => {
                     // A delayed tooltip must not take the inspector's Escape.
                     // Portalled menus and popovers arbitrate their own dismissal.

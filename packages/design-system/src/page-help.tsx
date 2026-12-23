@@ -51,6 +51,8 @@ export interface PageHelpSheetProps {
   whenToUse?: readonly string[];
   questions?: readonly PageHelpQuestion[];
   flow?: {
+    /** Restrict gesture instructions to narrow layouts and touch pointers. */
+    touchOnly?: boolean;
     heading?: string;
     steps: readonly PageHelpFlowStep[];
     note?: string;
@@ -155,7 +157,7 @@ export function PageHelpContent({
       )}
 
       {flow && flow.steps.length > 0 && (
-        <section className="m-help-section">
+        <section className="m-help-section" data-touch-only={flow.touchOnly || undefined}>
           <h3 className="m-help-heading">
             {flow.heading || "How information flows"}
           </h3>
