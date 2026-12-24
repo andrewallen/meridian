@@ -128,7 +128,8 @@ export function pinnedLinks<Id extends string>({ sections, pinned, shortcuts, la
     const destination = routes.find(route => route.item.id === id);
     if (!destination) return shortcuts?.find(link => link.id === id) ?? [];
     const { section, parent, item } = destination;
-    return [{ id, label: item.label, kind: "page", context: [section.title || label, parent?.label].filter(Boolean).join(" › ") }];
+    const context = parent ? [section.title, parent.label].filter(Boolean).join(" › ") : section.title || label;
+    return [{ id, label: item.label, kind: "page", context }];
   });
 }
 

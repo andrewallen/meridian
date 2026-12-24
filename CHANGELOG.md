@@ -2,6 +2,7 @@
 
 ## 4.3.2 · 24 December 2026
 
+- Omit the workspace name when a pinned child already has a parent. Keep explicit section names for disambiguation.
 - Place the pencil above the shortcut stars. Keep Edit pins as its tooltip and accessible name. The editor retains Cancel, Done and keyboard reordering.
 
 ## 4.3.1 · 24 December 2026
