@@ -13,6 +13,8 @@ export type PinLink<Id extends string> = {
 type PinProps<Id extends string> = {
   links: readonly PinLink<Id>[];
   current: Id;
+  pageVisible?: boolean;
+  onVisiblePin?: (id: Id | undefined) => void;
   fixed?: boolean;
   directPinOrder?: boolean;
   compact?: boolean;
@@ -47,7 +49,7 @@ type History<Id> = { order: readonly Id[]; previous?: readonly Id[]; announcemen
 // The host owns the authorised order. A draft is valid only for the exact
 // input on which editing began. Never replay a hidden link after a scope change.
 export function PinList<Id extends string>({
-  links, current, compact, fixed, directPinOrder, onNavigate, onPin, onReorderPins,
+  links, current, pageVisible, onVisiblePin, compact, fixed, directPinOrder, onNavigate, onPin, onReorderPins,
 }: PinProps<Id>) {
   const ids = links.map(link => link.id);
   const stamp = JSON.stringify(ids);
@@ -68,6 +70,20 @@ export function PinList<Id extends string>({
   const order = draft ?? ids;
   const visible = (all ? order : order.slice(0,3)).map(id => links.find(link => link.id === id)!);
   const count = visible.length;
+
+  // Container queries can reduce the board to a single pin. A hidden
+  // shortcut cannot take the selection away from its closed group.
+  const activeIndex = visible.findIndex(link => link.id === current);
+  useLayoutEffect(() => {
+    if (!onVisiblePin || !fixed) return;
+    const row = list.current?.children[activeIndex];
+    if (!row) { onVisiblePin(undefined); return; }
+    const check = () => onVisiblePin(row.getClientRects().length ? current : undefined);
+    const observer = new ResizeObserver(check);
+    observer.observe(row);
+    check();
+    return () => observer.disconnect();
+  }, [activeIndex, current, fixed, onVisiblePin, all]);
 
   // A long translated name still needs a way to open its unabridged form.
   useLayoutEffect(() => {
@@ -277,7 +293,8 @@ export function PinList<Id extends string>({
               <Action emphasis="icon" aria-label={"Move "+label+" up"} disabled={!index} onClick={()=>move(index,index-1)}><ArrowUp /></Action>
               <Action emphasis="icon" aria-label={"Move "+label+" down"} disabled={index===count-1} onClick={()=>move(index,index+1)}><ArrowDown /></Action>
             </> : <>
-              <Action className="nav-btn" data-pin aria-current={current===id ? "location" : undefined}
+              <Action className="nav-btn" data-pin aria-current={current !== id ? undefined :
+                kind !== "page" ? "location" : pageVisible && !(fixed && all) ? undefined : "page"}
                 aria-label={compact ? label : undefined}
                 aria-description={[kind==="view"?"Saved view":kind==="record"?"Record":kind==="page"?"Page":undefined,
                   (!onPin || compact) && context].filter(Boolean).join(" · ") || undefined}

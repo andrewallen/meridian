@@ -1,5 +1,10 @@
 # Meridian changes
 
+## 4.3.5 · 24 December 2026
+
+- Give a page one visible selection across the directory and its pins. Preserve the expansion of a group when using a pin.
+- Extend selection through the controls, simplify nested guides and omit redundant workspace labels from generated paths.
+
 ## 4.3.4 · 24 December 2026
 
 - Size the navigation drawer to the visible viewport in standalone consumers. Keep shortcuts, the scrolling directory and footer separate on phones.

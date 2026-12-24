@@ -137,12 +137,12 @@ export function pinnedLinks<Id extends string>({ sections, pinned, shortcuts, la
   });
 }
 
-export function WorkspaceShortcuts<Id extends string>(props: Shortcuts<Id> & { fixed?: boolean }) {
+export function WorkspaceShortcuts<Id extends string>(props: Shortcuts<Id> & { fixed?: boolean; pageVisible?: boolean; onVisiblePin?: (id: Id | undefined) => void }) {
   const { onNavigate, onPin, resume, compact, currentShortcut, current, onReorderPins, fixed } = props;
   const links = pinnedLinks(props);
   const scope = JSON.stringify([useConcealed(),props.pinScope,props.directPinOrder]);
   return <>
-    {!!links.length && <PinList key={scope} links={links} current={currentShortcut ?? current}
+    {!!links.length && <PinList key={scope} pageVisible={props.pageVisible} onVisiblePin={props.onVisiblePin} links={links} current={currentShortcut ?? current}
       onNavigate={onNavigate} onPin={onPin} onReorderPins={onReorderPins} directPinOrder={props.directPinOrder} compact={compact} fixed={fixed} />}
     {!!resume?.length && !compact && (
       <div role="group" aria-label="Resume" className="m-shortcuts">
@@ -160,7 +160,16 @@ export function WorkspaceShortcuts<Id extends string>(props: Shortcuts<Id> & { f
   </>;
 }
 
-export function WorkspaceSidebar<Id extends string>({
+type SidebarOptions<Id extends string> = WorkspaceSidebarProps<Id> & { atRoot?: boolean; showShortcuts?: boolean };
+
+export function WorkspaceSidebar<Id extends string>(props: SidebarOptions<Id>) {
+  return <SidebarDirectory {...props} />;
+}
+
+// Keep fixed pins outside the scroll container, while sharing a single
+// disclosure state with the directory in both the dock and the drawer.
+export function SidebarDirectory<Id extends string>({
+  directory,
   sectionHeading = false,
   atRoot = false,
   showShortcuts = true,
@@ -181,20 +190,30 @@ export function WorkspaceSidebar<Id extends string>({
   search,
   directoryToggle,
   footer,
-}: WorkspaceSidebarProps<Id> & { atRoot?: boolean; showShortcuts?: boolean }) {
+}: SidebarOptions<Id> & { directory?: { before: ReactNode; index: ReactNode; close: () => void } }) {
   const nav = useRef<HTMLElement>(null);
   const [disclosures, setDisclosures] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState(current);
+  const [visiblePin, setVisiblePin] = useState<Id>();
+  const [pinVisit, setPinVisit] = useState<{ id: Id; section: boolean; branch: boolean }>();
   const routes = sidebarRoutes(sections);
   const selected = routes.find(route => route.item.id === current);
   // Open only the current ancestry by default. A disclosure explored elsewhere
   // stays as the reader left it. A visited branch follows its default on exit.
   if (active !== current) {
     setActive(current);
+    setPinVisit(undefined);
     if (selected) setDisclosures(prev => {
       const next = { ...prev };
-      delete next["section:" + sections.indexOf(selected.section)];
-      delete next["item:" + (selected.parent ?? selected.item).id];
+      const sectionKey = "section:" + sections.indexOf(selected.section);
+      const itemKey = "item:" + (selected.parent ?? selected.item).id;
+      if (pinVisit?.id === current) {
+        next[sectionKey] = pinVisit.section;
+        if (selected.parent) next[itemKey] = pinVisit.branch;
+      } else {
+        delete next[sectionKey];
+        delete next[itemKey];
+      }
       return next;
     });
   }
@@ -214,6 +233,24 @@ export function WorkspaceSidebar<Id extends string>({
     if (section.expanded !== undefined) return section.expanded;
     return disclosures["section:" + index] ?? ((!atRoot && selected?.section === section) || (section.defaultExpanded ?? true));
   };
+  const branchOpen = (item: WorkspaceSidebarItem<Id>) =>
+    disclosures["item:" + item.id] ?? (selected?.parent === item || item.id === current);
+  const selectedIndex = selected ? sections.indexOf(selected.section) : -1;
+  const inDirectory = !!selected && (expanded || selectedIndex < directoryStart);
+  const sectionVisible = !!selected && (compact || isSectionExpanded(selected.section, selectedIndex));
+  const pageVisible = inDirectory && sectionVisible && (compact || !selected?.parent || branchOpen(selected.parent));
+  const pinVisible = !!pinned?.includes(current) && (!currentShortcut || currentShortcut === current) &&
+    (directory ? visiblePin === current : showShortcuts);
+  function visitPin(id: Id) {
+    const route = routes.find(entry => entry.item.id === id);
+    if (route && id !== current) setPinVisit({
+      id, section: isSectionExpanded(route.section, sections.indexOf(route.section)),
+      branch: !!route.parent && branchOpen(route.parent),
+    });
+    onNavigate(id);
+  }
+  const pinProps = { label, sections, current, currentShortcut, pinned, onPin, onReorderPins,
+    directPinOrder, pinScope, shortcuts, compact, pageVisible, onNavigate: visitPin };
   useLayoutEffect(() => {
     const el = nav.current?.closest<HTMLElement>(".m-nav-scroll") ?? nav.current;
     if (!el) return;
@@ -319,7 +356,7 @@ export function WorkspaceSidebar<Id extends string>({
     </>
   );
 
-  return (
+  const tree = (
     <nav
       ref={nav}
       className="sidebar"
@@ -344,7 +381,7 @@ export function WorkspaceSidebar<Id extends string>({
         ))}
       {search &&
         railTip(search.label ?? search.title ?? "Search", <SearchTrigger {...search} />)}
-      {showShortcuts && <WorkspaceShortcuts {...{ label, sections, current, currentShortcut, onNavigate, pinned, onPin, onReorderPins, directPinOrder, pinScope, shortcuts, resume, compact }} />}
+      {showShortcuts && !directory && <WorkspaceShortcuts {...pinProps} resume={resume} />}
       {sectionHeading && sections.some(section => section.collapsible) && (
         <div className="m-section-heading">
           <span className="sr-only">Sections</span>
@@ -376,7 +413,7 @@ export function WorkspaceSidebar<Id extends string>({
                     ? "m-directory-toggle m-directory-disclosure"
                     : "btn m-directory-toggle"
                 }
-                data-current-group={!expanded && sections.slice(directoryStart).some(s => s === selected?.section)}
+                data-current-group={!expanded && !pinVisible && selectedIndex >= directoryStart}
                 aria-label={directoryLabel}
                 title={directoryLabel}
                 aria-expanded={expanded}
@@ -408,11 +445,11 @@ export function WorkspaceSidebar<Id extends string>({
                   button({ ...child, icon: item.icon }))];
                 const key = "item:" + item.id;
                 const ancestor = selected?.parent === item;
-                const open = disclosures[key] ?? (ancestor || item.id === current);
+                const open = branchOpen(item);
                 const hint = (open ? "Collapse " : "Expand ") + item.label;
                 return (
                   <Collapsible key={item.id} open={open} onOpenChange={value => toggle(key, value)}>
-                    <div className="m-branch" data-current-group={ancestor}>
+                    <div className="m-branch" data-current-group={ancestor && !open && !pinVisible && sectionVisible}>
                       {button(item)}
                       <HelpTip side="right" label={hint} delay={400}>
                         <CollapsibleTrigger className="m-branch-toggle" aria-label={hint}>
@@ -440,7 +477,7 @@ export function WorkspaceSidebar<Id extends string>({
                     <CollapsibleTrigger
                       className="m-section-disclosure"
                       data-current-group={
-                        !sectionOpen &&
+                        !sectionOpen && !pinVisible &&
                         selected?.section === section
                       }
                       title={section.title}
@@ -469,6 +506,18 @@ export function WorkspaceSidebar<Id extends string>({
       {footer}
     </nav>
   );
+  if (!directory) return tree;
+  return <div className="m-nav-directory">
+    <WorkspaceShortcuts {...pinProps} fixed onVisiblePin={setVisiblePin} />
+    <div className="m-nav-scroll" onClick={event => {
+      if ((event.target as Element).closest(".m-nav-pin button, .m-nav-index button, .m-shortcuts .nav-btn")) directory.close();
+    }}>
+      {directory.before}
+      {!!resume?.length && <WorkspaceShortcuts {...pinProps} pinned={undefined} resume={resume} />}
+      {tree}
+      {directory.index}
+    </div>
+  </div>;
 }
 
 export type SearchTriggerProps = {

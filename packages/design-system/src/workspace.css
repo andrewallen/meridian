@@ -1165,26 +1165,10 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .frame .m-navigation-surface .m-section-disclosure svg { width: 15px; height: 15px; }
 .m-branch { display: flex; align-items: stretch; border-radius: 8px; }
 .frame .m-branch .nav-btn { flex: 1; min-width: 0; }
-.m-branch-items { margin-inline-start: 18px; padding-inline-start: 16px; }
-.m-branch-items .nav-btn::before {
-  position: absolute;
-  content: "";
-  left: -16px;
-  top: 0;
-  height: 50%;
-  width: 14px;
-  border: solid currentColor;
-  border-width: 0 0 1px 1px;
-  opacity: .5;
-}
-.m-branch-items .nav-btn:not(:last-child)::after {
-  position: absolute;
-  content: "";
-  left: -16px;
-  top: 50%;
-  height: 50%;
-  border-left: 1px solid currentColor;
-  opacity: .5;
+.m-branch-items {
+  margin-inline-start: 18px;
+  padding-inline-start: 15px;
+  border-inline-start: 1px solid #7d8eaa;
 }
 .m-nav-footer {
   display: flex;
@@ -1194,7 +1178,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   border-top: 1px solid var(--nav-rule);
   padding: 8px;
 }
-.frame .m-navigation-surface [data-current-group=true],
 .frame .m-navigation-surface button:is(:hover, [aria-expanded=true]:not(.m-section-disclosure,.m-branch-toggle)) {
   color: var(--ink);
   background: var(--hover);
@@ -1205,6 +1188,8 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   font-weight: 600;
   color: #fff;
 }
+.frame .m-navigation-surface [data-current-group=true],
+.frame .m-navigation-surface .m-branch:has(> .nav-btn[aria-current=page]),
 .frame .m-navigation-surface button[aria-current=true]:enabled:hover,
 .frame .m-navigation-surface button[aria-current=true]:enabled,
 .frame .m-navigation-surface button[aria-current=page]:enabled:hover,
@@ -1213,6 +1198,11 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   background: var(--nav-selection);
   font-weight: 600;
   color: #fff;
+}
+.frame .m-navigation-surface .m-branch:has(> .nav-btn[aria-current=page]) :is(small, button.icon),
+.frame .m-navigation-surface .m-branch[data-current-group=true] .nav-btn {
+  color: inherit;
+  font-weight: inherit;
 }
 .frame .m-navigation-surface button.active .nav-count { color: inherit; }
 .frame .m-navigation-surface button:focus-visible {
@@ -1477,17 +1467,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   margin-left: 19px;
   padding-left: 12px;
   border-left: 1px solid #7d8eaa;
-}
-.m-navigation-surface .m-section-items > .m-branch,
-.m-navigation-surface .m-section-items > .nav-btn { position: relative; }
-.m-navigation-surface .m-section-items > .m-branch::before,
-.m-navigation-surface .m-section-items > .nav-btn::before {
-  content: "";
-  position: absolute;
-  left: -12px;
-  top: 50%;
-  width: 10px;
-  border-top: 1px solid #7d8eaa;
 }
 .frame .m-navigation-surface .m-section-items .nav-ico { display: none; }
 .frame .m-navigation-surface .m-section-items .m-branch-items { margin-left: 8px; }

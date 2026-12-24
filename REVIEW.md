@@ -1,6 +1,6 @@
 # Reviewing Meridian Studio 4.3
 
-Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.4). Check About before comparing results. Use fictional data only.
+Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.5). Check About before comparing results. Use fictional data only.
 
 ## First working journey
 

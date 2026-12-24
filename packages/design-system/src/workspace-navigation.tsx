@@ -52,6 +52,7 @@ import {
   PrivacyToggle,
   type PrivacyToggleProps,
   WorkspaceSidebar,
+  SidebarDirectory,
   WorkspaceShortcuts,
   pinnedLinks,
   sidebarRoutes,
@@ -455,7 +456,7 @@ export function WorkspaceNavigation<Id extends string>({
     });
   }
   const breadcrumbs = path?.length ? path : current ? [
-    { label: current.section.title || sidebar.label },
+    ...(current.section.title && current.section.title !== name ? [{ label: current.section.title }] : []),
     ...(current.parent ? [{ label: current.parent.label, onSelect: () => navigate(current.parent!.id) }] : []),
     { label: current.item.label },
   ] : [{ label: sidebar.label }];
@@ -662,18 +663,8 @@ export function WorkspaceNavigation<Id extends string>({
   // Only the tree owns automatic current-row scrolling. Pinned destinations
   // and the fixed rail entry must never travel with that scroll position.
   const directoryView = (
-    <div className="m-nav-directory" key={areas?.current}>
-      {hasPins && <WorkspaceShortcuts {...sidebar} fixed resume={undefined} onNavigate={navigate} />}
-      <div className="m-nav-scroll" onClick={event => {
-        if ((event.target as Element).closest(".m-nav-pin button, .m-nav-index button, .m-shortcuts .nav-btn")) close();
-      }}>
-        {shortcuts}
-        {overlay === "sidebar" && record}
-        {hasResume && <WorkspaceShortcuts {...sidebar} pinned={undefined} />}
-        <WorkspaceSidebar {...sidebar} showShortcuts={false} sectionHeading={sidebar.sectionHeading ?? true} onNavigate={navigate} />
-        {index}
-      </div>
-    </div>
+    <SidebarDirectory key={areas?.current} {...sidebar} sectionHeading={sidebar.sectionHeading ?? true}
+      onNavigate={navigate} directory={{ close, index, before: <>{shortcuts}{overlay === "sidebar" && record}</> }} />
   );
   const rightLabel = expanded ? "Collapse right sidebar" : "Expand right sidebar";
   const railTools = <>
