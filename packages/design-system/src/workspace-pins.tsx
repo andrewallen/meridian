@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { ArrowDown, ArrowUp, GripVertical, Star } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, Pencil, Star } from "lucide-react";
 import { Action } from "./primitives";
 import { HelpTip } from "./surfaces";
 
@@ -220,9 +220,11 @@ export function PinList<Id extends string>({
             if (commit(history.previous!,"Pin order restored",true)) focusControl(".m-pin-edit, .m-pin-all");
           }}>Undo</Action>}
         {expanded && <Action onClick={finish}>Back</Action>}
-        {canEdit && <Action className="m-pin-edit" aria-label="Edit pins" onClick={()=>{
-          setDraft(ids); focusControl(canMove ? ".m-pin-grip" : ".m-pin-control");
-        }}>{all || ids.length > 3 || truncated ? "Edit" : "Edit pins"}</Action>}
+        {canEdit && <HelpTip label="Edit pins" side="right" delay={400}>
+          <Action className="m-pin-edit" emphasis="icon" aria-label="Edit pins" onClick={()=>{
+            setDraft(ids); focusControl(canMove ? ".m-pin-grip" : ".m-pin-control");
+          }}><Pencil aria-hidden="true" /></Action>
+        </HelpTip>}
       </>}
     </div>
     {canMove && <span className="sr-only" id={description}>

@@ -1,5 +1,9 @@
 # Meridian changes
 
+## 4.3.2 · 24 December 2026
+
+- Place the pencil above the shortcut stars. Keep Edit pins as its tooltip and accessible name. The editor retains Cancel, Done and keyboard reordering.
+
 ## 4.3.1 · 24 December 2026
 
 - Show only the arrow for Back in the workspace header. Keep the previous destination in the tooltip and accessible name.
