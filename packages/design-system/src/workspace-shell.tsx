@@ -88,8 +88,6 @@ export type WorkspaceSidebarProps<Id extends string = string> = {
   onReorderPins?: (ids: readonly Id[]) => boolean | void;
   /** Change on a permission or account switch to cancel a pending move, even for identical IDs. */
   pinScope?: string | number;
-  /** Set false to omit the global collapse action and keep individual disclosures. */
-  sectionHeading?: boolean;
   onPin?: (id: Id, pinned: boolean) => void;
   current: Id;
   onNavigate: (id: Id) => void;
@@ -151,7 +149,6 @@ export function WorkspaceSidebar<Id extends string>(props: SidebarOptions<Id>) {
 // disclosure state with the directory in both the dock and the drawer.
 export function SidebarDirectory<Id extends string>({
   directory,
-  sectionHeading = false,
   atRoot = false,
   showShortcuts = true,
   label,
@@ -361,25 +358,6 @@ export function SidebarDirectory<Id extends string>({
       {search &&
         railTip(search.label ?? search.title ?? "Search", <SearchTrigger {...search} />)}
       {showShortcuts && !directory && <WorkspaceShortcuts {...pinProps} />}
-      {sectionHeading && sections.some(section => section.collapsible) && (
-        <div className="m-section-heading">
-          <span className="sr-only">Sections</span>
-          {sections.some((section,i) => section.collapsible && isSectionExpanded(section,i) &&
-            (section.expanded === undefined || section.onExpandedChange)) &&
-            <Action aria-label="Collapse sections" onClick={() => {
-              const next = { ...disclosures };
-              sections.forEach((section,i) => {
-                if (!section.collapsible || !isSectionExpanded(section,i)) return;
-                if (section.expanded === undefined) next["section:" + i] = false;
-                section.onExpandedChange?.(false);
-              });
-              setDisclosures(next);
-              const first = nav.current?.querySelector<HTMLElement>(".m-section-disclosure");
-              first?.focus({preventScroll:true});
-              first?.scrollIntoView({block:"nearest"});
-            }}>Collapse sections</Action>}
-        </div>
-      )}
       {sections.map((section, index) => (
         <Fragment key={section.title || index}>
           {index === directoryStart &&
@@ -632,13 +610,12 @@ export function WorkspaceToolbar({
       </HelpTip>
       {back && (
         <Action
-          className="btn m-back-btn"
+          className="m-icon-only"
           aria-label={`Back to ${back.label}`}
           title={back.title ?? `Back to ${back.label}`}
           onClick={back.onClick}
         >
           <ArrowLeft size={15} aria-hidden="true" />
-          <span className="m-back-label">{back.label}</span>
         </Action>
       )}
       <BreadcrumbTrail items={breadcrumbs} />

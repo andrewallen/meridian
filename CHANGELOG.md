@@ -1,5 +1,10 @@
 # Meridian changes
 
+## 4.3.7 · 24 December 2026
+
+- Remove the global Collapse sections action and its sidebar option. Each section still opens independently, and the sidebar can still shrink to a rail.
+- Use an arrow for Back in the standalone toolbar as well as the workspace. Keep the destination in the accessible name and tooltip.
+
 ## 4.3.6 · 24 December 2026
 
 - Remove Resume from the sidebar, drawer and compact rail. Keep Back and area switching independent of pins.

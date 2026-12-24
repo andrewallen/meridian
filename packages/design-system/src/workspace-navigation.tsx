@@ -204,7 +204,7 @@ type NavigationProps<Id extends string> = {
   sidebar: Pick<
     WorkspaceSidebarProps<Id>,
     "label" | "sections" | "current" | "onNavigate" | "pinned" | "onPin" | "shortcuts" |
-    "onReorderPins" | "sectionHeading" | "currentShortcut" | "pinScope"
+    "onReorderPins" | "currentShortcut" | "pinScope"
   >;
   preferenceKey: string;
   commands?: readonly CmdEntry[];
@@ -661,7 +661,7 @@ export function WorkspaceNavigation<Id extends string>({
   // Only the tree owns automatic current-row scrolling. Pinned destinations
   // and the fixed rail entry must never travel with that scroll position.
   const directoryView = (
-    <SidebarDirectory key={areas?.current} {...sidebar} sectionHeading={sidebar.sectionHeading ?? true}
+    <SidebarDirectory key={areas?.current} {...sidebar}
       onNavigate={navigate} directory={{ close, index, before: <>{shortcuts}{overlay === "sidebar" && record}</> }} />
   );
   const rightLabel = expanded ? "Collapse right sidebar" : "Expand right sidebar";

@@ -325,9 +325,17 @@ try {
     const rect = item.getBoundingClientRect();
     return rect.top >= pane.top - 1 && rect.bottom <= pane.bottom + 1;
   }), "Drawer reveals the active destination");
-  await button(drawer,"Collapse sections").tap();
+  const finance = button(drawer,"Finance");
+  const briefing = button(drawer,"Briefing");
   assert.equal(await button(drawer,"Collapse sections").count(),0);
-  await button(drawer,"Finance").tap();
+  await briefing.tap();
+  assert.equal(await briefing.getAttribute("aria-expanded"),"true");
+  assert.equal(await finance.getAttribute("aria-expanded"),"true");
+  await finance.tap();
+  assert.equal(await finance.getAttribute("aria-expanded"),"false");
+  assert.equal(await briefing.getAttribute("aria-expanded"),"true");
+  assert.equal(await button(drawer,"Collapse sections").count(),0);
+  await finance.tap();
   await button(drawer,"Cash forecast").last().tap();
   await drawer.waitFor({state:"hidden"});
   await phone.waitForURL("**#northbank/cash");
@@ -351,6 +359,7 @@ try {
   const active = rail.locator('.nav-btn[aria-current="page"]');
   await active.waitFor();
   assert.equal((await active.innerText()).trim(),"Cash forecast");
+  assert.equal(await button(rail,"Collapse sections").count(),0);
   const colour = () => active.evaluate(el => getComputedStyle(el).backgroundColor);
   const before = await colour();
   await active.hover();

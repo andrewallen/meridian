@@ -4,7 +4,7 @@ Keep the approved snapshot until the new application passes its own review. Publ
 
 ## From 4.3.0
 
-Keep the existing pin order and callbacks. Remove the retired sidebar fields `resume` and `directPinOrder`. With two or more pins, use the grips to reorder directly by touch, mouse or keyboard. On short screens open All pins first. The tree and saved destinations keep their accessible names.
+Keep the existing pin order and callbacks. Remove the retired sidebar fields `resume`, `directPinOrder` and `sectionHeading`. Test that each group toggles independently. With two or more pins, use the grips to reorder directly by touch, mouse or keyboard. On short screens open All pins first. The tree and saved destinations keep their accessible names.
 
 ## From 4.2.0
 
@@ -23,7 +23,7 @@ The starter adds Overview, West coverage and a sample site to demonstrate the co
 
 ## From 4.1.2
 
-Verify the [4.3.6 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.6) and keep the old source, lock, HTML, preferences and manifest. Follow the isolated replacement steps below. First build unchanged application source. Compare both builds at identical density, viewport, role and selection.
+Verify the [4.3.7 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.7) and keep the old source, lock, HTML, preferences and manifest. Follow the isolated replacement steps below. First build unchanged application source. Compare both builds at identical density, viewport, role and selection.
 
 - **Inherited on rebuild.** Touch inputs and menu choices, label and value wrapping, rail hints, directed network lists at narrow widths and the omission of idle reset controls on fixed comparisons use the package defaults. Check scroll positions and visible fields. Menu rows can take more space.
 - **Opt in.** See [phone compositions](PORTABLE.md#compose-the-phone-view-first) for DecisionList, selected financial evidence, contents="auto", sectional Help and the document presentation. Existing explicit contents, Help objects, technical DiffView inputs, routes and appearance settings remain supported. Remove duplicate heading scans once the live outline matches.
@@ -40,7 +40,7 @@ Use Studio 4.1.1 for the corrected Catalogue. No public interface or engine vers
 ## From 4.0.0
 
 1. Record the installed package, manifest hash, version in About, lockfile, application commit, settings namespace, local exceptions, approved HTML and rollback path for each environment. Use fictional comparison records. Keep private results within the consumer.
-2. Verify the [4.3.6 source archive](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.6) following [PORTABLE.md](PORTABLE.md#start-a-page). Generate Notebook in a different directory. In an isolated copy of your application replace the complete vendor tree, update the manifest identity and dependencies, review the lockfile change, then rebuild with npm ci.
+2. Verify the [4.3.7 source archive](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.7) following [PORTABLE.md](PORTABLE.md#start-a-page). Generate Notebook in a different directory. In an isolated copy of your application replace the complete vendor tree, update the manifest identity and dependencies, review the lockfile change, then rebuild with npm ci.
 3. First compile the unchanged host. Public package root, `./core`, `meridian.css`, `usePageHistory`, sidebar sections, aliases and callbacks remain available. Keep the host router. The 4.1 presentation changes include direct rail destinations, stronger current position, natural-height Help, and document comparison retention. Retest keyboard, short screens and labels even if the source compiled unchanged.
 4. Add optional area, path, contents and pin controls only where they help a reader. Verify safe direct entry, return after inspection, Back and Forward, denied data and restored focus. Existing appearance preferences retain the application and environment namespace. Never transfer revealed state or record history. Restore former keys if rolling back.
 5. Reconcile each affected business result, including charts, accessible alternatives, exports and printing. Review matching fictional inputs in both themes, all densities and on phones. Reject unexplained styles, local fixes, altered evidence or a privacy regression. Rehearse the rollback below and record approval, deferral or rejection per environment.
@@ -71,7 +71,7 @@ The public package root and `meridian.css` remain the application entry points. 
 ## Rehearse an upgrade
 
 1. Preserve the approved source and build together. Record the archive URL and digest, commit where applicable, application source, complete `meridian/` directory, `.npmrc`, `package.json`, lockfile, build configuration, HTML and its checksum. Start an isolated branch or copy. Review the same fictional records on the same browser and viewport before and after.
-2. Verify the [named source asset](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.6) using the [portable instructions](PORTABLE.md#start-a-page). Generate a comparison starter in a separate empty directory. Never run the generator over the existing project.
+2. Verify the [named source asset](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.7) using the [portable instructions](PORTABLE.md#start-a-page). Generate a comparison starter in a separate empty directory. Never run the generator over the existing project.
 3. Replace the candidate’s entire `meridian/` tree with the verified extraction. Do not overlay files on an old version. Keep local application source outside that tree. Compare the new starter’s `.npmrc`, scripts, runtime and tool versions with the existing project. For a single-file build, adopt the starter’s `node meridian/tools/notices.mjs` step after Vite and review the resulting notices. Retain `"@meridian/design-system": "file:./meridian"` and the reviewed domain allowlist.
 4. Review the new version and digest. In the candidate root the following command prints both pin values without editing the project. Check them against the comparison starter. Update only the reviewed `meridian.version` and `meridian.manifestSha256` values in the application’s `package.json`. Preserve any authorised `domainDependencies`. Do not recalculate a pin to approve a modified snapshot.
 

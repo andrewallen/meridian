@@ -1,6 +1,6 @@
 # Reviewing Meridian Studio 4.3
 
-Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.6). Check About before comparing results. Use fictional data only.
+Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.7). Check About before comparing results. Use fictional data only.
 
 ## First working journey
 
@@ -29,7 +29,7 @@ Review 54 films, 96 screenings, 7,400 bookings, 12,000 valid tickets, 36 supplie
 | Split window around 720 × 900 | The identifier, time, status and action remain legible. Supporting evidence is available inline. Widening restores the preferred navigation |
 | Touch at 390 × 844 and 320px wide | No page-wide overflow. Search, filters, sort, inline evidence, return and a locally scrollable full comparison remain available |
 | Density and enlarged text | Compact, Balanced and Comfortable preserve type hierarchy and the selected key. Review long labels, 200% zoom, touch targets and reduced motion |
-| Complex navigation | Find the same destination through a pin, branch, search, rail and drawer. Check current ancestry, scroll, keyboard shortcuts and Escape focus |
+| Complex navigation | Open two groups and close one. Check that the other stays open and no global collapse action appears. Find the same destination through a pin, branch, search, rail and drawer. Check current ancestry, scroll, keyboard shortcuts and Escape focus |
 | Availability and disclosure | Distinguish one, empty, no matches, negative, zero, missing, partial, stale, loading, error, masked and restricted states. Check retry, search, accessible labels, geometry, print and export |
 | Long document | Follow a subsection to evidence and back. Keep headings, revision, contents, query, scroll, focus and permitted links. Check the narrow contents drawer and printed output |
 

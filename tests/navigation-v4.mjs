@@ -102,6 +102,10 @@ try {
   await audit(".m-nav-dock");
   assert.equal(await route.innerText(), "North region review");
   assert.ok(await nav.evaluate(el => el.scrollTop > 0), "reveal the active child below the fold");
+  const backControl = page.getByRole("button",{name:"Back to Overview",exact:true});
+  assert.equal(await backControl.innerText(),"");
+  assert.equal(await backControl.locator("svg").count(),1);
+  assert.equal(await rail.getByRole("button",{name:"Collapse sections"}).count(),0);
   const path = page.getByRole("navigation", { name:"Workspace path" });
   assert.equal(await path.locator("[aria-current]").count(), 1);
   await main.evaluate(el => { el.scrollTop = 200; });

@@ -112,7 +112,7 @@ async function pins() {
   assert.deepEqual(await names(page),initial);
   await directPins(page);
   assert.equal(await board.locator(".nav-section").count(),0);
-  assert.equal(await page.locator(".m-section-heading .nav-section").count(),0);
+  assert.equal(await page.locator(".m-section-heading").count(),0);
   const tree = page.locator(".m-nav-directory .m-nav-scroll");
   // A page alias only takes the highlight while the report itself is hidden.
   const cash = board.locator("[data-pin]").filter({hasText:"Cash forecast"});
@@ -124,6 +124,7 @@ async function pins() {
   assert.equal(await cash.getAttribute("aria-current"),"page");
   assert.equal(await tree.locator('[data-current-group=true]').count(),0);
   await finance.click();
+  assert.equal(await button(tree,"Collapse sections").count(),0);
   assert.equal(await cash.getAttribute("aria-current"),null);
   await settle(page);
   const previous = await board.boundingBox();

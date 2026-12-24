@@ -521,43 +521,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   opacity: 1;
 }
 
-/* Toolbar Back navigation control */
-.bar .m-back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  min-width: 30px;
-  max-width: 180px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: var(--field-radius);
-  background: transparent;
-  color: var(--muted);
-  font: 500 12.5px var(--font-sans);
-  white-space: nowrap;
-  flex: none;
-}
-.bar .m-back-btn:hover {
-  color: var(--ink);
-  background: var(--hover);
-  border-color: var(--control-line);
-}
-.bar .m-back-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-@media (max-width: 640px) {
-  .bar .m-back-btn {
-    padding: 0;
-    justify-content: center;
-  }
-  .bar .m-back-label {
-    display: none;
-  }
-}
-
 /* Section scroll & focus safety under sticky toolbar */
 .panel[id] {
   scroll-margin-top: calc(var(--workspace-bar-height, 52px) + 16px);
@@ -1313,15 +1276,14 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   scrollbar-width: thin;
   scroll-padding: 4px;
 }
-.m-pin-head, .m-section-heading {
+.m-pin-head {
   display: flex;
   flex: none;
   align-items: center;
   flex-wrap: wrap;
+  justify-content: flex-end;
 }
-.m-pin-head, .m-section-heading { justify-content: flex-end; }
-.m-section-heading:not(:has(button)) { display: none; }
-.frame .m-navigation-surface :is(.m-pin-head, .m-section-heading) button,
+.frame .m-navigation-surface .m-pin-head button,
 .frame .m-navigation-surface .m-pin-all {
   font-size: var(--m-meta-size);
   font-weight: 500;
@@ -1402,7 +1364,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
 }
 @media (pointer: coarse) {
-  .frame .m-navigation-surface :is(.m-pin-head,.m-section-heading) button,
+  .frame .m-navigation-surface .m-pin-head button,
   .frame .m-navigation-surface .m-pin-all, .frame .m-navigation-surface .m-pin-row button.icon {
     min-width: 44px;
     min-height: 44px;
