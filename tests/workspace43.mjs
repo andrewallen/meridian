@@ -106,6 +106,8 @@ async function pins() {
   const board = group(page);
   await board.waitFor();
   assert.deepEqual(await names(page),initial);
+  assert.equal(await board.locator(".nav-section").count(),0);
+  assert.equal(await page.locator(".m-section-heading .nav-section").count(),0);
   const tree = page.locator(".m-nav-directory .m-nav-scroll");
   const previous = await board.boundingBox();
   await tree.evaluate(el=>el.scrollTop=el.scrollHeight);

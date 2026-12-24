@@ -341,7 +341,7 @@ export function WorkspaceSidebar<Id extends string>({
       {showShortcuts && <WorkspaceShortcuts {...{ label, sections, current, currentShortcut, onNavigate, pinned, onPin, onReorderPins, pinScope, shortcuts, resume, compact }} />}
       {sectionHeading && sections.some(section => section.collapsible) && (
         <div className="m-section-heading">
-          <div className="nav-section">Sections</div>
+          <span className="sr-only">Sections</span>
           {sections.some((section,i) => section.collapsible && isSectionExpanded(section,i) &&
             (section.expanded === undefined || section.onExpandedChange)) &&
             <Action aria-label="Collapse sections" onClick={() => {
@@ -355,7 +355,7 @@ export function WorkspaceSidebar<Id extends string>({
               const first = nav.current?.querySelector<HTMLElement>(".m-section-disclosure");
               first?.focus({preventScroll:true});
               first?.scrollIntoView({block:"nearest"});
-            }}>Collapse</Action>}
+            }}>Collapse sections</Action>}
         </div>
       )}
       {sections.map((section, index) => (

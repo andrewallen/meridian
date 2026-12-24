@@ -51,6 +51,7 @@ export function PinList<Id extends string>({
   const ids = links.map(link => link.id);
   const stamp = JSON.stringify(ids);
   const canMove = !!onReorderPins && ids.length > 1 && !compact;
+  const canEdit = canMove || (!!onPin && !!onReorderPins && ids.length === 1 && !compact);
   const [history, setHistory] = useState<History<Id>>({ order: ids });
   const [expanded, expand] = useState(false);
   const [truncated, showAll] = useState(false);
@@ -129,7 +130,7 @@ export function PinList<Id extends string>({
 
   // A parent changing the permitted set invalidates undo, draft, focus and
   // live-region text in the same render (including before effects run).
-  if (JSON.stringify(history.order) !== stamp || (!canMove && (editing || moving))) {
+  if (JSON.stringify(history.order) !== stamp || (!canEdit && editing) || (!canMove && moving)) {
     setHistory({order:ids});
     setDraft(undefined);
     setMoving(undefined);
@@ -206,12 +207,11 @@ export function PinList<Id extends string>({
   return <div ref={board} className="m-shortcuts m-pin-board" role="group" aria-label="Pinned"
     data-full={all || undefined} data-editing={editing || undefined} data-dragging={moving?.pointer !== undefined || undefined}>
     <div className="m-pin-head">
-      <div className="nav-section">Pinned</div>
       {fixed && !all && <Action className="m-pin-all" data-overflow={ids.length>3 || truncated || undefined}
           aria-label="All pins" onClick={()=>{ expand(true); focusControl("[data-pin]"); }}>
           <Star aria-hidden="true" />All pins ({ids.length})
         </Action>}
-      {editing ? <>
+      {editing && !canMove ? <Action onClick={finish}>Back</Action> : editing ? <>
         <Action onClick={finish}>Cancel</Action>
         <Action onClick={() => { if(commit(draft,"Pin order saved")) finish(); }}>Done</Action>
       </> : <>
@@ -220,14 +220,15 @@ export function PinList<Id extends string>({
             if (commit(history.previous!,"Pin order restored",true)) focusControl(".m-pin-edit, .m-pin-all");
           }}>Undo</Action>}
         {expanded && <Action onClick={finish}>Back</Action>}
-        {canMove && <Action className="m-pin-edit" aria-label="Edit pins" onClick={()=>{
-          setDraft(ids); focusControl(".m-pin-grip");
-        }}>Edit</Action>}
+        {canEdit && <Action className="m-pin-edit" aria-label="Edit pins" onClick={()=>{
+          setDraft(ids); focusControl(canMove ? ".m-pin-grip" : ".m-pin-control");
+        }}>{all || ids.length > 3 || truncated ? "Edit" : "Edit pins"}</Action>}
       </>}
     </div>
     {canMove && <span className="sr-only" id={description}>
       Press Space to pick up, arrows to move, Space to drop or Escape to cancel.
     </span>}
+    {editing && !canMove && <p>Use the star to unpin. Pin another item to change the order.</p>}
     <div ref={list} className="m-pin-list">
       {visible.map(({id,label,context,kind},index)=>{
         const lifted = moving?.from === index;
@@ -265,7 +266,10 @@ export function PinList<Id extends string>({
                   list.current?.children[to]?.scrollIntoView({block:"nearest"});
                 }
               }}><GripVertical /></Action>}
-            {editing ? <>
+            {editing && !canMove && onPin ? <>
+              <span className="m-pin-name">{label}<small>{context}</small></span>
+              <PinButton label={label} pinned onClick={()=>onPin(id,false)} />
+            </> : editing ? <>
               <span className="m-pin-name">{label}<small>{context}</small></span>
               <Action emphasis="icon" aria-label={"Move "+label+" up"} disabled={!index} onClick={()=>move(index,index-1)}><ArrowUp /></Action>
               <Action emphasis="icon" aria-label={"Move "+label+" down"} disabled={index===count-1} onClick={()=>move(index,index+1)}><ArrowDown /></Action>

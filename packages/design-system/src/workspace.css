@@ -1204,7 +1204,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   background: color-mix(in srgb, var(--nav-selection) 37%, var(--m-navigation));
   font-weight: 600;
   color: #fff;
-  box-shadow: inset 3px 0 #9eb4ff;
 }
 .frame .m-navigation-surface button[aria-current=true]:enabled:hover,
 .frame .m-navigation-surface button[aria-current=true]:enabled,
@@ -1248,9 +1247,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   margin-top: 8px;
 }
 .frame .m-navigation-surface .m-nav-index button[aria-current=location] {
-  box-shadow: inset 3px 0 #a7beff;
-  background: transparent;
-  border-radius: 0;
+  background: color-mix(in srgb, var(--nav-selection) 37%, var(--m-navigation));
 }
 .frame .m-heading-line .m-select-trigger {
   max-width: 100%;
@@ -1334,10 +1331,8 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   align-items: center;
   flex-wrap: wrap;
 }
-.frame .m-navigation-surface :is(.m-pin-head, .m-section-heading) .nav-section {
-  margin: 0 auto 0 0;
-  padding: 5px 6px;
-}
+.m-pin-head, .m-section-heading { justify-content: flex-end; }
+.m-section-heading:not(:has(button)) { display: none; }
 .frame .m-navigation-surface :is(.m-pin-head, .m-section-heading) button,
 .frame .m-navigation-surface .m-pin-all {
   font-size: var(--m-meta-size);
@@ -1352,7 +1347,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   align-self: center;
 }
 .frame .m-navigation-surface .m-pin-all[data-overflow] { display: flex; }
-.m-pin-head:has(.m-pin-all[data-overflow]) .nav-section { display: none; }
 .m-pin-row { position: relative; }
 .m-pin-board[data-dragging] { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .m-pin-row[data-lifted] > .m-branch {
@@ -1404,7 +1398,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 }
 .frame .sidebar .m-pin-row .nav-label > span { white-space: normal; }
 .frame .sidebar .m-pin-head { gap: 4px; }
-.frame .sidebar .m-pin-head .nav-section { margin: 0 auto 0 0; }
 .frame .sidebar .m-pin-row [aria-current=location] { background: var(--accent-soft); }
 .frame .sidebar .m-pin-name { color: var(--ink); }
 .frame .sidebar .m-pin-row[data-insert]::after { background: var(--accent); }

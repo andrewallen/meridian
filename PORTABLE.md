@@ -1,25 +1,25 @@
-# Building an application with Meridian 4.3.0
+# Building an application with Meridian 4.3.1
 
-Use this guide with the [4.3.0 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.0). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
+Use this guide with the [4.3.1 release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.1). The [design contract](DESIGN.md) defines the defaults. The [inventory](COVERAGE.md) describes the public surface. Use [Studio](https://andrewallen.github.io/meridian/#start) to try a task and copy a runnable example. The live reference can move ahead. Download the matching `Meridian-Studio.html` for an exact offline reference.
 
 **Already using Meridian?** Follow the [migration guide for existing installations](MIGRATION.md) in a separate candidate. The generator below is for an empty project.
 
 ## Start a page
 
-Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.3.0.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.0/Meridian-Source-4.3.0.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.0/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
+Use Node.js 22.13 or later in the 22 series, or Node.js 24 or newer, with npm. Download [Meridian-Source-4.3.1.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.1/Meridian-Source-4.3.1.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.1/SHA256SUMS) from the trusted release into a new project directory. Use the named asset. The automatic GitHub source archives contain the development repository and have a different layout. Keep the release URL and trusted checksum with your adoption record.
 
 In that directory, run the following on macOS or Linux. The checksum must report **OK** before extraction. On systems without `shasum`, use `sha256sum -c -` instead.
 
 ```sh
-grep -F '  Meridian-Source-4.3.0.tar.gz' SHA256SUMS | shasum -a 256 -c - &&
+grep -F '  Meridian-Source-4.3.1.tar.gz' SHA256SUMS | shasum -a 256 -c - &&
 mkdir meridian &&
-tar -xzf Meridian-Source-4.3.0.tar.gz -C meridian &&
+tar -xzf Meridian-Source-4.3.1.tar.gz -C meridian &&
 node meridian/tools/start.mjs &&
 npm install &&
 npm run build
 ```
 
-On Windows, run `Get-FileHash .\Meridian-Source-4.3.0.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
+On Windows, run `Get-FileHash .\Meridian-Source-4.3.1.tar.gz -Algorithm SHA256` in PowerShell and compare it with the corresponding line in `SHA256SUMS`. After it matches, run the commands from `mkdir meridian` onwards one at a time, stopping on any error.
 
 Open `dist/index.html` offline or use `npm run dev` during development. Installation needs npm packages or an approved cache. Keep `.npmrc`, the reviewed `meridian/` directory, the generated project files and `package-lock.json`. Run `npm ci` from the project root on later clean installs. The private local package uses `file:./meridian`. There is no separate npm registry release of Meridian.
 

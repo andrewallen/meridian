@@ -1,5 +1,10 @@
 # Meridian changes
 
+## 4.3.1 · 24 December 2026
+
+- Use a continuous fill for selected shortcuts. Preserve the keyboard focus outline and current-location semantics.
+- Separate saved destinations from the tree with spacing and a rule. Keep Edit pins available from the first editable shortcut. The second adds drag, keyboard and move controls.
+
 ## 4.3.0 · 23 December 2026
 
 - Keep pinned shortcuts and the collapsed rail star above the scrolling tree. Add ordered pins, mouse and keyboard grips, a touch editor, Undo and exact shortcut cues. Preserve fixed-order callers and existing storage keys. Reset draft order on disclosure and authority changes.
