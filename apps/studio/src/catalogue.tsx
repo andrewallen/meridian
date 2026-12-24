@@ -1772,7 +1772,7 @@ const guides: Record<string, Guide> = {
   "Sidebar and toolbar": ["SidebarSample", "schedule",
     "How does a reader find the next task? Use one destination definition across routes.",
     "A labelled sidebar takes sections, an active identifier and a navigation callback.",
-    "The Sites star manages a saved view and a record. A dot marks pinned children. Keep current on Sites and set currentShortcut to the exact target. Supply onReorderPins for grips, Edit and Undo. The host validates and stores the ordered IDs.",
+    "The Sites star manages a saved view and a record. A dot marks pinned children. Keep current on Sites and set currentShortcut to the exact target. Supply onReorderPins for direct drag and keyboard reordering. The host validates and stores the ordered IDs.",
     "Move Bay above Coast. On a phone choose Edit, move a pin and choose Done. This sample keeps order for this visit. Northbank remembers it across reloads."],
   Tabs: ["TabsSample", "statement",
     "Which related panel should be visible? Use a segment for an option within one view.",

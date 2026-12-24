@@ -1270,8 +1270,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   font: 400 var(--m-meta-size)/1.4 var(--font-sans);
   color: var(--muted);
 }
-.frame .m-navigation-surface .m-shortcuts .nav-section { margin-top: 0; }
-.m-rail-flyout .m-shortcuts:first-child .nav-section { display: none; }
 .frame .m-navigation-surface button.m-pin-control { color: #c3d3fb; }
 /* Keep the shortcuts separate from the independently scrolling tree. The
    directory's available height also reflects keyboard, text and chrome size. */
@@ -1361,7 +1359,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .frame .m-navigation-surface .m-pin-row .nav-btn { padding-inline: 6px; }
 .m-nav-dock .m-pin-row small { font-size: var(--m-compact-size); }
 .frame .m-navigation-surface .m-pin-row button.icon,
-.frame .m-navigation-surface .m-pin-head button.m-pin-edit { width: 28px; padding: 0; }
 .frame .m-navigation-surface button.m-pin-grip, .frame button.m-pin-grip {
   cursor: grab;
   padding: 0;
@@ -1373,13 +1370,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .frame .m-navigation-surface .m-pin-row button.m-pin-grip { width: 24px; }
 .frame .m-navigation-surface .m-pin-row:is(:hover, :focus-within) button.m-pin-grip { color: var(--ink); }
 .frame button.m-pin-grip[aria-pressed=true] { cursor: grabbing; }
-.m-pin-name {
-  flex: 1;
-  padding: 6px;
-  font-size: var(--m-label-size);
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
 .m-pin-error { color: var(--ink); font-size: var(--m-meta-size); }
 .frame .m-navigation-surface .m-pin-row [aria-current=location] small { color: #dae4ff; }
 .frame .sidebar .m-pin-row .nav-btn {
@@ -1390,7 +1380,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .frame .sidebar .m-pin-row .nav-label > span { white-space: normal; }
 .frame .sidebar .m-pin-head { gap: 4px; }
 .frame .sidebar .m-pin-row [aria-current=location] { background: var(--accent-soft); }
-.frame .sidebar .m-pin-name { color: var(--ink); }
 .frame .sidebar .m-pin-row[data-insert]::after { background: var(--accent); }
 .frame .m-pin-control[data-associated] { position: relative; }
 .frame .m-pin-control[data-associated]::after {
@@ -1419,11 +1408,10 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
     min-height: 44px;
   }
   .frame .sidebar .m-pin-board button.icon { min-width: 44px; min-height: 44px; }
-  .frame .m-pin-board:not([data-editing]):not([data-direct-order]) button.m-pin-grip { display: none; }
 }
 @container navigation (height < 323px) or (height < 20rem) or ((width < 12rem) and (height < 30rem)) {
   /* A compact row for landscape and larger text. All pins opens the entire
-     named list in place of the tree, including edit and undo controls. */
+     named list in place of the tree. */
   .frame .m-nav-directory > .m-pin-board:not([data-full]) {
     display: flex;
     align-items: center;
@@ -1431,7 +1419,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
     padding-block: 3px;
   }
   .frame .m-pin-board:not([data-full]) .m-pin-head { display: contents; }
-  .frame .m-pin-board:not([data-full]) :is(.m-pin-head > :not(.m-pin-all), .m-pin-grip, .m-pin-control, .nav-label small),
+  .frame .m-pin-board:not([data-full]) :is(.m-pin-grip, .m-pin-control, .nav-label small),
   .frame .m-nav-directory > .m-pin-board:not([data-full]) [data-pin] small {
     display: none;
   }

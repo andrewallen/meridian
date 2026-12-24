@@ -15,7 +15,6 @@ import {
   ChevronDown,
   ChevronRight,
   Globe,
-  History,
   Settings,
   ArrowLeft,
   Info,
@@ -204,8 +203,8 @@ type NavigationProps<Id extends string> = {
   contents?: Contents | "auto";
   sidebar: Pick<
     WorkspaceSidebarProps<Id>,
-    "label" | "sections" | "current" | "onNavigate" | "pinned" | "onPin" | "shortcuts" | "resume" |
-    "onReorderPins" | "directPinOrder" | "sectionHeading" | "currentShortcut" | "pinScope"
+    "label" | "sections" | "current" | "onNavigate" | "pinned" | "onPin" | "shortcuts" |
+    "onReorderPins" | "sectionHeading" | "currentShortcut" | "pinScope"
   >;
   preferenceKey: string;
   commands?: readonly CmdEntry[];
@@ -657,7 +656,6 @@ export function WorkspaceNavigation<Id extends string>({
   const identity = <div className="m-nav-identity">{mark}<strong>{name}</strong></div>;
   const shortcuts = destinations && <div className="m-nav-pin">{destinations}</div>;
   const hasPins = !!pinnedLinks(sidebar).length;
-  const hasResume = !!sidebar.resume?.length;
   const changeArea = (id: string) => areas?.onChange(id);
   const index = contents?.length ? <PageContents contents={contents} onClose={close} /> : indexContent;
   // Only the tree owns automatic current-row scrolling. Pinned destinations
@@ -669,8 +667,8 @@ export function WorkspaceNavigation<Id extends string>({
   const rightLabel = expanded ? "Collapse right sidebar" : "Expand right sidebar";
   const railTools = <>
     {areas && <AreaSwitcher areas={areas} change={changeArea} rail />}
-    {(shortcuts || hasPins || hasResume) && (
-      <RailGroup title={hasPins || shortcuts ? "Pinned" : "Resume"} icon={hasPins || shortcuts ? <Star /> : <History />}>
+    {(shortcuts || hasPins) && (
+      <RailGroup title="Pinned" icon={<Star />}>
         {shortcuts}
         <WorkspaceShortcuts {...sidebar} onNavigate={navigate} />
       </RailGroup>
@@ -684,7 +682,7 @@ export function WorkspaceNavigation<Id extends string>({
         if (section.title) return (
           <RailGroup key={section.title} title={section.title}
             icon={section.icon ?? first.icon} active={current?.section === section}>
-            <WorkspaceSidebar {...sidebar} resume={undefined} onNavigate={navigate}
+            <WorkspaceSidebar {...sidebar} onNavigate={navigate}
               showShortcuts={false} sections={[{ items: section.items }]} />
             {current?.section === section && record}
           </RailGroup>

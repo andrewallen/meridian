@@ -1,5 +1,5 @@
 import {useCallback,useLayoutEffect,useRef,useState} from "react";
-import {address,fromHash,owner,record} from "./routes";
+import {address,fromHash,isGroup,owner,record} from "./routes";
 
 export const visibleMain=()=>Array.from(document.querySelectorAll("main")).find(el=>el.clientHeight>0);
 type Visit={id:string;anchor?:string;key:string;previous?:string;top:number;focus?:WeakRef<HTMLElement>};
@@ -7,13 +7,14 @@ type Guard=(resume:()=>void)=>void;
 function create(id:string,anchor?:string):Visit {
   return {id,anchor,key:crypto.randomUUID(),top:0};
 }
+const initialAreas={catalogue:"Controls",northbank:"today"};
 export function useVisits(masked:boolean){
   const [visit,set]=useState(()=>{const {id,anchor}=fromHash();return create(id,anchor)});
   const current=useRef(visit);
   const first=useRef(true);
   const trail=useRef(new Map<string,Visit>());
   const positions=useRef(new Map<string,number>());
-  const [recent,remember]=useState<string[]>([]);
+  const [areaPages,setAreaPages]=useState(initialAreas);
   const guardRef=useRef<Guard|null>(null);
   const guard=useCallback((fn:Guard|null)=>{guardRef.current=fn},[]);
   const depart=useCallback((resume:()=>void)=>{
@@ -25,7 +26,7 @@ export function useVisits(masked:boolean){
     if(mode==="reset"){
       trail.current.clear();
       positions.current.clear();
-      remember([]);
+      setAreaPages(initialAreas);
       guardRef.current=null;
     } else {
       const main=visibleMain();
@@ -41,7 +42,8 @@ export function useVisits(masked:boolean){
         to.previous=old.key;
         to.top=positions.current.get(to.id)??0;
       }
-      if(old.id!==to.id)remember(ids=>[old.id,...ids.filter(id=>id!==old.id&&id!==to.id)].slice(0,10));
+      if (isGroup(old.id) && !isGroup(to.id)) setAreaPages(pages=>({...pages,catalogue:old.id}));
+      if (owner(old.id) && !owner(to.id)) setAreaPages(pages=>({...pages,northbank:old.id}));
     }
     if(mode==="push")history.pushState({visit:to.key},"",address(to.id));
     else history.replaceState({visit:to.key},"",address(to.id));
@@ -116,5 +118,5 @@ export function useVisits(masked:boolean){
     });
     return ()=>cancelAnimationFrame(frame);
   },[visit]);
-  return {id:visit.id,recent,go,backId,back,reset,guard};
+  return {id:visit.id,areaPages,go,backId,back,reset,guard};
 }

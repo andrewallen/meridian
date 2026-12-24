@@ -36,7 +36,7 @@ export async function notebookDock(page) {
   assert.equal(await dock.count(), 0);
 }
 
-async function editDesktop(page, pins) {
+async function reorderDesktop(page, pins) {
   const main = page.getByRole("main");
   const pin = label => pins.getByRole("button", { name: new RegExp("^" + label) });
   const moveUp = async label => {
@@ -48,9 +48,8 @@ async function editDesktop(page, pins) {
   };
   await moveUp("Brook site");
   assert.deepEqual(await saved(page), ["overview", "sample", "saved"]);
-  await button(page, "Undo pin order").click();
-  assert.deepEqual(await saved(page), defaults);
-  await moveUp("Brook site");
+  assert.equal(await button(page, "Undo pin order").count(), 0);
+  assert.equal(await button(page, "Edit pins").count(), 0);
   await page.reload();
   await concealed(page);
   await button(page, "Show figures").click();
@@ -129,14 +128,17 @@ async function editDesktop(page, pins) {
   assert.deepEqual(await saved(page), ["overview"]);
 }
 
-async function editTouch(page, pins) {
+async function reorderTouch(page, pins) {
   await button(page, "Open navigation").tap();
-  for (const action of ["Cancel", "Done"]) {
-    await button(page, "Edit pins").tap();
-    await button(page, "Move Brook site up").tap();
-    await button(page, action).tap();
-    if (action === "Cancel") assert.equal(await saved(page), null);
+  assert.equal(await button(page, "Edit pins").count(), 0);
+  const grip = button(pins, "Reorder Brook site");
+  for (const key of ["Escape", "Space"]) {
+    await grip.press("Space");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press(key);
+    if (key === "Escape") assert.equal(await saved(page), null);
   }
+  assert.equal(await button(page, "Undo pin order").count(), 0);
   assert.deepEqual(await saved(page), ["overview", "sample", "saved"]);
   await page.reload();
   await button(page, "Show figures").tap();
@@ -169,8 +171,8 @@ export async function notebookPins(browser, url) {
       await concealed(page);
       await button(page, "Show figures").click();
       const pins = page.getByRole("group", { name: "Pinned", exact: true });
-      if (touch) await editTouch(page, pins);
-      else await editDesktop(page, pins);
+      if (touch) await reorderTouch(page, pins);
+      else await reorderDesktop(page, pins);
       assert.deepEqual(errors, []);
       console.log("Notebook shortcuts, reorder, disclosure and return passed", width, colorScheme);
     } finally {

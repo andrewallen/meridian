@@ -100,14 +100,17 @@ async function drag(page,handle,dx,dy,cancel = false) {
   await page.mouse.up();
   await settle(page);
 }
+async function directPins(page) {
+  assert.equal(await page.locator('[aria-label="Resume"], .m-pin-edit, [aria-label="Undo pin order"]').count(),0);
+  assert.equal(await group(page).getByRole("button",{name:/^(Edit pins|Done|Cancel|Undo|Move .+ (up|down))$/}).count(),0);
+}
 async function pins() {
   const page = await sample(1280,600,false);
   await page.goto(studio+"#northbank/cash");
   const board = group(page);
   await board.waitFor();
   assert.deepEqual(await names(page),initial);
-  assert.equal(await button(board,"Edit pins").innerText(),"");
-  assert.equal(await button(board,"Edit pins").locator("svg").count(),1);
+  await directPins(page);
   assert.equal(await board.locator(".nav-section").count(),0);
   assert.equal(await page.locator(".m-section-heading .nav-section").count(),0);
   const tree = page.locator(".m-nav-directory .m-nav-scroll");
@@ -135,7 +138,10 @@ async function pins() {
   await drag(page,grip,0,offset);
   assert.deepEqual(await names(page),moved);
   assert.equal(await page.getByRole("heading",{level:1}).innerText(),"Cash forecast");
-  await button(board,"Undo pin order").click();
+  await directPins(page);
+  await grip.press("Space");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Space");
   assert.deepEqual(await names(page),initial);
   await grip.press("Space");
   await page.keyboard.press("Home");
@@ -145,8 +151,8 @@ async function pins() {
   await grip.waitFor();
   assert.deepEqual(await names(page),moved);
   await button(page,"Dark mode").click();
-  await button(board,"Edit pins").click();
-  await button(board,"Move Kit L17 down").click();
+  await grip.press("Space");
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Shift+m");
   assert.doesNotMatch(await board.innerHTML(),/Kit L17|Tonight’s screenings/);
   assert.equal(await button(board,"Undo pin order").count(),0);
@@ -156,6 +162,7 @@ async function pins() {
   await page.getByRole("heading",{name:"Tonight’s screenings",level:1}).waitFor();
   assert.deepEqual((await board.locator("[aria-current=location]").allInnerTexts()).map(text=>text.trim()),["Tonight’s screenings\nProgramme › Schedule"]);
   assert.equal((await tree.locator('[aria-current="page"]').innerText()).trim(),"Schedule");
+  await directPins(page);
   await button(page,"Collapse sidebar").click();
   const star = button(page,"Pinned");
   const pos = await star.boundingBox();
@@ -163,8 +170,9 @@ async function pins() {
   assert.deepEqual(await star.boundingBox(),pos);
   await star.click();
   assert.deepEqual(await names(page),moved);
-  await button(board,"Edit pins").click();
-  await button(board,"Move Kit L17 down").click();
+  await directPins(page);
+  await grip.press("Space");
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
   assert.deepEqual(await names(page),moved);
   await page.keyboard.press("Escape");
@@ -206,15 +214,16 @@ async function touchPins() {
     }
   }
   await button(board,"All pins").tap();
-  await button(board,"Edit pins").tap();
-  await button(board,"Move Kit L17 up").tap();
-  await button(board,"Cancel").tap();
+  await directPins(p);
+  await button(board,"Reorder Kit L17").press("Space");
+  await p.keyboard.press("ArrowUp");
+  await p.keyboard.press("Escape");
+  await button(board,"Back").tap();
   await button(board,"All pins").waitFor();
   assert.equal(await saved(p),null);
   await p.setViewportSize({width:390,height:664});
   await settle(p);
-  await button(board,"Edit pins").tap();
-  await settle(p);
+  await directPins(p);
   if (!safariEngine) {
     const session=await p.context().newCDPSession(p);
     const grip = await button(board,"Reorder Kit L17").boundingBox();
@@ -229,24 +238,18 @@ async function touchPins() {
     await board.locator('[data-insert="before"]').waitFor();
     await contact("touchEnd");
     await session.detach();
-    // Chromium Aura can suppress a tap immediately after a fast swipe.
-    // Model lifting the finger and reaching across to Done as a distinct
-    // gesture outside its 400 ms interval. There is no delay in Meridian.
-    await p.waitForTimeout(450);
   } else {
-    await button(board,"Move Kit L17 up").tap();
-    await button(board,"Move Kit L17 up").tap();
+    const handle = button(board,"Reorder Kit L17");
+    const bounds = await handle.boundingBox();
+    assert.ok(bounds.width>=44 && bounds.height>=44);
+    await handle.press("Space");
+    await p.keyboard.press("Home");
+    await p.keyboard.press("Enter");
   }
-  // Check the live draft before committing it. Touch dispatch may finish
-  // before the click handler has exchanged the editor for the saved list.
-  await board.getByRole("button",{name:"Move Kit L17 up",exact:true,disabled:true}).waitFor();
-  assert.equal(await saved(p),null);
+  await board.locator(".m-pin-row:first-child .m-pin-grip:focus").waitFor();
+  await directPins(p);
   await settle(p);
   assert.equal(await p.evaluate(()=>document.activeElement.getAttribute("aria-label")),"Reorder Kit L17");
-  const done = button(board,"Done");
-  const box=await done.boundingBox();
-  assert.ok(box.width>=44 && box.height>=44);
-  await done.tap();
   await board.locator("[data-pin]").first().waitFor();
   assert.deepEqual(await names(p),moved);
   assert.deepEqual(await saved(p),["kit","cash","tonight"]);
@@ -261,19 +264,16 @@ async function touchPins() {
   await button(board,"Back").waitFor();
   assert.equal(await board.locator("[data-pin]").count(),12);
   await board.locator("[data-pin]:focus").waitFor();
-  await button(board,"Edit pins").tap();
-  // The editor transfers focus on the first frame. Wait for that handoff
-  // before moving the keyboard to the opposite end of a scrolling list.
-  await board.locator(".m-pin-row:first-child .m-pin-grip:focus").waitFor();
+  await directPins(p);
   const last=button(board,"Reorder Dependencies");
   await last.press("Space");
   await board.locator(".m-pin-row:last-child[data-lifted] .m-pin-grip:focus").waitFor();
   await p.keyboard.press("Home");
   await board.locator('.m-pin-row:first-child[data-insert="before"]').waitFor();
   await p.keyboard.press("Space");
-  await board.getByRole("button",{name:"Move Dependencies up",exact:true,disabled:true}).waitFor();
+  await directPins(p);
   await board.locator(".m-pin-row:first-child .m-pin-grip:focus").waitFor();
-  await button(board,"Done").tap();
+  await button(board,"Back").tap();
   await board.locator("[data-pin]").first().waitFor();
   assert.deepEqual(await saved(p),["dependencies",...many.slice(0,-1)]);
   await p.evaluate(()=>document.documentElement.style.fontSize="200%");
@@ -301,9 +301,8 @@ async function longList() {
     await board.waitFor();
   }
   await load(many);
-  for(const edit of [false,true]) {
-    if(edit) await button(board,"Edit pins").click();
-    else await button(board,"All pins").click();
+  for(const cancel of [true,false]) {
+    await button(board,"All pins").click();
     const list = board.locator(".m-pin-list");
     const grip = await button(board,"Reorder Cash forecast").boundingBox();
     const box = await list.boundingBox();
@@ -318,16 +317,14 @@ async function longList() {
     assert.ok(await list.evaluate((el,limit)=>el.scrollTop<=limit+1 &&
       Math.abs(el.lastElementChild.getBoundingClientRect().bottom-el.getBoundingClientRect().bottom)<=2,max));
     assert.equal(await board.locator("[data-insert=after]").count(),1);
+    if(cancel) await p.keyboard.press("Escape");
     await p.mouse.up();
     await settle(p);
-    if(edit) {
-      assert.deepEqual(await saved(p),many);
-      await button(board,"Cancel").click();
-    } else {
-      assert.deepEqual(await saved(p),[...many.slice(1),"cash"]);
-      await button(board,"Undo pin order").click();
-    }
+    assert.deepEqual(await saved(p),cancel ? many : [...many.slice(1),"cash"]);
+    await directPins(p);
+    await button(board,"Back").click();
   }
+  await load(many);
   await button(board,"All pins").click();
   await board.getByRole("button",{name:/^Kit L17/}).click();
   await p.locator('.m-nav-directory .m-nav-scroll [aria-current="page"]').waitFor();
@@ -347,8 +344,8 @@ async function longList() {
   await p.keyboard.press("Escape");
   await button(p,"Expand sidebar").click();
   await load(["cash","schedule","today"]);
-  await button(board,"Edit pins").click();
-  await button(board,"Move Today up").click();
+  await button(board,"Reorder Today").press("Space");
+  await p.keyboard.press("ArrowUp");
   await p.keyboard.press("Shift+m");
   await button(p,"Show figures").waitFor();
   assert.equal(await button(board,"Done").count(),0);
@@ -356,7 +353,8 @@ async function longList() {
   await button(board,"Reorder Today").press("Space");
   await p.keyboard.press("ArrowUp");
   await p.keyboard.press("Space");
-  await button(board,"Undo pin order").waitFor();
+  assert.deepEqual(await saved(p),["cash","today","schedule"]);
+  await directPins(p);
   await button(p,"Settings").click();
   await button(p,"Simulate loss of festival access").click();
   assert.equal(await button(board,"Undo pin order").count(),0);

@@ -265,10 +265,10 @@ try {
   await reject.keyboard.press("Space");
   await group.getByText("Order not saved. Try again.",{exact:true}).waitFor();
   assert.deepEqual(await group.locator("[data-pin]").allInnerTexts(),before);
-  await button("Edit pins",group).click();
-  await button("Move Trends up",group).click();
-  await button("Done",group).click();
-  await button("Cancel",group).click();
+  assert.equal(await button("Edit pins",group).count(),0);
+  await grip.press("Space");
+  await reject.keyboard.press("ArrowUp");
+  await reject.keyboard.press("Escape");
   assert.deepEqual(await group.locator("[data-pin]").allInnerTexts(),before);
   assert.equal(await button("Undo pin order",group).count(),0);
   await reject.close();

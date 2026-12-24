@@ -2,11 +2,11 @@
 
 A React and TypeScript design system for applications where people need to find a record, understand a number and follow the evidence. One public stylesheet supplies light and dark themes, responsive navigation, typography, density, controls, charts and reading layouts.
 
-**[Try the working application](https://andrewallen.github.io/meridian/#northbank/schedule)** · **[Build your own app](PORTABLE.md#start-a-page)** · **[Download 4.3.5](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.5)** · **[Upgrade an existing application](MIGRATION.md)**
+**[Try the working application](https://andrewallen.github.io/meridian/#northbank/schedule)** · **[Build your own app](PORTABLE.md#start-a-page)** · **[Download 4.3.6](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.6)** · **[Upgrade an existing application](MIGRATION.md)**
 
 Start with [Today](https://andrewallen.github.io/meridian/#northbank/today) on a phone. Choose a deadline to see its evidence and action together. Open Help from a report section, compare the Lantern agreement or follow Kit L17 through its suppliers. The [4.3 composition guide](PORTABLE.md#compose-the-phone-view-first) maps these interactions to copyable public examples.
 
-To organise the workspace, drag the six dots beside a pin. On a phone choose **Edit**, use the arrows and tap **Done**. When space is tight, **All pins** opens the complete list. Open Help on a wide screen and drag its left edge. Double-click the edge or use **Resize inspector → Reset** to restore your preferred width. The [sidebar guide](PORTABLE.md#ordered-pins-and-inspection) explains what your own app needs to supply.
+To organise the workspace, drag the six dots beside a pin. On a phone drag the same handle. With a keyboard, use Space to pick up and drop, arrow keys to move and Escape to cancel. When space is tight, **All pins** opens the complete list. Open Help on a wide screen and drag its left edge. Double-click the edge or use **Resize inspector → Reset** to restore your preferred width. The [sidebar guide](PORTABLE.md#ordered-pins-and-inspection) explains what your own app needs to supply.
 
 The [review checklist](REVIEW.md#43-release-checks) separates automated WebKit coverage from physical iPhone, VoiceOver and gesture verification.
 
@@ -23,14 +23,14 @@ The [review checklist](REVIEW.md#43-release-checks) separates automated WebKit c
 
 ## Create an independent application
 
-Use Node.js 22.13+ in the 22 series or 24+, and npm. Download [Meridian-Source-4.3.5.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.5/Meridian-Source-4.3.5.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.5/SHA256SUMS) from the [release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.5) into an empty project directory. Use the named portable archive. GitHub’s automatic archives are development checkouts.
+Use Node.js 22.13+ in the 22 series or 24+, and npm. Download [Meridian-Source-4.3.6.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.6/Meridian-Source-4.3.6.tar.gz) and [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.6/SHA256SUMS) from the [release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.6) into an empty project directory. Use the named portable archive. GitHub’s automatic archives are development checkouts.
 
 Run these commands in that directory on macOS or Linux. The first command checks the archive against the trusted release entry. [Windows instructions and troubleshooting](PORTABLE.md#start-a-page) are in the portable guide.
 
 ```sh
-grep -F '  Meridian-Source-4.3.5.tar.gz' SHA256SUMS | shasum -a 256 -c - &&
+grep -F '  Meridian-Source-4.3.6.tar.gz' SHA256SUMS | shasum -a 256 -c - &&
 mkdir meridian &&
-tar -xzf Meridian-Source-4.3.5.tar.gz -C meridian &&
+tar -xzf Meridian-Source-4.3.6.tar.gz -C meridian &&
 node meridian/tools/start.mjs &&
 npm install &&
 npm run build
@@ -54,13 +54,13 @@ Keep the public package and `@meridian/design-system/meridian.css` as the only p
 
 | Asset | Purpose |
 | --- | --- |
-| [Meridian-Studio.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.5/Meridian-Studio.html) | Standalone reference with no remote runtime dependencies |
-| [Meridian-Source-4.3.5.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.5/Meridian-Source-4.3.5.tar.gz) | Local npm package, shared stylesheet, starter, checker and guides |
+| [Meridian-Studio.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.6/Meridian-Studio.html) | Standalone reference with no remote runtime dependencies |
+| [Meridian-Source-4.3.6.tar.gz](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.6/Meridian-Source-4.3.6.tar.gz) | Local npm package, shared stylesheet, starter, checker and guides |
 | [PORTABLE.md](PORTABLE.md) | Installation, usage, selection and troubleshooting |
-| [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.5/SHA256SUMS) | SHA-256 entries for the three files above |
-| [Notebook.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.5/Notebook.html) | The independent starter running offline |
-| [Notebook-source.zip](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.5/Notebook-source.zip) | A separate, ready-to-build example with a pinned Meridian package and lockfile. Run `npm ci` and `npm run build` inside `Notebook` |
-| [Notebook-SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.5/Notebook-SHA256SUMS) | SHA-256 entries for the two Notebook downloads |
+| [SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.6/SHA256SUMS) | SHA-256 entries for the three files above |
+| [Notebook.html](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.6/Notebook.html) | The independent starter running offline |
+| [Notebook-source.zip](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.6/Notebook-source.zip) | A separate, ready-to-build example with a pinned Meridian package and lockfile. Run `npm ci` and `npm run build` inside `Notebook` |
+| [Notebook-SHA256SUMS](https://github.com/andrewallen/meridian/releases/download/meridian-v4.3.6/Notebook-SHA256SUMS) | SHA-256 entries for the two Notebook downloads |
 
 See the [design contract](DESIGN.md), [API inventory](COVERAGE.md), [acceptance scenarios](REVIEW.md), [migration guide](MIGRATION.md), [foundation decisions](EVALUATION.md) and [change history](CHANGELOG.md). Existing projects adopt each release separately. Meridian uses the [MIT licence](LICENSE) and retains [shadcn/ui attribution](packages/design-system/LICENSE.shadcn).
 
@@ -83,4 +83,4 @@ Use a Git checkout containing the 4.0.0 commit for the unchanged-host regression
 
 The suite runs `npm run snapshot` and checks the portable archive, independent builds and browser interactions. Review generated output under `dist/` separately from source changes. Use `npm run versions` after committing version changes. Keep reusable presentation in `packages/design-system/src`, fictional demonstrations in `apps/studio/src` and adopting applications outside the repository.
 
-Verify downloads against the published `SHA256SUMS` before extraction. The 4.3.5 release files were built with Node.js 26.15.0 and npm 11.21.3 on macOS arm64. Other Node.js versions can compress the same tar archive differently. When comparing two local builds, compare the decompressed tar files and the included `manifest.json`. Keep the original release checksum for adoption.
+Verify downloads against the published `SHA256SUMS` before extraction. The 4.3.6 release files were built with Node.js 26.15.0 and npm 11.21.3 on macOS arm64. Other Node.js versions can compress the same tar archive differently. When comparing two local builds, compare the decompressed tar files and the included `manifest.json`. Keep the original release checksum for adoption.

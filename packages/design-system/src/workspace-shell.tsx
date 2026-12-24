@@ -8,7 +8,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, History, LayoutGrid, PanelLeft, Search, Star } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Eye, EyeOff, LayoutGrid, PanelLeft, Search, Star } from "lucide-react";
 import { PinList, PinButton, type PinLink } from "./workspace-pins";
 import { Action } from "./primitives";
 import { useConcealed } from "./portal";
@@ -86,15 +86,11 @@ export type WorkspaceSidebarProps<Id extends string = string> = {
   currentShortcut?: Id;
   /** Accept the next order of the visible IDs. Return false to reject. Omit to keep a fixed order. */
   onReorderPins?: (ids: readonly Id[]) => boolean | void;
-  /** Change on a permission or account switch to discard a draft and undo, even for identical IDs. */
+  /** Change on a permission or account switch to cancel a pending move, even for identical IDs. */
   pinScope?: string | number;
-  /** Commit changes directly through the grips, with no editor or undo action. */
-  directPinOrder?: boolean;
   /** Set false to omit the global collapse action and keep individual disclosures. */
   sectionHeading?: boolean;
   onPin?: (id: Id, pinned: boolean) => void;
-  /** Session visits, deliberately distinct from pinned destinations. */
-  resume?: readonly { label: string; context?: string; onSelect: () => void }[];
   current: Id;
   onNavigate: (id: Id) => void;
   compact?: boolean;
@@ -123,8 +119,8 @@ export function sidebarRoutes<Id extends string>(
 }
 
 type Shortcuts<Id extends string> = Pick<WorkspaceSidebarProps<Id>,
-  "label" | "sections" | "current" | "currentShortcut" | "onReorderPins" | "directPinOrder" | "pinScope" | "pinned" |
-  "shortcuts" | "resume" | "onNavigate" | "onPin" | "compact">;
+  "label" | "sections" | "current" | "currentShortcut" | "onReorderPins" | "pinScope" | "pinned" |
+  "shortcuts" | "onNavigate" | "onPin" | "compact">;
 
 export function pinnedLinks<Id extends string>({ sections, pinned, shortcuts, label }: Shortcuts<Id>) {
   const routes = sidebarRoutes(sections);
@@ -138,26 +134,11 @@ export function pinnedLinks<Id extends string>({ sections, pinned, shortcuts, la
 }
 
 export function WorkspaceShortcuts<Id extends string>(props: Shortcuts<Id> & { fixed?: boolean; pageVisible?: boolean; onVisiblePin?: (id: Id | undefined) => void }) {
-  const { onNavigate, onPin, resume, compact, currentShortcut, current, onReorderPins, fixed } = props;
+  const { onNavigate, onPin, compact, currentShortcut, current, onReorderPins, fixed } = props;
   const links = pinnedLinks(props);
-  const scope = JSON.stringify([useConcealed(),props.pinScope,props.directPinOrder]);
-  return <>
-    {!!links.length && <PinList key={scope} pageVisible={props.pageVisible} onVisiblePin={props.onVisiblePin} links={links} current={currentShortcut ?? current}
-      onNavigate={onNavigate} onPin={onPin} onReorderPins={onReorderPins} directPinOrder={props.directPinOrder} compact={compact} fixed={fixed} />}
-    {!!resume?.length && !compact && (
-      <div role="group" aria-label="Resume" className="m-shortcuts">
-        <div className="nav-section">Resume</div>
-        {resume.map(({ label, context, onSelect }, index) => (
-          <Action key={index} className="nav-btn"
-            onClick={onSelect}>
-            <span className="nav-label"><History size={16} />
-              <span>{label}{context && <small> {context}</small>}</span>
-            </span>
-          </Action>
-        ))}
-      </div>
-    )}
-  </>;
+  const scope = JSON.stringify([useConcealed(),props.pinScope]);
+  return links.length ? <PinList key={scope} pageVisible={props.pageVisible} onVisiblePin={props.onVisiblePin} links={links} current={currentShortcut ?? current}
+      onNavigate={onNavigate} onPin={onPin} onReorderPins={onReorderPins} compact={compact} fixed={fixed} /> : null;
 }
 
 type SidebarOptions<Id extends string> = WorkspaceSidebarProps<Id> & { atRoot?: boolean; showShortcuts?: boolean };
@@ -180,11 +161,9 @@ export function SidebarDirectory<Id extends string>({
   pinned,
   onPin,
   onReorderPins,
-  directPinOrder,
   pinScope,
   currentShortcut,
   shortcuts,
-  resume,
   onNavigate,
   compact = false,
   search,
@@ -250,7 +229,7 @@ export function SidebarDirectory<Id extends string>({
     onNavigate(id);
   }
   const pinProps = { label, sections, current, currentShortcut, pinned, onPin, onReorderPins,
-    directPinOrder, pinScope, shortcuts, compact, pageVisible, onNavigate: visitPin };
+    pinScope, shortcuts, compact, pageVisible, onNavigate: visitPin };
   useLayoutEffect(() => {
     const el = nav.current?.closest<HTMLElement>(".m-nav-scroll") ?? nav.current;
     if (!el) return;
@@ -381,7 +360,7 @@ export function SidebarDirectory<Id extends string>({
         ))}
       {search &&
         railTip(search.label ?? search.title ?? "Search", <SearchTrigger {...search} />)}
-      {showShortcuts && !directory && <WorkspaceShortcuts {...pinProps} resume={resume} />}
+      {showShortcuts && !directory && <WorkspaceShortcuts {...pinProps} />}
       {sectionHeading && sections.some(section => section.collapsible) && (
         <div className="m-section-heading">
           <span className="sr-only">Sections</span>
@@ -510,10 +489,9 @@ export function SidebarDirectory<Id extends string>({
   return <div className="m-nav-directory">
     <WorkspaceShortcuts {...pinProps} fixed onVisiblePin={setVisiblePin} />
     <div className="m-nav-scroll" onClick={event => {
-      if ((event.target as Element).closest(".m-nav-pin button, .m-nav-index button, .m-shortcuts .nav-btn")) directory.close();
+      if ((event.target as Element).closest(".m-nav-pin button, .m-nav-index button")) directory.close();
     }}>
       {directory.before}
-      {!!resume?.length && <WorkspaceShortcuts {...pinProps} pinned={undefined} resume={resume} />}
       {tree}
       {directory.index}
     </div>

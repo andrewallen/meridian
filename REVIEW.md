@@ -1,6 +1,6 @@
 # Reviewing Meridian Studio 4.3
 
-Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.5). Check About before comparing results. Use fictional data only.
+Use [Studio](https://andrewallen.github.io/meridian/#start) or the verified standalone file from the [matching release](https://github.com/andrewallen/meridian/releases/tag/meridian-v4.3.6). Check About before comparing results. Use fictional data only.
 
 ## First working journey
 
@@ -58,8 +58,8 @@ Exercise the built standalone file and the independent consumer. Start in light 
 | --- | --- | --- |
 | 4.3-01 | Open Schedule and Equipment star menus from sidebar, rail and drawer | Legible normal text at 4.5 to 1 or better. Focus and essential control edges reach 3 to 1. Escape closes one layer. |
 | 4.3-02 | Scroll the directory with zero, one, three and twelve pins. Try long names and 200% type | At 390 × 664, three normal pins stay visible. Short heights keep a named shortcut and All pins. Reach the last branch and footer. |
-| 4.3-03 | Move Kit L17 to first with a grip, keyboard and Edit. Cancel, undo, save, reload and open | Same route and record. Drag from the handle only. Focus follows the move. Edge scrolling stops at the last row. |
-| 4.3-04 | Mask during a menu and edit. Withdraw access. Try stale IDs, rejected order, empty order and unavailable storage | No stale hints, announcements, counts, history or hidden targets. Rejection preserves the old order. Session changes remain usable. |
+| 4.3-03 | Move Kit L17 to first with touch, mouse and keyboard. Cancel a lift, drop, reload and open | Same route and record. Drag from the handle only. Focus follows the move. Edge scrolling stops at the last row. |
+| 4.3-04 | Mask with a menu open or a pin lifted. Withdraw access. Try stale IDs, rejected order, empty order and unavailable storage | No stale hints, announcements, counts, history or hidden targets. Rejection preserves the old order. Session changes remain usable. |
 | 4.3-05 | Open Tonight’s screenings, a record and Change 02. Inspect the path and use Back | One current page. A separate shortcut and selected task. Four evening shows from 18:00, eight in the day. Filters and focus return. |
 | 4.3-06 | At 1440px drag Help left 80px. Repeat with a record. Cancel, use keyboard and slider, narrow and restore | Adaptive 360 becomes 440. Reset and double-click restore the preference. A temporary clamp keeps the intended width. A sheet has no handle. |
 | 4.3-07 | Check open menus, filters, keyboard, safe areas and the last action at 320px and large text | Standalone touch controls reach 44px. Editable text starts at 16px. Focus and dismissal preserve context. |
@@ -71,7 +71,7 @@ Exercise the built standalone file and the independent consumer. Start in light 
 
 ### Physical Safari and VoiceOver
 
-Use the exact served candidate. Record the device, iOS and Safari versions, text size, theme, browser bars and orientation. Read and operate the last choice in both pin menus and change Settings colour. Move Kit L17 with VoiceOver buttons, then repeat with touch, ordinary scrolling and interrupted editing. Rotate twice. Follow Tonight’s screenings → After the Rain → Change 02 → agreement → H-17. Try swipe-back, Forward, named Back, an ancestor and direct entry. Open search with the software keyboard. Read cash evidence, the projector relationship and the final Help disclosure. Check focus after closing. Mask during a move and withdraw access during an inspection. Check the address, history, accessibility labels and returned state. Record every incomplete step.
+Use the exact served candidate. Record the device, iOS and Safari versions, text size, theme, browser bars and orientation. Read and operate the last choice in both pin menus and change Settings colour. Check grip labels and positions with VoiceOver. Move Kit L17 by touch and keyboard. Test scrolling and interrupted drags. Rotate twice. Follow Tonight’s screenings → After the Rain → Change 02 → agreement → H-17. Try swipe-back, Forward, named Back, an ancestor and direct entry. Open search with the software keyboard. Read cash evidence, the projector relationship and the final Help disclosure. Check focus after closing. Mask during a move and withdraw access during an inspection. Check the address, history, accessibility labels and returned state. Record every incomplete step.
 
 ## 4.2 regression checks
 

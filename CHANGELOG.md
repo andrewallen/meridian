@@ -1,5 +1,10 @@
 # Meridian changes
 
+## 4.3.6 · 24 December 2026
+
+- Remove Resume from the sidebar, drawer and compact rail. Keep Back and area switching independent of pins.
+- Remove the pin editor and Undo. Reorder with the grip by touch, mouse or keyboard. A drop saves immediately and Escape cancels a pending move.
+
 ## 4.3.5 · 24 December 2026
 
 - Give a page one visible selection across the directory and its pins. Preserve the expansion of a group when using a pin.

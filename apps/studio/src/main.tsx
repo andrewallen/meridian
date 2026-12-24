@@ -132,7 +132,7 @@ function Studio(){
   const [denied,deny]=useState(false);
   const withheld=masked||denied;
   const [generation,restart]=useState(0);
-  const {id,go,back,backId,recent,reset,guard}=useVisits(withheld);
+  const {id,go,back,backId,areaPages,reset,guard}=useVisits(withheld);
   const current=owner(id);
   const home=current?.id;
   const detail=record(id);
@@ -141,8 +141,7 @@ function Studio(){
   const [part,selectPart]=useState<string>();
   const catalogueParts=componentIndex.filter(item=>item.group===active);
   const lastTopic=catalogueParts.some(c=>c.label===part)?part:catalogueParts[0]?.label;
-  const restore=(area:string)=>area==="catalogue"?(recent.find(isGroup)??"Controls"):
-    (recent.find(r=>owner(r))??"today");
+  const restore=(area:string)=>area==="catalogue"?areaPages.catalogue:areaPages.northbank;
   const permitted=(key:string)=>destinations.has(key)&&(!withheld||!record(key));
   const visiblePins=pins.filter(permitted);
   function savePins(next:string[]){
@@ -185,9 +184,6 @@ function Studio(){
   const sidebar=current?{
     label:application,current:current.id,sections,onNavigate:navigate,
     pinned:visiblePins,onPin:pin,onReorderPins:reorder,pinScope:denied?"revoked":generation,shortcuts,currentShortcut:!withheld?detail?.id:undefined,
-    resume:withheld?[]:recent.filter(key=>owner(key)&&key!==id).slice(0,2).map(key=>({
-      label:title(key),context:owner(key)?.group,onSelect:()=>navigate(key)
-    })),
   }:{
     label:"Catalogue",current:active,sections:[{items:names.map(label=>{
       const Icon=categories[label];return {id:label,label,icon:<Icon/>};

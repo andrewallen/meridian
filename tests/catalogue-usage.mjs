@@ -71,10 +71,10 @@ async function checkStudio(browser, width) {
       }
       if (label === "Sidebar and toolbar") {
         const pins = usage.getByRole("group", { name: "Pinned", exact: true });
-        await button(pins, "Edit pins").click();
-        await button(pins, "Move Bay up").click();
-        await button(pins, "Move Bay up").click();
-        await button(pins, "Done").click();
+        assert.equal(await button(pins, "Edit pins").count(), 0);
+        await button(pins, "Reorder Bay").press("Space");
+        await page.keyboard.press("Home");
+        await page.keyboard.press("Space");
         const first = pins.locator("[data-pin]").first();
         assert.match(await first.innerText(), /^Bay/);
         await first.click();

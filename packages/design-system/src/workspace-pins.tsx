@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { ArrowDown, ArrowUp, GripVertical, Pencil, Star } from "lucide-react";
+import { GripVertical, Star } from "lucide-react";
 import { Action } from "./primitives";
 import { HelpTip } from "./surfaces";
 
@@ -16,7 +16,6 @@ type PinProps<Id extends string> = {
   pageVisible?: boolean;
   onVisiblePin?: (id: Id | undefined) => void;
   fixed?: boolean;
-  directPinOrder?: boolean;
   compact?: boolean;
   onNavigate: (id: Id) => void;
   onPin?: (id: Id, pinned: boolean) => void;
@@ -43,32 +42,27 @@ export function PinButton({ label, pinned, onClick }: {
   </HelpTip>;
 }
 
+const saveError = "Order not saved. Try again.";
 type Movement = { from: number; to: number; pointer?: number; offset: number };
-type History<Id> = { order: readonly Id[]; previous?: readonly Id[]; announcement?: string };
 
-// The host owns the authorised order. A draft is valid only for the exact
-// input on which editing began. Never replay a hidden link after a scope change.
+// Only the host owns the order. A lift applies to one authorised list.
 export function PinList<Id extends string>({
-  links, current, pageVisible, onVisiblePin, compact, fixed, directPinOrder, onNavigate, onPin, onReorderPins,
+  links, current, pageVisible, onVisiblePin, compact, fixed, onNavigate, onPin, onReorderPins,
 }: PinProps<Id>) {
   const ids = links.map(link => link.id);
   const stamp = JSON.stringify(ids);
   const canMove = !!onReorderPins && ids.length > 1 && !compact;
-  const canEdit = !directPinOrder && (canMove || (!!onPin && !!onReorderPins && ids.length === 1 && !compact));
-  const [history, setHistory] = useState<History<Id>>({ order: ids });
+  const [source, setSource] = useState(stamp);
   const [expanded, expand] = useState(false);
   const [truncated, showAll] = useState(false);
-  const [draft, setDraft] = useState<readonly Id[]>();
   const [moving, setMoving] = useState<Movement>();
   const [announcement, announce] = useState("");
   const board = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointer: number; from: number; y: number; scroll: number; host: HTMLElement; maxScroll: number; to: number; frame: number } | undefined>(undefined);
   const description = useId();
-  const editing = !!draft;
-  const all = editing || expanded || !fixed;
-  const order = draft ?? ids;
-  const visible = (all ? order : order.slice(0,3)).map(id => links.find(link => link.id === id)!);
+  const all = expanded || !fixed;
+  const visible = all ? links : links.slice(0,3);
   const count = visible.length;
 
   // Container queries can reduce the board to a single pin. A hidden
@@ -117,17 +111,16 @@ export function PinList<Id extends string>({
   }
   function finish() {
     cancelMove();
-    setDraft(undefined);
     expand(false);
     announce("");
-    focusControl(".m-pin-edit, .m-pin-all");
+    focusControl(".m-pin-all");
   }
   const close = useRef<() => void>(() => {});
   close.current = () => {
     if (moving) { cancelMove(); announce("Move cancelled"); }
     else finish();
   };
-  const handlingEscape = !!moving || editing || expanded;
+  const handlingEscape = !!moving || expanded;
   useLayoutEffect(() => {
     if (!handlingEscape) return;
     function escape(event: KeyboardEvent) {
@@ -145,45 +138,30 @@ export function PinList<Id extends string>({
     };
   },[handlingEscape]);
 
-  // A parent changing the permitted set invalidates undo, draft, focus and
-  // live-region text in the same render (including before effects run).
-  if (JSON.stringify(history.order) !== stamp || (!canEdit && editing) || (!canMove && moving)) {
-    setHistory({order:ids});
-    setDraft(undefined);
+  // Discard stale positions and labels before rendering a changed list.
+  if (source !== stamp || (!canMove && moving)) {
+    setSource(stamp);
     setMoving(undefined);
     announce("");
     return null;
   }
 
-  function commit(next: readonly Id[], message: string, undo = false) {
-    if (JSON.stringify(next) === stamp) return true;
-    if (!onReorderPins || next.length !== ids.length || new Set(next).size !== ids.length ||
-        next.some(id => !ids.includes(id))) return false;
-    if (onReorderPins(next) === false) {
-      announce("");
-      setHistory({order:ids, announcement:"Order not saved. Try again."});
-      return false;
-    }
-    setHistory({order:next, previous:undo || directPinOrder ? undefined : ids, announcement:message});
-    return true;
-  }
   function move(from: number, to: number) {
     cancelMove();
-    if (from === to || to < 0 || to >= count) { announce(""); return; }
-    const next = [...order];
+    if (!onReorderPins || !canMove || from === to || to < 0 || to >= count) { announce(""); return; }
+    const next = [...ids];
     next.splice(to,0,...next.splice(from,1));
-    const message = visible[from].label + ", " + (to+1) + " of " + order.length;
-    if (editing) { setDraft(next); announce(message); }
-    else { announce(""); if (!commit(next,message)) to=from; }
-    focusControl(".m-pin-row:nth-child("+(to+1)+") .m-pin-grip");
+    const saved = onReorderPins(next) !== false;
+    if (saved) setSource(JSON.stringify(next));
+    announce(saved ? visible[from].label + ", " + (to+1) + " of " + ids.length : saveError);
+    focusControl(".m-pin-row:nth-child("+((saved ? to : from)+1)+") .m-pin-grip");
   }
   function start(event: PointerEvent<HTMLButtonElement>, from: number) {
     if (event.button !== 0 || !event.isPrimary || moving) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus({preventScroll:true});
     const el = list.current!;
-    // The collapsed rail shares a scroller with Resume. The drawer and
-    // expanded sidebar have their own scrolling list in All pins and Edit.
+    // The rail flyout scrolls around the list. All pins scrolls inside it.
     const host = el.closest<HTMLElement>(".m-rail-flyout .m-nav-scroll") ?? el;
     const limit = host.scrollHeight-host.clientHeight;
     const maxScroll = host === el ? limit : Math.min(limit,
@@ -222,32 +200,17 @@ export function PinList<Id extends string>({
     setMoving({from:track.from,to:track.to,pointer:track.pointer,offset});
   }
   return <div ref={board} className="m-shortcuts m-pin-board" role="group" aria-label="Pinned"
-    data-direct-order={directPinOrder || undefined} data-full={all || undefined} data-editing={editing || undefined} data-dragging={moving?.pointer !== undefined || undefined}>
+    data-full={all || undefined} data-dragging={moving?.pointer !== undefined || undefined}>
     <div className="m-pin-head">
       {fixed && !all && <Action className="m-pin-all" data-overflow={ids.length>3 || truncated || undefined}
           aria-label="All pins" onClick={()=>{ expand(true); focusControl("[data-pin]"); }}>
           <Star aria-hidden="true" />All pins ({ids.length})
         </Action>}
-      {editing && !canMove ? <Action onClick={finish}>Back</Action> : editing ? <>
-        <Action onClick={finish}>Cancel</Action>
-        <Action onClick={() => { if(commit(draft,"Pin order saved")) finish(); }}>Done</Action>
-      </> : <>
-        {history.previous && canMove &&
-          <Action aria-label="Undo pin order" onClick={()=>{
-            if (commit(history.previous!,"Pin order restored",true)) focusControl(".m-pin-edit, .m-pin-all");
-          }}>Undo</Action>}
-        {expanded && <Action onClick={finish}>Back</Action>}
-        {canEdit && <HelpTip label="Edit pins" side="right" delay={400}>
-          <Action className="m-pin-edit" emphasis="icon" aria-label="Edit pins" onClick={()=>{
-            setDraft(ids); focusControl(canMove ? ".m-pin-grip" : ".m-pin-control");
-          }}><Pencil aria-hidden="true" /></Action>
-        </HelpTip>}
-      </>}
+      {expanded && <Action onClick={finish}>Back</Action>}
     </div>
     {canMove && <span className="sr-only" id={description}>
       Press Space to pick up, arrows to move, Space to drop or Escape to cancel.
     </span>}
-    {editing && !canMove && <p>Use the star to unpin. Pin another item to change the order.</p>}
     <div ref={list} className="m-pin-list">
       {visible.map(({id,label,context,kind},index)=>{
         const lifted = moving?.from === index;
@@ -285,33 +248,24 @@ export function PinList<Id extends string>({
                   list.current?.children[to]?.scrollIntoView({block:"nearest"});
                 }
               }}><GripVertical /></Action>}
-            {editing && !canMove && onPin ? <>
-              <span className="m-pin-name">{label}<small>{context}</small></span>
-              <PinButton label={label} pinned onClick={()=>onPin(id,false)} />
-            </> : editing ? <>
-              <span className="m-pin-name">{label}<small>{context}</small></span>
-              <Action emphasis="icon" aria-label={"Move "+label+" up"} disabled={!index} onClick={()=>move(index,index-1)}><ArrowUp /></Action>
-              <Action emphasis="icon" aria-label={"Move "+label+" down"} disabled={index===count-1} onClick={()=>move(index,index+1)}><ArrowDown /></Action>
-            </> : <>
-              <Action className="nav-btn" data-pin aria-current={current !== id ? undefined :
-                kind !== "page" ? "location" : pageVisible && !(fixed && all) ? undefined : "page"}
-                aria-label={compact ? label : undefined}
-                aria-description={[kind==="view"?"Saved view":kind==="record"?"Record":kind==="page"?"Page":undefined,
-                  (!onPin || compact) && context].filter(Boolean).join(" · ") || undefined}
-                onClick={()=>{ expand(false); onNavigate(id); }}>
-                <span className="nav-label">
-                  {(!onPin || compact) && <span className="nav-ico" aria-hidden="true"><Star size={16} /></span>}
-                  <span>{label}{onPin && !compact && <small> {context}</small>}</span>
-                </span>
-              </Action>
-              {onPin && !compact && <PinButton label={label} pinned onClick={()=>onPin(id,false)} />}
-            </>}
+            <Action className="nav-btn" data-pin aria-current={current !== id ? undefined :
+              kind !== "page" ? "location" : pageVisible && !(fixed && all) ? undefined : "page"}
+              aria-label={compact ? label : undefined}
+              aria-description={[kind==="view"?"Saved view":kind==="record"?"Record":kind==="page"?"Page":undefined,
+                (!onPin || compact) && context].filter(Boolean).join(" · ") || undefined}
+              onClick={()=>{ expand(false); onNavigate(id); }}>
+              <span className="nav-label">
+                {(!onPin || compact) && <span className="nav-ico" aria-hidden="true"><Star size={16} /></span>}
+                <span>{label}{onPin && !compact && <small> {context}</small>}</span>
+              </span>
+            </Action>
+            {onPin && !compact && <PinButton label={label} pinned onClick={()=>onPin(id,false)} />}
           </div>
         </div>;
       })}
     </div>
-    <span role="status" className={history.announcement?.startsWith("Order not") ? "m-pin-error" : "sr-only"}>
-      {announcement || history.announcement}
+    <span role="status" className={announcement === saveError ? "m-pin-error" : "sr-only"}>
+      {announcement}
     </span>
   </div>;
 }
