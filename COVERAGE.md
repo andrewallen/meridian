@@ -124,7 +124,7 @@ The last column lists named top-level props without a direct JSX binding in eith
 | `WorkspaceNavigation` | Composed | — | — | about, areas, back, commands, contents, dark, destinations, help, indexContent, inspector, mark, name, onSearch, path, preferenceKey, privacy, showSettings, sidebar, sidebarShortcutB, toggleSettings, toggleTheme, utilityActions |
 | `WorkspacePage` | Composed | id, scope, title | actions, context, scope, summary, title, width | active, headingId, onScroll |
 | `WorkspaceSettings` | Standard | close, idle, onIdleChange, preview, settings | close, idle, onIdleChange, preview, settings | defaultIdle |
-| `WorkspaceSidebar` | Standard | current, currentShortcut, directoryToggle, identity, label, onNavigate, onPin, onReorderPins, pinned, sections, shortcuts | — | atRoot, compact, footer, pinScope, resume, search, sectionHeading, showShortcuts |
+| `WorkspaceSidebar` | Standard | current, currentShortcut, directoryToggle, identity, label, onNavigate, onPin, onReorderPins, pinned, sections, shortcuts | — | atRoot, compact, directPinOrder, footer, pinScope, resume, search, sectionHeading, showShortcuts |
 | `WorkspaceToolbar` | Standard | actions, breadcrumbs, compact, onToggle | — | back, extra, privacy, search, toggleRef |
 
 ## Declared choices

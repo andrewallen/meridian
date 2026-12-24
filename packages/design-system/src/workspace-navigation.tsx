@@ -204,7 +204,7 @@ type NavigationProps<Id extends string> = {
   sidebar: Pick<
     WorkspaceSidebarProps<Id>,
     "label" | "sections" | "current" | "onNavigate" | "pinned" | "onPin" | "shortcuts" | "resume" |
-    "onReorderPins" | "currentShortcut" | "pinScope"
+    "onReorderPins" | "directPinOrder" | "sectionHeading" | "currentShortcut" | "pinScope"
   >;
   preferenceKey: string;
   commands?: readonly CmdEntry[];
@@ -670,7 +670,7 @@ export function WorkspaceNavigation<Id extends string>({
         {shortcuts}
         {overlay === "sidebar" && record}
         {hasResume && <WorkspaceShortcuts {...sidebar} pinned={undefined} />}
-        <WorkspaceSidebar {...sidebar} showShortcuts={false} sectionHeading onNavigate={navigate} />
+        <WorkspaceSidebar {...sidebar} showShortcuts={false} sectionHeading={sidebar.sectionHeading ?? true} onNavigate={navigate} />
         {index}
       </div>
     </div>

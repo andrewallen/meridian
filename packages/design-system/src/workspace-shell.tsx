@@ -88,6 +88,10 @@ export type WorkspaceSidebarProps<Id extends string = string> = {
   onReorderPins?: (ids: readonly Id[]) => boolean | void;
   /** Change on a permission or account switch to discard a draft and undo, even for identical IDs. */
   pinScope?: string | number;
+  /** Commit changes directly through the grips, with no editor or undo action. */
+  directPinOrder?: boolean;
+  /** Set false to omit the global collapse action and keep individual disclosures. */
+  sectionHeading?: boolean;
   onPin?: (id: Id, pinned: boolean) => void;
   /** Session visits, deliberately distinct from pinned destinations. */
   resume?: readonly { label: string; context?: string; onSelect: () => void }[];
@@ -119,7 +123,7 @@ export function sidebarRoutes<Id extends string>(
 }
 
 type Shortcuts<Id extends string> = Pick<WorkspaceSidebarProps<Id>,
-  "label" | "sections" | "current" | "currentShortcut" | "onReorderPins" | "pinScope" | "pinned" |
+  "label" | "sections" | "current" | "currentShortcut" | "onReorderPins" | "directPinOrder" | "pinScope" | "pinned" |
   "shortcuts" | "resume" | "onNavigate" | "onPin" | "compact">;
 
 export function pinnedLinks<Id extends string>({ sections, pinned, shortcuts, label }: Shortcuts<Id>) {
@@ -136,10 +140,10 @@ export function pinnedLinks<Id extends string>({ sections, pinned, shortcuts, la
 export function WorkspaceShortcuts<Id extends string>(props: Shortcuts<Id> & { fixed?: boolean }) {
   const { onNavigate, onPin, resume, compact, currentShortcut, current, onReorderPins, fixed } = props;
   const links = pinnedLinks(props);
-  const scope = JSON.stringify([useConcealed(),props.pinScope]);
+  const scope = JSON.stringify([useConcealed(),props.pinScope,props.directPinOrder]);
   return <>
     {!!links.length && <PinList key={scope} links={links} current={currentShortcut ?? current}
-      onNavigate={onNavigate} onPin={onPin} onReorderPins={onReorderPins} compact={compact} fixed={fixed} />}
+      onNavigate={onNavigate} onPin={onPin} onReorderPins={onReorderPins} directPinOrder={props.directPinOrder} compact={compact} fixed={fixed} />}
     {!!resume?.length && !compact && (
       <div role="group" aria-label="Resume" className="m-shortcuts">
         <div className="nav-section">Resume</div>
@@ -167,6 +171,7 @@ export function WorkspaceSidebar<Id extends string>({
   pinned,
   onPin,
   onReorderPins,
+  directPinOrder,
   pinScope,
   currentShortcut,
   shortcuts,
@@ -176,7 +181,7 @@ export function WorkspaceSidebar<Id extends string>({
   search,
   directoryToggle,
   footer,
-}: WorkspaceSidebarProps<Id> & { sectionHeading?: boolean; atRoot?: boolean; showShortcuts?: boolean }) {
+}: WorkspaceSidebarProps<Id> & { atRoot?: boolean; showShortcuts?: boolean }) {
   const nav = useRef<HTMLElement>(null);
   const [disclosures, setDisclosures] = useState<Record<string, boolean>>({});
   const [active, setActive] = useState(current);
@@ -339,7 +344,7 @@ export function WorkspaceSidebar<Id extends string>({
         ))}
       {search &&
         railTip(search.label ?? search.title ?? "Search", <SearchTrigger {...search} />)}
-      {showShortcuts && <WorkspaceShortcuts {...{ label, sections, current, currentShortcut, onNavigate, pinned, onPin, onReorderPins, pinScope, shortcuts, resume, compact }} />}
+      {showShortcuts && <WorkspaceShortcuts {...{ label, sections, current, currentShortcut, onNavigate, pinned, onPin, onReorderPins, directPinOrder, pinScope, shortcuts, resume, compact }} />}
       {sectionHeading && sections.some(section => section.collapsible) && (
         <div className="m-section-heading">
           <span className="sr-only">Sections</span>

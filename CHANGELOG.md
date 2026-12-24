@@ -1,5 +1,10 @@
 # Meridian changes
 
+## 4.3.3 · 24 December 2026
+
+- Allow workspaces to omit the global collapse action while keeping each branch independent.
+- Add an optional direct pin order mode. Use the grips for pointer, touch and keyboard changes without an editor or undo action. Existing workspaces keep their current controls.
+
 ## 4.3.2 · 24 December 2026
 
 - Omit the workspace name when a pinned child already has a parent. Keep explicit section names for disambiguation.

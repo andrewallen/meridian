@@ -1429,7 +1429,7 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
     min-height: 44px;
   }
   .frame .sidebar .m-pin-board button.icon { min-width: 44px; min-height: 44px; }
-  .frame .m-pin-board:not([data-editing]) button.m-pin-grip { display: none; }
+  .frame .m-pin-board:not([data-editing]):not([data-direct-order]) button.m-pin-grip { display: none; }
 }
 @container navigation (height < 323px) or (height < 20rem) or ((width < 12rem) and (height < 30rem)) {
   /* A compact row for landscape and larger text. All pins opens the entire

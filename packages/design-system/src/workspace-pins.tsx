@@ -14,6 +14,7 @@ type PinProps<Id extends string> = {
   links: readonly PinLink<Id>[];
   current: Id;
   fixed?: boolean;
+  directPinOrder?: boolean;
   compact?: boolean;
   onNavigate: (id: Id) => void;
   onPin?: (id: Id, pinned: boolean) => void;
@@ -46,12 +47,12 @@ type History<Id> = { order: readonly Id[]; previous?: readonly Id[]; announcemen
 // The host owns the authorised order. A draft is valid only for the exact
 // input on which editing began. Never replay a hidden link after a scope change.
 export function PinList<Id extends string>({
-  links, current, compact, fixed, onNavigate, onPin, onReorderPins,
+  links, current, compact, fixed, directPinOrder, onNavigate, onPin, onReorderPins,
 }: PinProps<Id>) {
   const ids = links.map(link => link.id);
   const stamp = JSON.stringify(ids);
   const canMove = !!onReorderPins && ids.length > 1 && !compact;
-  const canEdit = canMove || (!!onPin && !!onReorderPins && ids.length === 1 && !compact);
+  const canEdit = !directPinOrder && (canMove || (!!onPin && !!onReorderPins && ids.length === 1 && !compact));
   const [history, setHistory] = useState<History<Id>>({ order: ids });
   const [expanded, expand] = useState(false);
   const [truncated, showAll] = useState(false);
@@ -147,7 +148,7 @@ export function PinList<Id extends string>({
       setHistory({order:ids, announcement:"Order not saved. Try again."});
       return false;
     }
-    setHistory({order:next, previous:undo ? undefined : ids, announcement:message});
+    setHistory({order:next, previous:undo || directPinOrder ? undefined : ids, announcement:message});
     return true;
   }
   function move(from: number, to: number) {
@@ -205,7 +206,7 @@ export function PinList<Id extends string>({
     setMoving({from:track.from,to:track.to,pointer:track.pointer,offset});
   }
   return <div ref={board} className="m-shortcuts m-pin-board" role="group" aria-label="Pinned"
-    data-full={all || undefined} data-editing={editing || undefined} data-dragging={moving?.pointer !== undefined || undefined}>
+    data-direct-order={directPinOrder || undefined} data-full={all || undefined} data-editing={editing || undefined} data-dragging={moving?.pointer !== undefined || undefined}>
     <div className="m-pin-head">
       {fixed && !all && <Action className="m-pin-all" data-overflow={ids.length>3 || truncated || undefined}
           aria-label="All pins" onClick={()=>{ expand(true); focusControl("[data-pin]"); }}>
