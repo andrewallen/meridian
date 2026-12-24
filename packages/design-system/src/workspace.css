@@ -1543,6 +1543,8 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 .m-rail-flyout .m-nav-index h3 { display: none; }
 .frame .m-navigation-drawer dialog.side {
   inset: 0 auto 0 0;
+  height: 100dvh;
+  max-height: 100dvh;
   margin: 0;
   color: var(--ink);
   border: none;

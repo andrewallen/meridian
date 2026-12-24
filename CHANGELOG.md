@@ -1,5 +1,9 @@
 # Meridian changes
 
+## 4.3.4 · 24 December 2026
+
+- Size the navigation drawer to the visible viewport in standalone consumers. Keep shortcuts, the scrolling directory and footer separate on phones.
+
 ## 4.3.3 · 24 December 2026
 
 - Allow workspaces to omit the global collapse action while keeping each branch independent.
