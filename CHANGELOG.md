@@ -2,6 +2,7 @@
 
 ## 4.3.1 · 24 December 2026
 
+- Show only the arrow for Back in the workspace header. Keep the previous destination in the tooltip and accessible name.
 - Use a continuous fill for selected shortcuts. Preserve the keyboard focus outline and current-location semantics.
 - Separate saved destinations from the tree with spacing and a rule. Keep Edit pins available from the first editable shortcut. The second adds drag, keyboard and move controls.
 

@@ -741,7 +741,7 @@ export function WorkspaceNavigation<Id extends string>({
               {back && (
                 <Tool className="m-workspace-back" title={"Back to " + back.label}
                   aria-label={"Back to " + back.label} onClick={back.onClick}>
-                  <ArrowLeft /><span>{back.label}</span>
+                  <ArrowLeft aria-hidden="true" />
                 </Tool>
               )}
               <BreadcrumbTrail label="Workspace path" items={breadcrumbs} />

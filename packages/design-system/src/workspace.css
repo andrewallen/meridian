@@ -1628,16 +1628,16 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
 }
 .frame .m-workspace-back {
   flex: none;
-  max-width: min(20vw, 180px);
-  border-right: 1px solid var(--line);
-  padding-right: 12px;
+  width: var(--m-nav-height);
+  padding: 0;
+  justify-content: center;
 }
 .frame .m-location {
   color: var(--ink);
   min-width: var(--m-nav-height);
   justify-content: center;
 }
-.frame .m-location > :is(strong,span), .frame .m-workspace-back > span {
+.frame .m-location > :is(strong,span) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1727,7 +1727,6 @@ button.m-group-row-main:hover { color: var(--ink); background: transparent; }
   .frame .m-workspace-header .m-location .m-section-name { max-width: 35%; }
   .m-workspace-header .m-workspace-actions { grid-row: 1; grid-column: -2; }
   .m-workspace-header:has(.m-workspace-back) { grid-template-columns: auto minmax(0,1fr) auto; }
-  .frame .m-workspace-header .m-workspace-back { max-width: 100%; padding-right: 4px; border: none; }
   .frame .m-workspace-header .m-workspace-actions { max-width: 61vw; }
 }
 @container frame (max-width: 520px) {

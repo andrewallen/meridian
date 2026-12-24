@@ -433,7 +433,7 @@ async function landscapePath(){
     await settle(page);
     // A centred flex label can lose both ends without overflowing the page.
     const clipped = await header.evaluate(el=>Array.from(el.querySelectorAll(
-      ".m-breadcrumb-link, .m-breadcrumb-current > span, .m-location > strong, .m-workspace-back > span"
+      ".m-breadcrumb-link, .m-breadcrumb-current > span, .m-location > strong"
     )).filter(node=>{
       if(!node.clientWidth) return false;
       const text=document.createRange();

@@ -161,7 +161,10 @@ async function linkedReturn() {
   await page.goForward();
   await heading("Hold H-17");
   await page.setViewportSize({width:390,height:664});
-  await button(page,"Back to Lantern hire · Revision 3").tap();
+  const previousVisit = button(page,"Back to Lantern hire · Revision 3");
+  assert.equal(await previousVisit.innerText(), "");
+  assert.equal(await previousVisit.locator("svg").count(), 1);
+  await previousVisit.tap();
   await focused("Inspect H-17");
   assert.equal(await button(main,"Changes only").getAttribute("aria-pressed"), "true");
   await button(page,"Back to Change 02").tap();
